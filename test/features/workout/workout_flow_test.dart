@@ -123,7 +123,14 @@ void main() {
       scrollable: pageScrollable(),
     );
     expect(find.text('Mi., 16.12.2026'), findsOneWidget);
-    expect(find.text('10 × 60 kg'), findsOneWidget);
+    final todayCard = find.ancestor(
+      of: find.text('Mi., 16.12.2026'),
+      matching: find.byType(Card),
+    );
+    expect(
+      find.descendant(of: todayCard, matching: find.text('1.  10 × 60 kg')),
+      findsOneWidget,
+    );
   });
 
   group('with a running workout (e.g. after an app crash)', () {

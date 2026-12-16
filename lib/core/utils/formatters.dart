@@ -55,3 +55,24 @@ String formatExerciseCount(int n) => formatCount(n, 'Übung', 'Übungen');
 
 /// "1 Satz", "12 Sätze".
 String formatSetCount(int n) => formatCount(n, 'Satz', 'Sätze');
+
+/// Calculated weights (e.g. estimated 1RM), 1 decimal: "79,2 kg".
+String formatCalculatedWeight(double kg) => '${_decimalFormat.format(kg)} kg';
+
+/// Plain number with up to [decimals] decimals: "1,4", "62,5".
+String formatNumber(double value, {int decimals = 1}) => NumberFormat(
+  decimals > 0 ? '#,##0.${'#' * decimals}' : '#,##0',
+  'de_DE',
+).format(value);
+
+/// Share as whole percent: 0.714 → "71 %".
+String formatPercent(double share) => '${(share * 100).round()} %';
+
+/// Calendar week: "KW 51".
+String formatWeekOfYear(DateTime date) {
+  // ISO 8601: the week containing the year's first Thursday is week 1.
+  final thursday = date.add(Duration(days: DateTime.thursday - date.weekday));
+  final firstDay = DateTime(thursday.year);
+  final week = (thursday.difference(firstDay).inDays ~/ 7) + 1;
+  return 'KW $week';
+}

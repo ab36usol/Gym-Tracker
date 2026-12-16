@@ -1,0 +1,197 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_tracker/data/repositories/workout_repository.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/test_database.dart';
+import '../../helpers/test_app.dart';
+
+void main() {
+  late TestEnv env;
+  setUp(() async => env = await createTestEnv());
+  tearDown(() => env.dispose());
+
+  Future<void> openProgress(WidgetTester tester, {Size? size}) async {
+    await pumpTestApp(tester, env, size: size ?? const Size(400, 2600));
+    await tester.tap(find.text('Fortschritt'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('without data: explanation instead of charts', (tester) async {
+    await openProgress(tester);
+    expect(find.text('Noch keine Trainingsdaten'), findsOneWidget);
+  });
+
+  group('with training data', () {
+    late int bench;
+    late int squat;
+
+    Future<void> logSession(
+      DateTime start,
+      int exerciseId,
+      List<(int, double)> sets, {
+      bool warmupFirst = false,
+    }) async {
+      final repo = WorkoutRepository(env.db, clock: () => start);
+      final s = await repo.startSession();
+      for (final (i, (reps, weight)) in sets.indexed) {
+        await repo.addSet(
+          sessionId: s,
+          exerciseId: exerciseId,
+          reps: reps,
+          weight: weight,
+          isWarmup: warmupFirst && i == 0,
+        );
+      }
+      await repo.finishSession(s, endedAt: start.add(const Duration(hours: 1)));
+    }
+
+    setUp(() async {
+      bench = await seededExerciseId(env.db, 'bench_press');
+      squat = await seededExerciseId(env.db, 'squat');
+      // Weekly best e1RM: 80 → 82,3 → 83,3 (record) → 81,7.
+      await logSession(DateTime(2026, 11, 25, 18), bench, [(10, 60)]);
+      await logSession(DateTime(2026, 12, 1, 18), squat, [(5, 100)]);
+      await logSession(DateTime(2026, 12, 2, 18), bench, [(8, 65)]);
+      await logSession(DateTime(2026, 12, 9, 18), bench, [
+        (5, 40),
+        (10, 62.5),
+      ], warmupFirst: true);
+      await logSession(DateTime(2026, 12, 15, 18), bench, [(5, 70)]);
+    });
+
+    testWidgets('chart metrics, 1RM estimate with formula, ideal weight, '
+        'records and plain sets', (tester) async {
+      await openProgress(tester);
+
+      // Latest trained exercise is preselected.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('progressExercisePicker')),
+          matching: find.text('Bankdrücken'),
+        ),
+        findsOneWidget,
+      );
+
+      // e1RM chart (default metric).
+      expect(find.text('81,7 kg'), findsWidgets);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('chartChange'))).data,
+        '+1,7 kg seit 23.11.2026',
+      );
+
+      // Personal 1RM estimate: best recent set 10 × 62,5 kg → 83,3 kg.
+      expect(find.text('≈ 83,3 kg'), findsOneWidget);
+      expect(find.textContaining('10 × 62,5 kg am 09.12.2026'), findsOneWidget);
+      // 83,3 ÷ 1,4 = 59,5 → 60 kg for 12 reps.
+      expect(find.text('ca. 60 kg × 12 Wdh.'), findsOneWidget);
+      expect(find.textContaining('71 %'), findsOneWidget);
+
+      await tester.tap(find.text('Wie wird das berechnet?'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('1RM = Gewicht × (1 + Wiederholungen ÷ 30)'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Dein Satz: 62,5 kg × (1 + 10 ÷ 30) = 83,3 kg'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('83,3 ÷ 1,4 = 59,5 kg'), findsOneWidget);
+
+      // Records and plain "reps × weight" history.
+      expect(find.text('Bestes geschätztes 1RM'), findsOneWidget);
+      expect(find.text('83,3 kg'), findsWidgets);
+
+      // Other metrics.
+      await tester.tap(find.byKey(const Key('metric_maxWeight')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('chartLatest'))).data,
+        '70 kg',
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const Key('chartChange'))).data,
+        '+10 kg seit 23.11.2026',
+      );
+      await tester.tap(find.byKey(const Key('metric_volume')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('chartLatest'))).data,
+        '350 kg',
+      );
+
+      // Range switch keeps working.
+      await tester.tap(find.text('Alles'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const Key('chartLatest'))).data,
+        '350 kg',
+      );
+
+      // Switch exercise.
+      await tester.tap(find.byKey(const Key('progressExercisePicker')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(Key('progressExercise_$squat')));
+      await tester.pumpAndSettle();
+      expect(find.text('Kniebeuge'), findsWidgets);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('chartLatest'))).data,
+        '500 kg',
+      );
+      expect(find.byKey(const Key('chartChange')), findsNothing);
+      expect(find.text('≈ 116,7 kg'), findsOneWidget);
+    });
+
+    testWidgets('recent trainings list every set as "reps × weight"', (
+      tester,
+    ) async {
+      await openProgress(tester);
+      final warmup = find.text('A  5 × 40 kg');
+      await tester.scrollUntilVisible(
+        warmup,
+        300,
+        scrollable: pageScrollable(),
+      );
+      expect(warmup, findsOneWidget);
+      expect(find.text('1.  10 × 62,5 kg'), findsOneWidget);
+      expect(find.text('1.  5 × 70 kg'), findsOneWidget);
+      expect(find.text('1RM ≈ 83,3 kg'), findsOneWidget);
+    });
+
+    testWidgets('exercise detail shows the estimate and opens the chart', (
+      tester,
+    ) async {
+      await pumpTestApp(tester, env, size: const Size(400, 2600));
+      await tester.tap(find.text('Übungen'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'kniebeuge');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kniebeuge').last);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('strengthEstimate')), findsOneWidget);
+      expect(find.text('≈ 116,7 kg'), findsOneWidget);
+      // 116,7 ÷ 1,4 = 83,3 → 82,5 kg.
+      expect(find.text('ca. 82,5 kg × 12 Wdh.'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('showProgress')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('progressExercisePicker')),
+          matching: find.text('Kniebeuge'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('wide window: chart and details side by side', (tester) async {
+      await openProgress(tester, size: const Size(1280, 900));
+      final chart = tester.getRect(find.byKey(const Key('chartLatest')));
+      final estimate = tester.getRect(
+        find.byKey(const Key('strengthEstimate')),
+      );
+      expect(estimate.left, greaterThan(chart.right));
+    });
+  });
+}

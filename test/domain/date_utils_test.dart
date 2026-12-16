@@ -31,4 +31,11 @@ void main() {
     );
     expect(isSameDay(DateTime(2026, 1, 1), DateTime(2026, 1, 2)), isFalse);
   });
+
+  test('daysBetween is DST-safe', () {
+    // DST ends on 25 Oct 2026 (25-hour day) and starts on 28 Mar 2027.
+    expect(daysBetween(DateTime(2026, 10, 24), DateTime(2026, 10, 26)), 2);
+    expect(daysBetween(DateTime(2027, 3, 27, 23), DateTime(2027, 3, 29)), 2);
+    expect(daysBetween(DateTime(2026, 12, 16), DateTime(2026, 12, 9)), -7);
+  });
 }

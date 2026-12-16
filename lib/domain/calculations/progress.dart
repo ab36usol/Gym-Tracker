@@ -114,6 +114,89 @@ enum ProgressRange {
   }
 }
 
+/// Value shown in the progress chart.
+enum ProgressMetric {
+  oneRepMax('Geschätztes 1RM'),
+  maxWeight('Max. Gewicht'),
+  volume('Volumen');
+
+  const ProgressMetric(this.label);
+
+  final String label;
+
+  double of(WeeklyProgress w) => switch (this) {
+    oneRepMax => w.bestEstimatedOneRepMax,
+    maxWeight => w.maxWeight,
+    volume => w.volume,
+  };
+}
+
+/// One point of the progress chart.
+class ChartPoint {
+  const ChartPoint({
+    required this.x,
+    required this.y,
+    required this.weekStart,
+    required this.isRecord,
+  });
+
+  /// Weeks since the first data point (gaps stay visible).
+  final double x;
+  final double y;
+  final DateTime weekStart;
+
+  /// Higher than every earlier point of the series.
+  final bool isRecord;
+}
+
+/// Chart points for [metric]; weeks without a value (e.g. bodyweight sets
+/// for weight metrics) are left out.
+List<ChartPoint> chartPoints(
+  List<WeeklyProgress> weeks,
+  ProgressMetric metric,
+) {
+  final valid = [
+    for (final w in weeks)
+      if (metric.of(w) > 0) w,
+  ];
+  if (valid.isEmpty) return const [];
+  final first = valid.first.weekStart;
+  final values = [for (final w in valid) metric.of(w)];
+  final records = newRecordFlags(values);
+  return [
+    for (final (i, w) in valid.indexed)
+      ChartPoint(
+        x: daysBetween(first, w.weekStart) / 7,
+        y: values[i],
+        weekStart: w.weekStart,
+        isRecord: records[i],
+      ),
+  ];
+}
+
+/// For each value: is it a new record, i.e. strictly greater than every
+/// earlier value (the first positive value counts as a record)?
+List<bool> newRecordFlags(List<double> values) {
+  final flags = <bool>[];
+  var best = 0.0;
+  for (final v in values) {
+    final isRecord = v > best;
+    if (isRecord) best = v;
+    flags.add(isRecord);
+  }
+  return flags;
+}
+
+/// An exercise with at least one working set, for the progress picker.
+@freezed
+abstract class TrainedExercise with _$TrainedExercise {
+  const factory TrainedExercise({
+    required int exerciseId,
+    required DateTime lastTrained,
+    required int sessionCount,
+  }) = _TrainedExercise;
+}
+
 /// Best values ever for one exercise (personal records).
 @freezed
 abstract class PersonalRecords with _$PersonalRecords {

@@ -3,14 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
-import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
-import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/muscles/muscle_selection.dart';
-import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/exercises/presentation/equipment_icon.dart';
+import 'package:gym_tracker/features/progress/application/progress_providers.dart';
+import 'package:gym_tracker/features/progress/presentation/exercise_stats.dart';
 import 'package:gym_tracker/widgets/muscle_map/muscle_map.dart';
 import 'package:gym_tracker/widgets/muscle_map/muscle_role_legend.dart';
 import 'package:material_ui/material_ui.dart';
@@ -173,13 +172,37 @@ class _ExerciseInfo extends ConsumerWidget {
         if (secondary.isNotEmpty)
           _LabeledValue(label: 'Sekundär', value: secondary),
         const SizedBox(height: 24),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Stärke-Einschätzung',
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            TextButton.icon(
+              key: const Key('showProgress'),
+              onPressed: () {
+                ref
+                    .read(progressSelectionProvider.notifier)
+                    .selectExercise(exercise.id);
+                context.go(AppRoutes.progress);
+              },
+              icon: const Icon(Icons.show_chart),
+              label: const Text('Diagramm'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        StrengthEstimateCard(exerciseId: exercise.id),
+        const SizedBox(height: 24),
         Text('Bestwerte', style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
-        _RecordsCard(exerciseId: exercise.id),
+        PersonalRecordsCard(exerciseId: exercise.id),
         const SizedBox(height: 24),
         Text('Verlauf', style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),
-        _History(exerciseId: exercise.id),
+        ExerciseHistoryList(exerciseId: exercise.id),
       ],
     );
   }
@@ -206,107 +229,4 @@ class _LabeledValue extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _RecordsCard extends ConsumerWidget {
-  const _RecordsCard({required this.exerciseId});
-
-  final int exerciseId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final records = ref.watch(exerciseRecordsProvider(exerciseId));
-    return Card(
-      child: switch (records) {
-        AsyncData(:final value) when value.heaviestWeight == null =>
-          const ListTile(
-            leading: Icon(Icons.emoji_events_outlined),
-            title: Text('Noch keine Bestwerte'),
-            subtitle: Text('Trainiere diese Übung, um Rekorde zu sammeln.'),
-          ),
-        AsyncData(:final value) => Column(
-          children: [
-            _recordTile(
-              Icons.fitness_center,
-              'Max. Gewicht',
-              value.heaviestWeight,
-              (s) => formatWeight(s.maxWeight),
-            ),
-            _recordTile(
-              Icons.trending_up,
-              'Geschätztes 1RM',
-              value.bestEstimatedOneRepMax,
-              (s) => formatWeight(s.bestEstimatedOneRepMax),
-            ),
-            _recordTile(
-              Icons.stacked_bar_chart,
-              'Bestes Volumen (Einheit)',
-              value.highestVolume,
-              (s) => formatVolume(s.volume),
-            ),
-          ],
-        ),
-        AsyncError(:final error) => ListTile(title: Text('Fehler: $error')),
-        _ => const SizedBox(
-          height: 72,
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      },
-    );
-  }
-
-  Widget _recordTile(
-    IconData icon,
-    String title,
-    SessionExerciseSummary? record,
-    String Function(SessionExerciseSummary) value,
-  ) => ListTile(
-    leading: Icon(icon),
-    title: Text(title),
-    subtitle: record == null ? null : Text(formatShortDate(record.date)),
-    trailing: Text(
-      record == null ? '–' : value(record),
-      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-    ),
-  );
-}
-
-class _History extends ConsumerWidget {
-  const _History({required this.exerciseId});
-
-  final int exerciseId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final history = ref.watch(exerciseHistoryProvider(exerciseId));
-    return switch (history) {
-      AsyncData(:final value) when value.isEmpty => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 8),
-        child: Text('Noch kein Training mit dieser Übung.'),
-      ),
-      AsyncData(:final value) => Column(
-        children: [for (final entry in value) _HistoryTile(entry: entry)],
-      ),
-      AsyncError(:final error) => Text('Fehler: $error'),
-      _ => const Center(child: CircularProgressIndicator()),
-    };
-  }
-}
-
-class _HistoryTile extends StatelessWidget {
-  const _HistoryTile({required this.entry});
-
-  final ExerciseHistoryEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final sets = entry.sets
-        .map((s) => '${s.isWarmup ? 'A: ' : ''}${formatSet(s.reps, s.weight)}')
-        .join('  ·  ');
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(formatDate(entry.session.date)),
-      subtitle: Text(sets),
-    );
-  }
 }

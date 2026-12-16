@@ -39,6 +39,33 @@ class ProgressRepository {
   Stream<PersonalRecords> watchPersonalRecords(int exerciseId) =>
       watchSessionSummaries(exerciseId).map(personalRecords);
 
+  /// Exercises with working sets, most recently trained first.
+  Stream<List<TrainedExercise>> watchTrainedExercises() => _db
+      .customSelect(
+        '''
+SELECT se.exercise_id AS exercise_id,
+       MAX(ws.started_at) AS last_trained,
+       COUNT(DISTINCT ws.id) AS session_count
+FROM set_entries se
+JOIN workout_sessions ws ON ws.id = se.session_id
+WHERE se.completed_at IS NOT NULL AND se.is_warmup = 0
+GROUP BY se.exercise_id
+ORDER BY last_trained DESC, se.exercise_id ASC
+''',
+        readsFrom: {_db.setEntries, _db.workoutSessions},
+      )
+      .watch()
+      .map(
+        (rows) => [
+          for (final r in rows)
+            TrainedExercise(
+              exerciseId: r.read<int>('exercise_id'),
+              lastTrained: r.read<DateTime>('last_trained'),
+              sessionCount: r.read<int>('session_count'),
+            ),
+        ],
+      );
+
   /// Muscles of every **distinct** exercise with at least one working set in a
   /// session on [day]: `exerciseId -> {muscle: role}`. Input for
   /// `muscleHeatmapIntensity`.

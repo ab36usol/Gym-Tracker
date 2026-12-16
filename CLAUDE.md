@@ -176,14 +176,34 @@ integration_test/
 - Counts in UI text: `formatCount` / `formatSetCount` / `formatExerciseCount`
   (singular for 1).
 
-## Planned for phase 6 (user request 2026-12-16)
+## Planned for phase 8 (user request 2026-12-16)
 
-Progress/exercise view should show:
-- sets plainly as "weight × reps",
-- estimated 1RM **with a short explanation of the formula**,
-- an estimate of the personal 1RM,
-- the ideal training weight for ~12 reps (hypertrophy):
-  inverse Epley `w = 1RM / (1 + 12/30)` ≈ 71 % of 1RM.
+Exercise instructions ("low effort, high value, looks trustworthy to others"):
+- detailed guide per exercise: steps, tips, common mistakes (seed data in
+  `assets/seed/exercises.json`, shipped to existing installs via migration
+  + idempotent seed update),
+- shown together with the existing muscle map on the exercise detail page,
+- a YouTube **search** link per exercise (no embedded videos, no fixed
+  video ids) – opened via a `core/platform` URL-launcher interface,
+- custom exercises: optional field for an own video link (schema change →
+  migration).
+
+## Progress (lib/features/progress/)
+
+- Per exercise: weekly chart (`ProgressChart`, fl_chart `LineChart` – only
+  the line chart; fl_chart's candlestick chart uses legacy material `Theme`).
+  Metrics `ProgressMetric` (e1RM / max weight / volume), ranges
+  `ProgressRange`. `chartPoints` puts x on a real week scale (gaps stay
+  visible) and flags new records (`newRecordFlags`, amber dots).
+- `ProgressSelection` (keepAlive) holds exercise/range/metric; the exercise
+  detail page preselects its exercise and jumps to the tab.
+- `domain/calculations/strength_estimate.dart`: personal 1RM estimate
+  (`estimatePersonalOneRepMax`: last 8 weeks, prefer ≤ 10 reps, best Epley
+  value), inverse Epley `weightForReps` (12 reps ≈ 71 % 1RM), rounding to
+  2,5 kg (`roundToStep`). Shown with formula explanation in
+  `StrengthEstimateCard` (also on the exercise detail page).
+- History shows every set plainly ("1.  10 × 60 kg", warm-ups "A").
+- Avoid glyphs like "→" in UI text (missing in the bundled fonts).
 
 ## Performance rules (target: mid-range phone, 60 fps)
 
@@ -208,7 +228,7 @@ Progress/exercise view should show:
 
 0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
 exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans ✅ · 5. Calendar ✅ ·
-6. Progress charts · 7. Today overview + heatmap · 8. Theme, backup, polish,
+6. Progress charts ✅ · 7. Today overview + heatmap · 8. Theme, backup, polish,
 profiling · 9. Android build, icon, notifications.
 
 Later ideas (keep extensible): recovery heatmap (decay 48–72 h), weekly sets per

@@ -54,4 +54,15 @@ void main() {
     expect(formatExerciseCount(4), '4 Übungen');
     expect(formatCount(2, 'Tag', 'Tage'), '2 Tage');
   });
+
+  test('number, percent and calendar week formatting', () {
+    expect(formatNumber(1.4), '1,4');
+    expect(formatNumber(62.5, decimals: 2), '62,5');
+    expect(formatNumber(1250, decimals: 0), '1.250');
+    expect(formatCalculatedWeight(79.1666), '79,2 kg');
+    expect(formatPercent(0.7142), '71 %');
+    expect(formatWeekOfYear(DateTime(2026, 12, 16)), 'KW 51');
+    expect(formatWeekOfYear(DateTime(2027, 1, 1)), 'KW 53');
+    expect(formatWeekOfYear(DateTime(2027, 1, 4)), 'KW 1');
+  });
 }

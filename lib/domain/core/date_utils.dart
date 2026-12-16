@@ -15,3 +15,8 @@ DateTime startOfWeek(DateTime dateTime) => DateTime(
 
 bool isSameDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// Whole calendar days from [a] to [b] (negative if [b] is earlier).
+/// DST-safe: a 23/25 h day still counts as one day.
+int daysBetween(DateTime a, DateTime b) =>
+    (dateOnly(b).difference(dateOnly(a)).inHours / 24).round();

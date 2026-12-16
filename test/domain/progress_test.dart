@@ -158,4 +158,49 @@ void main() {
       expect(ProgressRange.all.since(now), isNull);
     });
   });
+
+  group('chart data', () {
+    WeeklyProgress week(DateTime start, double e1rm, {double volume = 100}) =>
+        WeeklyProgress(
+          weekStart: start,
+          maxWeight: e1rm * 0.8,
+          bestEstimatedOneRepMax: e1rm,
+          volume: volume,
+          sessions: 1,
+          workingSets: 3,
+        );
+
+    test('ProgressMetric picks the value', () {
+      final w = week(DateTime(2026, 12, 14), 80, volume: 900);
+      expect(ProgressMetric.oneRepMax.of(w), 80);
+      expect(ProgressMetric.maxWeight.of(w), 64);
+      expect(ProgressMetric.volume.of(w), 900);
+    });
+
+    test('chartPoints: x in weeks with gaps, zero values skipped, records', () {
+      final points = chartPoints([
+        week(DateTime(2026, 10, 19), 0), // bodyweight only
+        week(DateTime(2026, 10, 26), 80),
+        week(DateTime(2026, 11, 2), 78),
+        // DST change on 25 Oct and a 2-week gap.
+        week(DateTime(2026, 11, 16), 85),
+        week(DateTime(2026, 11, 23), 85),
+      ], ProgressMetric.oneRepMax);
+      expect(points.map((p) => p.x), [0, 1, 3, 4]);
+      expect(points.map((p) => p.y), [80, 78, 85, 85]);
+      expect(points.map((p) => p.isRecord), [true, false, true, false]);
+      expect(chartPoints(const [], ProgressMetric.volume), isEmpty);
+    });
+
+    test('newRecordFlags', () {
+      expect(newRecordFlags([0, 5, 5, 4, 6]), [
+        false,
+        true,
+        false,
+        false,
+        true,
+      ]);
+      expect(newRecordFlags(const []), isEmpty);
+    });
+  });
 }

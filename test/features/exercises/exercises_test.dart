@@ -85,9 +85,16 @@ void main() {
       expect(find.text('Langhantel'), findsOneWidget);
 
       await tester.scrollUntilVisible(find.text('Verlauf'), 200);
-      expect(find.text('62,5 kg'), findsOneWidget); // max weight record
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('personalRecords')),
+          matching: find.text('62,5 kg'),
+        ),
+        findsOneWidget,
+      ); // max weight record
       expect(find.text('Mo., 14.12.2026'), findsOneWidget);
-      expect(find.text('10 × 60 kg  ·  8 × 62,5 kg'), findsOneWidget);
+      expect(find.text('1.  10 × 60 kg'), findsOneWidget);
+      expect(find.text('2.  8 × 62,5 kg'), findsOneWidget);
       await unmountApp(tester);
     });
   });

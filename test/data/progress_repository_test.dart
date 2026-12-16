@@ -209,4 +209,19 @@ void main() {
       await expectation;
     });
   });
+
+  test('watchTrainedExercises: most recent first, warm-ups ignored', () async {
+    await session(DateTime(2026, 12, 1, 18), bench, [(10, 60)]);
+    await session(DateTime(2026, 12, 8, 18), bench, [(8, 65)]);
+    await session(DateTime(2026, 12, 10, 18), dips, [(10, 0)]);
+    // Only a warm-up -> not trained.
+    await session(DateTime(2026, 12, 12, 18), pushdown, [
+      (10, 20),
+    ], warmupFirst: true);
+
+    final list = await progress.watchTrainedExercises().first;
+    expect(list.map((t) => t.exerciseId), [dips, bench]);
+    expect(list.last.sessionCount, 2);
+    expect(list.last.lastTrained, DateTime(2026, 12, 8, 18));
+  });
 }
