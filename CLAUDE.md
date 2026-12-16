@@ -1,0 +1,118 @@
+# Gym Tracker – CLAUDE.md
+
+Offline-first gym tracking app. **One Flutter codebase**, developed/tested on
+**Windows desktop**, shipped later as **Android** app (`de.alexander.gym_tracker`).
+Will be distributed to other people → treat data migrations and backups as critical.
+
+- UI language: **German**. Code, identifiers, comments: **English**.
+- No backend, no login. All data local (SQLite via drift).
+- Work in phases (see bottom). After each phase: analyze + tests + build,
+  summarize, **wait for the user's OK** before the next phase.
+
+## Commands
+
+Flutter SDK lives in `C:\Users\Alexa\flutter` (on user PATH). In Git Bash, if
+`flutter` is not found: `export PATH="/c/Users/Alexa/flutter/bin:$PATH"`.
+
+```bash
+flutter pub get
+dart run build_runner build          # after changing @riverpod/@freezed/drift code
+dart run build_runner watch          # during development
+flutter analyze                      # must report "No issues found!"
+flutter test                         # unit + widget tests
+flutter test integration_test -d windows
+flutter run -d windows               # debug
+flutter run -d windows --profile     # performance check
+flutter build windows
+```
+
+Generated files (`*.g.dart`, `*.freezed.dart`) are git-ignored → always run
+`build_runner` after a fresh checkout.
+
+Windows requires **Developer Mode** (symlink support for plugins).
+
+## Toolchain notes (Flutter 3.50 / Dart 3.14)
+
+- Material lives in the **`material_ui`** package: import
+  `package:material_ui/material_ui.dart` (not `package:flutter/material.dart`).
+  `GlobalMaterialLocalizations` also comes from `material_ui`.
+- `sqlite3` 3.x bundles native SQLite through build hooks.
+  **Do not add `sqlite3_flutter_libs`** (obsolete, EOL).
+- Riverpod 3 + `riverpod_generator`: providers are written with `@riverpod` /
+  `@Riverpod(keepAlive: true)`, `Ref` comes from `riverpod_annotation`.
+
+## Architecture (feature-first, layered)
+
+```
+lib/
+  app.dart       # MaterialApp.router (theme, German locale)
+  main.dart      # bootstrap: Intl de_DE, ProviderScope
+  core/
+    constants/   # breakpoints, sizes, tunable constants
+    platform/    # interfaces for platform-specific stuff (window, files, share, notifications)
+    router/      # go_router config (app_router.dart) + route paths/destinations (app_routes.dart)
+    theme/       # Material 3 light/dark
+    utils/
+  data/          # drift database, tables, DAOs, repositories, seed loading
+  domain/        # PURE Dart (no Flutter import): models, calculations
+  features/<name>/presentation/   # pages + feature widgets
+             (exercises, plans, calendar, workout, progress, today)
+  widgets/       # shared widgets (AppShell, MuscleMap, ...)
+assets/muscles/  # front.svg, back.svg (own stylised artwork, one <path id> per muscle)
+assets/seed/     # exercises.json
+test/            # mirrors lib/ (domain/, data/, widgets/, features/)
+integration_test/
+```
+
+### Rules
+
+1. **Platform code only behind interfaces in `core/platform/`.** No
+   `Platform.isWindows` / `defaultTargetPlatform` checks in feature code; the
+   provider in `core/platform` picks the implementation.
+2. **UI reads data only via repositories/providers**, never directly from drift.
+3. **All calculations** (heatmap intensity, 1RM, volume, weekly aggregation,
+   progression) are **pure functions in `domain/`** with full unit tests.
+4. **Responsive layout**: width < `Breakpoints.compact` (600) → `NavigationBar`
+   (phone), otherwise `NavigationRail`. Handled centrally in `widgets/app_shell.dart`.
+   Debug builds on Windows: **Ctrl+Alt+M** or the phone icon in the rail toggles
+   the window to 400×850 (native channel `gym_tracker/window` in
+   `windows/runner/flutter_window.cpp`).
+5. Navigation: 5 shell tabs (Heute, Übungen, Pläne, Kalender, Fortschritt) as
+   `StatefulShellRoute.indexedStack`; the active workout (`/workout`) is a
+   full-screen route outside the shell. Use `AppRoutes` constants, no string paths.
+6. **Every new package must support Windows AND Android** – check before adding.
+7. **drift schema**: bump `schemaVersion` and write a migration for every
+   schema change. Never drop user data. Keep schema dumps (`drift_schemas/`)
+   and migration tests.
+8. Models: `freezed` + `json_serializable` (backup = JSON export/import).
+9. Lints are strict (`analysis_options.yaml`): fix warnings, don't suppress them.
+
+## Performance rules (target: mid-range phone, 60 fps)
+
+- `const` constructors wherever possible; lists only via `ListView.builder`/slivers.
+- Open the DB in a background isolate (`NativeDatabase.createInBackground`);
+  indexes on `session_id`, `exercise_id`, `date`.
+- MuscleMap: parse SVG paths **once** and cache; only recolor on change;
+  wrap in `RepaintBoundary`.
+- Charts: aggregate in SQL (per week); never hand thousands of points to fl_chart.
+- No heavy work in `build()`. Verify with `flutter run --profile`.
+
+## Domain constants
+
+- Today heatmap: per muscle, each distinct exercise today: primary = 1 pt,
+  secondary = 0.5 pt; intensity = `min(points / 3, 1.0)`. Threshold `3` is a
+  named constant (later user-configurable).
+- 1RM (Epley): `w * (1 + reps / 30)`. Volume: Σ reps × weight.
+- Units: kg (lbs later).
+
+## Phases
+
+0. Setup ✅ · 1. Data model + drift + seed + domain logic · 2. MuscleMap + SVG +
+exercise library · 3. Active workout + rest timer · 4. Plans · 5. Calendar ·
+6. Progress charts · 7. Today overview + heatmap · 8. Theme, backup, polish,
+profiling · 9. Android build, icon, notifications.
+
+Later ideas (keep extensible): recovery heatmap (decay 48–72 h), weekly sets per
+muscle, progressive-overload suggestion, PR celebration, plate calculator,
+supersets, warm-up calculator, body weight/measurements, reminders, home-screen
+widget, Health Connect, optional cloud sync, CSV export, stats dashboard.

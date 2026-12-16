@@ -1,0 +1,73 @@
+import 'package:go_router/go_router.dart';
+import 'package:gym_tracker/core/router/app_routes.dart';
+import 'package:gym_tracker/features/calendar/presentation/calendar_page.dart';
+import 'package:gym_tracker/features/exercises/presentation/exercises_page.dart';
+import 'package:gym_tracker/features/plans/presentation/plans_page.dart';
+import 'package:gym_tracker/features/progress/presentation/progress_page.dart';
+import 'package:gym_tracker/features/today/presentation/today_page.dart';
+import 'package:gym_tracker/features/workout/presentation/workout_page.dart';
+import 'package:gym_tracker/widgets/app_shell.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'app_router.g.dart';
+
+@Riverpod(keepAlive: true)
+GoRouter appRouter(Ref ref) {
+  final router = GoRouter(
+    initialLocation: AppRoutes.today,
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.today,
+                builder: (context, state) => const TodayPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.exercises,
+                builder: (context, state) => const ExercisesPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.plans,
+                builder: (context, state) => const PlansPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.calendar,
+                builder: (context, state) => const CalendarPage(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.progress,
+                builder: (context, state) => const ProgressPage(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: AppRoutes.workout,
+        builder: (context, state) => const WorkoutPage(),
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+}
