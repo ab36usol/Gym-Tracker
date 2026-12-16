@@ -4,6 +4,7 @@ import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/database/connection.dart';
 import 'package:gym_tracker/data/repositories/exercise_repository.dart';
+import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/progress_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/data/seed/seed_exercises.dart';
@@ -31,6 +32,10 @@ WorkoutRepository workoutRepository(Ref ref) => WorkoutRepository(
   ref.watch(appDatabaseProvider),
   clock: ref.watch(clockProvider).now,
 );
+
+@Riverpod(keepAlive: true)
+PlanRepository planRepository(Ref ref) =>
+    PlanRepository(ref.watch(appDatabaseProvider));
 
 @Riverpod(keepAlive: true)
 ProgressRepository progressRepository(Ref ref) =>

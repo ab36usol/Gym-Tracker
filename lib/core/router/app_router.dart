@@ -4,6 +4,8 @@ import 'package:gym_tracker/features/calendar/presentation/calendar_page.dart';
 import 'package:gym_tracker/features/exercises/presentation/exercise_detail_page.dart';
 import 'package:gym_tracker/features/exercises/presentation/exercise_edit_page.dart';
 import 'package:gym_tracker/features/exercises/presentation/exercises_page.dart';
+import 'package:gym_tracker/features/plans/presentation/plan_day_page.dart';
+import 'package:gym_tracker/features/plans/presentation/plan_detail_page.dart';
 import 'package:gym_tracker/features/plans/presentation/plans_page.dart';
 import 'package:gym_tracker/features/progress/presentation/progress_page.dart';
 import 'package:gym_tracker/features/today/presentation/today_page.dart';
@@ -62,6 +64,22 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: AppRoutes.plans,
                 builder: (context, state) => const PlansPage(),
+                routes: [
+                  GoRoute(
+                    path: ':planId',
+                    builder: (context, state) =>
+                        PlanDetailPage(planId: _intParam(state, 'planId')),
+                    routes: [
+                      GoRoute(
+                        path: 'days/:dayId',
+                        builder: (context, state) => PlanDayPage(
+                          planId: _intParam(state, 'planId'),
+                          dayId: _intParam(state, 'dayId'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -93,6 +111,8 @@ GoRouter appRouter(Ref ref) {
   return router;
 }
 
-/// Parses the `:id` path parameter (-1 if invalid → page shows "not found").
-int _idParam(GoRouterState state) =>
-    int.tryParse(state.pathParameters['id'] ?? '') ?? -1;
+/// Parses an int path parameter (-1 if invalid → page shows "not found").
+int _intParam(GoRouterState state, String name) =>
+    int.tryParse(state.pathParameters[name] ?? '') ?? -1;
+
+int _idParam(GoRouterState state) => _intParam(state, 'id');

@@ -146,6 +146,18 @@ integration_test/
   (`TestEnv.clock`, finite tick stream) – never use `DateTime.now()` in
   features.
 
+## Plans (lib/features/plans/)
+
+- `PlanRepository`: plans → days (ordered by `position`) → plan exercises
+  (ordered, with targets: sets, optional reps/weight, rest seconds).
+  Deleting a plan cascades; sessions keep their sets (`plan_day_id` → NULL).
+- Reorder via `ReorderableListView` + drag handle, `onReorderItem` (final
+  index) + `reorderList` from `domain/plans/plan_logic.dart`.
+- Starting a day (`startPlanDayWorkout`): prefill with `planPrefill`
+  (target ?? last time ?? default); rest timer uses the plan's rest seconds.
+  If a workout is already running, the user is offered to resume it instead.
+- Workout page shows "Training – <Tag>" and a "Ziel: …" line per exercise.
+
 ## Planned for phase 6 (user request 2026-12-16)
 
 Progress/exercise view should show:
@@ -177,7 +189,7 @@ Progress/exercise view should show:
 ## Phases
 
 0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
-exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans · 5. Calendar ·
+exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans ✅ · 5. Calendar ·
 6. Progress charts · 7. Today overview + heatmap · 8. Theme, backup, polish,
 profiling · 9. Android build, icon, notifications.
 

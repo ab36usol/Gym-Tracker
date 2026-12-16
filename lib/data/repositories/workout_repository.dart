@@ -69,6 +69,13 @@ class WorkoutRepository {
     _db.workoutSessions,
   )..where((s) => s.id.equals(sessionId))).go();
 
+  Future<WorkoutSession?> getSession(int sessionId) async {
+    final row = await (_db.select(
+      _db.workoutSessions,
+    )..where((s) => s.id.equals(sessionId))).getSingleOrNull();
+    return row == null ? null : _toSession(row);
+  }
+
   /// The most recent unfinished session, e.g. to resume after a crash.
   Future<WorkoutSession?> findRunningSession() async {
     final row =

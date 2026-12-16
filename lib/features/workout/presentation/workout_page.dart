@@ -5,9 +5,11 @@ import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
+import 'package:gym_tracker/domain/plans/plan_models.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
+import 'package:gym_tracker/features/plans/application/plan_providers.dart';
 import 'package:gym_tracker/features/workout/application/workout_providers.dart';
 import 'package:gym_tracker/features/workout/presentation/exercise_picker_sheet.dart';
 import 'package:gym_tracker/features/workout/presentation/rest_timer_bar.dart';
@@ -87,6 +89,14 @@ class _ActiveWorkout extends ConsumerWidget {
     final byId = {for (final e in exercises) e.id: e};
     final sets = details.value?.sets ?? const <SetEntry>[];
     final groups = groupSetsByExercise(sets);
+    final planDayId = session.planDayId;
+    final planDay = planDayId == null
+        ? null
+        : ref.watch(planDayProvider(planDayId)).value;
+    final targets = <int, PlanExercise>{
+      for (final t in planDay?.exercises ?? const <PlanExercise>[])
+        t.exerciseId: t,
+    };
 
     Future<void> addExercise() async {
       final picked = await showExercisePicker(
@@ -104,7 +114,10 @@ class _ActiveWorkout extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Training'),
+            Text(
+              planDay == null ? 'Training' : 'Training – ${planDay.name}',
+              key: const Key('workoutTitle'),
+            ),
             _ElapsedTime(startedAt: session.startedAt),
           ],
         ),
@@ -163,6 +176,7 @@ class _ActiveWorkout extends ConsumerWidget {
                   sessionId: session.id,
                   group: group,
                   exercise: byId[group.exerciseId],
+                  target: targets[group.exerciseId],
                 );
               },
             ),

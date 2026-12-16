@@ -1,6 +1,8 @@
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/providers.dart';
+import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
+import 'package:gym_tracker/domain/plans/plan_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -58,6 +60,7 @@ class WorkoutActions {
   final Ref _ref;
 
   WorkoutRepository get _repo => _ref.read(workoutRepositoryProvider);
+  PlanRepository get _plans => _ref.read(planRepositoryProvider);
   RestTimerController get _rest =>
       _ref.read(restTimerControllerProvider.notifier);
 
@@ -65,6 +68,28 @@ class WorkoutActions {
   Future<int> startOrResume() async {
     final running = await _repo.findRunningSession();
     return running?.id ?? await _repo.startSession();
+  }
+
+  /// Starts a new session for a plan day: every exercise of the day is added
+  /// in plan order with `targetSets` open sets (see `planPrefill`).
+  /// Callers must make sure no other session is running.
+  Future<int> startFromPlanDay(int dayId) async {
+    final day = await _plans.getDay(dayId);
+    if (day == null) throw StateError('Plan day $dayId not found');
+    final sessionId = await _repo.startSession(planDayId: dayId);
+    for (final (i, target) in day.exercises.indexed) {
+      final last = await _repo.lastPerformance(
+        target.exerciseId,
+        excludeSessionId: sessionId,
+      );
+      await _repo.addPrefilledSets(
+        sessionId: sessionId,
+        exerciseId: target.exerciseId,
+        exercisePosition: i,
+        sets: planPrefill(target, last),
+      );
+    }
+    return sessionId;
   }
 
   /// Adds [exerciseId] prefilled with last time's sets (not yet completed).
@@ -106,7 +131,13 @@ class WorkoutActions {
   /// Ticks a set off (starts the rest timer) or un-ticks it.
   Future<void> setCompleted(SetEntry set, {required bool completed}) async {
     await _repo.setCompleted(set.id, completed: completed);
-    if (completed) _rest.start();
+    if (!completed) return;
+    // Rest from the plan (if the session was started from a plan day).
+    final dayId = (await _repo.getSession(set.sessionId))?.planDayId;
+    final planRest = dayId == null
+        ? null
+        : await _plans.restSecondsFor(dayId, set.exerciseId);
+    _rest.start(Duration(seconds: planRest ?? kDefaultRestSeconds));
   }
 
   Future<void> updateValues(int setId, {int? reps, double? weight}) =>

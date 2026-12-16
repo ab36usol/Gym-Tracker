@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/core/utils/number_input.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/plans/plan_logic.dart';
+import 'package:gym_tracker/domain/plans/plan_models.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:gym_tracker/features/workout/application/workout_providers.dart';
@@ -16,12 +18,16 @@ class WorkoutExerciseCard extends ConsumerWidget {
     required this.sessionId,
     required this.group,
     required this.exercise,
+    this.target,
     super.key,
   });
 
   final int sessionId;
   final SessionExerciseGroup group;
   final Exercise? exercise;
+
+  /// Target from the plan day this workout was started from (if any).
+  final PlanExercise? target;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -63,6 +69,17 @@ class WorkoutExerciseCard extends ConsumerWidget {
                 ),
               ],
             ),
+            if (target case final t?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2, right: 8),
+                child: Text(
+                  'Ziel: ${describeTarget(t, formatWeight: formatWeight)}',
+                  key: Key('target_${group.exerciseId}'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
             if (last != null && last.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 4, right: 8),
