@@ -9,8 +9,9 @@ void main() {
       expect(estimatedOneRepMax(80, 30), closeTo(160, 1e-9));
     });
 
-    test('1 rep follows the formula as specified', () {
-      expect(estimatedOneRepMax(100, 1), closeTo(103.333, 0.001));
+    test('1 rep returns the lifted weight itself', () {
+      expect(estimatedOneRepMax(100, 1), 100);
+      expect(estimatedOneRepMax(62.5, 1), 62.5);
     });
 
     test('returns 0 for zero/negative reps or weight', () {

@@ -1,11 +1,13 @@
 /// Estimated one-rep max using the Epley formula: `w × (1 + reps / 30)`.
 ///
-/// Returns 0 for non-positive [reps] or [weightKg].
+/// A single repetition IS the one-rep max, so `reps == 1` returns [weightKg]
+/// unchanged (user decision). Returns 0 for non-positive [reps]/[weightKg].
 ///
-/// NOTE: `ProgressRepository` evaluates the same formula in SQL
-/// (`weight * (1 + reps / 30.0)`); a repository test keeps both in sync.
+/// NOTE: `ProgressRepository` evaluates the same rule in SQL; a repository
+/// test keeps both in sync.
 double estimatedOneRepMax(double weightKg, int reps) {
   if (reps <= 0 || weightKg <= 0) return 0;
+  if (reps == 1) return weightKg;
   return weightKg * (1 + reps / 30);
 }
 

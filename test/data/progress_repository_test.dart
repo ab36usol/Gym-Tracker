@@ -4,7 +4,6 @@ import 'package:gym_tracker/data/repositories/progress_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/domain/calculations/muscle_heatmap.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
-import 'package:gym_tracker/domain/calculations/strength.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
 import 'test_database.dart';
@@ -51,7 +50,7 @@ void main() {
 
   group('session summaries', () {
     test('SQL aggregation matches the domain calculation', () async {
-      final sets = [(10, 60.0), (8, 65.0), (5, 70.0), (12, 0.0)];
+      final sets = [(10, 60.0), (8, 65.0), (5, 70.0), (12, 0.0), (1, 90.0)];
       final s = await session(DateTime(2026, 12, 16, 18), bench, sets);
 
       final summary = (await progress.getSessionSummaries(bench)).single;
@@ -69,10 +68,10 @@ void main() {
       );
       expect(
         summary.bestEstimatedOneRepMax,
-        closeTo(estimatedOneRepMax(65, 8), 1e-9),
+        closeTo(90, 1e-9), // the single (1 × 90 kg) is the best,
       );
       expect(summary.volume, closeTo(expected.volume, 1e-9));
-      expect(summary.workingSets, 4);
+      expect(summary.workingSets, 5);
     });
 
     test('warm-ups and uncompleted sets are excluded', () async {
@@ -133,7 +132,9 @@ void main() {
 
   test('watchPersonalRecords', () async {
     await session(DateTime(2026, 12, 1, 18), bench, [(10, 60.0)]); // e1RM 80
-    await session(DateTime(2026, 12, 8, 18), bench, [(1, 75.0)]); // e1RM 77.5
+    await session(DateTime(2026, 12, 8, 18), bench, [
+      (1, 75.0),
+    ]); // e1RM = 75 (single)
     final records = await progress.watchPersonalRecords(bench).first;
     expect(records.heaviestWeight!.maxWeight, 75);
     expect(records.bestEstimatedOneRepMax!.bestEstimatedOneRepMax, 80);

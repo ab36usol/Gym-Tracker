@@ -82,7 +82,9 @@ SELECT ws.id AS session_id,
        ws.date AS date,
        MAX(se.weight) AS max_weight,
        MAX(CASE WHEN se.reps > 0 AND se.weight > 0
-                THEN se.weight * (1 + se.reps / 30.0) ELSE 0 END) AS best_e1rm,
+                THEN CASE WHEN se.reps = 1 THEN se.weight
+                          ELSE se.weight * (1 + se.reps / 30.0) END
+                ELSE 0 END) AS best_e1rm,
        SUM(CASE WHEN se.reps > 0 AND se.weight > 0
                 THEN se.reps * se.weight ELSE 0 END) AS volume,
        COUNT(*) AS working_sets
