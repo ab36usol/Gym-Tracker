@@ -1,0 +1,34 @@
+import 'package:flutter/services.dart';
+import 'package:gym_tracker/core/platform/app_paths.dart';
+import 'package:gym_tracker/data/database/app_database.dart';
+import 'package:gym_tracker/data/database/connection.dart';
+import 'package:gym_tracker/data/repositories/exercise_repository.dart';
+import 'package:gym_tracker/data/repositories/progress_repository.dart';
+import 'package:gym_tracker/data/repositories/workout_repository.dart';
+import 'package:gym_tracker/data/seed/seed_exercises.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'providers.g.dart';
+
+/// The single database instance. Override in tests with an in-memory DB.
+@Riverpod(keepAlive: true)
+AppDatabase appDatabase(Ref ref) {
+  final db = AppDatabase(
+    openAppDatabaseConnection(ref.watch(appPathsProvider)),
+    seedLoader: () => rootBundle.loadString(kExerciseSeedAsset),
+  );
+  ref.onDispose(db.close);
+  return db;
+}
+
+@Riverpod(keepAlive: true)
+ExerciseRepository exerciseRepository(Ref ref) =>
+    ExerciseRepository(ref.watch(appDatabaseProvider));
+
+@Riverpod(keepAlive: true)
+WorkoutRepository workoutRepository(Ref ref) =>
+    WorkoutRepository(ref.watch(appDatabaseProvider));
+
+@Riverpod(keepAlive: true)
+ProgressRepository progressRepository(Ref ref) =>
+    ProgressRepository(ref.watch(appDatabaseProvider));

@@ -1,0 +1,211 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_tracker/data/database/app_database.dart';
+import 'package:gym_tracker/data/repositories/progress_repository.dart';
+import 'package:gym_tracker/data/repositories/workout_repository.dart';
+import 'package:gym_tracker/domain/calculations/muscle_heatmap.dart';
+import 'package:gym_tracker/domain/calculations/progress.dart';
+import 'package:gym_tracker/domain/calculations/strength.dart';
+import 'package:gym_tracker/domain/muscles/muscle.dart';
+
+import 'test_database.dart';
+
+void main() {
+  late AppDatabase db;
+  late WorkoutRepository workouts;
+  late ProgressRepository progress;
+  late DateTime now;
+  late int bench;
+  late int pushdown;
+  late int dips;
+
+  setUp(() async {
+    db = createTestDatabase();
+    now = DateTime(2026, 12, 16, 18);
+    workouts = WorkoutRepository(db, clock: () => now);
+    progress = ProgressRepository(db);
+    bench = await seededExerciseId(db, 'bench_press');
+    pushdown = await seededExerciseId(db, 'triceps_pushdown');
+    dips = await seededExerciseId(db, 'dips');
+  });
+  tearDown(() => db.close());
+
+  Future<int> session(
+    DateTime start,
+    int exerciseId,
+    List<(int reps, double weight)> sets, {
+    bool warmupFirst = false,
+  }) async {
+    now = start;
+    final s = await workouts.startSession();
+    for (final (i, (reps, weight)) in sets.indexed) {
+      await workouts.addSet(
+        sessionId: s,
+        exerciseId: exerciseId,
+        reps: reps,
+        weight: weight,
+        isWarmup: warmupFirst && i == 0,
+      );
+    }
+    return s;
+  }
+
+  group('session summaries', () {
+    test('SQL aggregation matches the domain calculation', () async {
+      final sets = [(10, 60.0), (8, 65.0), (5, 70.0), (12, 0.0)];
+      final s = await session(DateTime(2026, 12, 16, 18), bench, sets);
+
+      final summary = (await progress.getSessionSummaries(bench)).single;
+      final expected = summarizeSession(
+        sessionId: s,
+        date: DateTime(2026, 12, 16),
+        sets: [for (final (reps, weight) in sets) (reps: reps, weight: weight)],
+      );
+      expect(summary.sessionId, expected.sessionId);
+      expect(summary.date, expected.date);
+      expect(summary.maxWeight, expected.maxWeight);
+      expect(
+        summary.bestEstimatedOneRepMax,
+        closeTo(expected.bestEstimatedOneRepMax, 1e-9),
+      );
+      expect(
+        summary.bestEstimatedOneRepMax,
+        closeTo(estimatedOneRepMax(65, 8), 1e-9),
+      );
+      expect(summary.volume, closeTo(expected.volume, 1e-9));
+      expect(summary.workingSets, 4);
+    });
+
+    test('warm-ups and uncompleted sets are excluded', () async {
+      final s = await session(DateTime(2026, 12, 16, 18), bench, [
+        (10, 100.0), // warm-up (excluded)
+        (10, 60.0),
+      ], warmupFirst: true);
+      await workouts.addSet(
+        sessionId: s,
+        exerciseId: bench,
+        reps: 10,
+        weight: 200,
+        completed: false,
+      );
+      final summary = (await progress.getSessionSummaries(bench)).single;
+      expect(summary.maxWeight, 60);
+      expect(summary.volume, 600);
+      expect(summary.workingSets, 1);
+    });
+
+    test('since filters by session day; output is oldest first', () async {
+      await session(DateTime(2026, 11, 1, 18), bench, [(10, 50.0)]);
+      await session(DateTime(2026, 12, 1, 18), bench, [(10, 55.0)]);
+      await session(DateTime(2026, 12, 15, 18), bench, [(10, 60.0)]);
+
+      final all = await progress.getSessionSummaries(bench);
+      expect(all.map((s) => s.maxWeight), [50, 55, 60]);
+
+      final recent = await progress.getSessionSummaries(
+        bench,
+        since: DateTime(2026, 12, 1),
+      );
+      expect(recent.map((s) => s.maxWeight), [55, 60]);
+    });
+  });
+
+  test('watchWeeklyProgress aggregates per week within range', () async {
+    await session(DateTime(2026, 6, 1, 18), bench, [(10, 40.0)]); // > 3 months
+    await session(DateTime(2026, 12, 7, 18), bench, [(10, 55.0)]); // Mon
+    await session(DateTime(2026, 12, 14, 18), bench, [(10, 60.0)]); // Mon
+    await session(DateTime(2026, 12, 16, 18), bench, [(5, 70.0)]); // Wed
+
+    final weeks = await progress
+        .watchWeeklyProgress(
+          bench,
+          ProgressRange.threeMonths,
+          now: DateTime(2026, 12, 16, 20),
+        )
+        .first;
+    expect(weeks.map((w) => w.weekStart), [
+      DateTime(2026, 12, 7),
+      DateTime(2026, 12, 14),
+    ]);
+    expect(weeks.last.maxWeight, 70);
+    expect(weeks.last.volume, 600 + 350);
+    expect(weeks.last.sessions, 2);
+  });
+
+  test('watchPersonalRecords', () async {
+    await session(DateTime(2026, 12, 1, 18), bench, [(10, 60.0)]); // e1RM 80
+    await session(DateTime(2026, 12, 8, 18), bench, [(1, 75.0)]); // e1RM 77.5
+    final records = await progress.watchPersonalRecords(bench).first;
+    expect(records.heaviestWeight!.maxWeight, 75);
+    expect(records.bestEstimatedOneRepMax!.bestEstimatedOneRepMax, 80);
+    expect(records.highestVolume!.volume, 600);
+  });
+
+  group('watchTrainedMusclesOn (heatmap input)', () {
+    test('returns muscles of distinct exercises trained that day', () async {
+      final s = await session(DateTime(2026, 12, 16, 18), bench, [
+        (10, 60.0),
+        (10, 60.0),
+      ]);
+      await workouts.addSet(
+        sessionId: s,
+        exerciseId: pushdown,
+        reps: 12,
+        weight: 30,
+      );
+      await workouts.addSet(
+        sessionId: s,
+        exerciseId: dips,
+        reps: 10,
+        weight: 0,
+      );
+      // Other day -> ignored.
+      await session(DateTime(2026, 12, 15, 18), pushdown, [(12, 30.0)]);
+
+      final trained = await progress
+          .watchTrainedMusclesOn(DateTime(2026, 12, 16, 9))
+          .first;
+      expect(trained.keys.toSet(), {bench, pushdown, dips});
+
+      final heat = muscleHeatmapIntensity(trained);
+      // chest: bench (P) + dips (P) = 2 points
+      expect(heat[MuscleId.chest], closeTo(2 / 3, 1e-9));
+      // triceps: bench (S 0.5) + pushdown (P 1) + dips (P 1) = 2.5 points
+      expect(heat[MuscleId.triceps], closeTo(2.5 / 3, 1e-9));
+      expect(heat.containsKey(MuscleId.quads), isFalse);
+    });
+
+    test('warm-up-only or unticked exercises do not count', () async {
+      final s = await session(DateTime(2026, 12, 16, 18), bench, [
+        (10, 40.0),
+      ], warmupFirst: true);
+      await workouts.addSet(
+        sessionId: s,
+        exerciseId: pushdown,
+        reps: 12,
+        weight: 30,
+        completed: false,
+      );
+      final trained = await progress
+          .watchTrainedMusclesOn(DateTime(2026, 12, 16))
+          .first;
+      expect(trained, isEmpty);
+    });
+
+    test('emits again when a set is logged', () async {
+      now = DateTime(2026, 12, 16, 18);
+      final s = await workouts.startSession();
+      final stream = progress.watchTrainedMusclesOn(DateTime(2026, 12, 16));
+      final expectation = expectLater(
+        stream.map((m) => m.keys.toSet()),
+        emitsThrough({bench}),
+      );
+      await workouts.addSet(
+        sessionId: s,
+        exerciseId: bench,
+        reps: 5,
+        weight: 80,
+      );
+      await expectation;
+    });
+  });
+}

@@ -1,0 +1,234 @@
+import 'package:drift/drift.dart';
+import 'package:gym_tracker/data/database/app_database.dart';
+import 'package:gym_tracker/domain/core/date_utils.dart';
+import 'package:gym_tracker/domain/workout/workout_models.dart';
+
+/// Workout sessions and their sets. Every change is written immediately, so
+/// an app crash during a workout loses nothing.
+class WorkoutRepository {
+  WorkoutRepository(this._db, {DateTime Function()? clock})
+    : _now = clock ?? DateTime.now;
+
+  final AppDatabase _db;
+  final DateTime Function() _now;
+
+  // --- Sessions --------------------------------------------------------------
+
+  Future<int> startSession({
+    DateTime? startedAt,
+    int? planDayId,
+    String? note,
+  }) {
+    final start = startedAt ?? _now();
+    return _db
+        .into(_db.workoutSessions)
+        .insert(
+          WorkoutSessionsCompanion.insert(
+            date: dateOnly(start),
+            startedAt: start,
+            planDayId: Value(planDayId),
+            note: Value(note),
+          ),
+        );
+  }
+
+  Future<void> finishSession(int sessionId, {DateTime? endedAt}) =>
+      (_db.update(_db.workoutSessions)..where((s) => s.id.equals(sessionId)))
+          .write(WorkoutSessionsCompanion(endedAt: Value(endedAt ?? _now())));
+
+  Future<void> updateSessionNote(int sessionId, String? note) =>
+      (_db.update(_db.workoutSessions)..where((s) => s.id.equals(sessionId)))
+          .write(WorkoutSessionsCompanion(note: Value(note)));
+
+  /// Deletes the session and (via cascade) all its sets.
+  Future<void> deleteSession(int sessionId) => (_db.delete(
+    _db.workoutSessions,
+  )..where((s) => s.id.equals(sessionId))).go();
+
+  /// The most recent unfinished session, e.g. to resume after a crash.
+  Future<WorkoutSession?> findRunningSession() async {
+    final row =
+        await (_db.select(_db.workoutSessions)
+              ..where((s) => s.endedAt.isNull())
+              ..orderBy([(s) => OrderingTerm.desc(s.startedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    return row == null ? null : _toSession(row);
+  }
+
+  /// Sessions whose day lies in [from, to) (local days).
+  Stream<List<WorkoutSession>> watchSessionsBetween(
+    DateTime from,
+    DateTime to,
+  ) =>
+      (_db.select(_db.workoutSessions)
+            ..where(
+              (s) =>
+                  s.date.isBiggerOrEqualValue(dateOnly(from)) &
+                  s.date.isSmallerThanValue(dateOnly(to)),
+            )
+            ..orderBy([(s) => OrderingTerm.asc(s.startedAt)]))
+          .watch()
+          .map((rows) => rows.map(_toSession).toList());
+
+  /// Emits the session with its sets and re-emits whenever the session or
+  /// any set changes.
+  Stream<WorkoutSessionDetails?> watchSessionDetails(int sessionId) async* {
+    yield await getSessionDetails(sessionId);
+    final updates = _db.tableUpdates(
+      TableUpdateQuery.onAllTables([_db.workoutSessions, _db.setEntries]),
+    );
+    await for (final _ in updates) {
+      yield await getSessionDetails(sessionId);
+    }
+  }
+
+  Future<WorkoutSessionDetails?> getSessionDetails(int sessionId) async {
+    final row = await (_db.select(
+      _db.workoutSessions,
+    )..where((s) => s.id.equals(sessionId))).getSingleOrNull();
+    if (row == null) return null;
+    return WorkoutSessionDetails(
+      session: _toSession(row),
+      sets: await _setsOfSession(sessionId),
+    );
+  }
+
+  // --- Sets ------------------------------------------------------------------
+
+  /// Adds a set; `setNumber` continues the numbering of that exercise in the
+  /// session. Pass [completed] = false for a prefilled, not yet done set.
+  Future<int> addSet({
+    required int sessionId,
+    required int exerciseId,
+    required int reps,
+    required double weight,
+    int exercisePosition = 0,
+    double? rpe,
+    bool isWarmup = false,
+    bool completed = true,
+  }) {
+    return _db.transaction(() async {
+      final maxExpr = _db.setEntries.setNumber.max();
+      final maxSet =
+          await (_db.selectOnly(_db.setEntries)
+                ..addColumns([maxExpr])
+                ..where(
+                  _db.setEntries.sessionId.equals(sessionId) &
+                      _db.setEntries.exerciseId.equals(exerciseId),
+                ))
+              .map((r) => r.read(maxExpr))
+              .getSingle();
+      return _db
+          .into(_db.setEntries)
+          .insert(
+            SetEntriesCompanion.insert(
+              sessionId: sessionId,
+              exerciseId: exerciseId,
+              exercisePosition: Value(exercisePosition),
+              setNumber: (maxSet ?? 0) + 1,
+              reps: reps,
+              weight: weight,
+              rpe: Value(rpe),
+              isWarmup: Value(isWarmup),
+              completedAt: Value(completed ? _now() : null),
+            ),
+          );
+    });
+  }
+
+  Future<void> updateSet(
+    int setId, {
+    int? reps,
+    double? weight,
+    Value<double?> rpe = const Value.absent(),
+    bool? isWarmup,
+  }) => (_db.update(_db.setEntries)..where((s) => s.id.equals(setId))).write(
+    SetEntriesCompanion(
+      reps: Value.absentIfNull(reps),
+      weight: Value.absentIfNull(weight),
+      rpe: rpe,
+      isWarmup: Value.absentIfNull(isWarmup),
+    ),
+  );
+
+  /// Ticks a set off (or un-ticks it with [completed] = false).
+  Future<void> setCompleted(int setId, {required bool completed}) =>
+      (_db.update(_db.setEntries)..where((s) => s.id.equals(setId))).write(
+        SetEntriesCompanion(completedAt: Value(completed ? _now() : null)),
+      );
+
+  Future<void> deleteSet(int setId) =>
+      (_db.delete(_db.setEntries)..where((s) => s.id.equals(setId))).go();
+
+  /// Completed sets of [exerciseId] from the most recent session (other than
+  /// [excludeSessionId]) in which it was trained – used to prefill values.
+  Future<List<SetEntry>> lastPerformance(
+    int exerciseId, {
+    int? excludeSessionId,
+  }) async {
+    final se = _db.setEntries;
+    final ws = _db.workoutSessions;
+    final lastSessionQuery =
+        _db.selectOnly(se).join([innerJoin(ws, ws.id.equalsExp(se.sessionId))])
+          ..addColumns([se.sessionId])
+          ..where(se.exerciseId.equals(exerciseId) & se.completedAt.isNotNull())
+          ..orderBy([OrderingTerm.desc(ws.startedAt)])
+          ..limit(1);
+    if (excludeSessionId != null) {
+      lastSessionQuery.where(se.sessionId.equals(excludeSessionId).not());
+    }
+    final lastSessionId = await lastSessionQuery
+        .map((r) => r.read(se.sessionId))
+        .getSingleOrNull();
+    if (lastSessionId == null) return const [];
+
+    final rows =
+        await (_db.select(se)
+              ..where(
+                (s) =>
+                    s.sessionId.equals(lastSessionId) &
+                    s.exerciseId.equals(exerciseId) &
+                    s.completedAt.isNotNull(),
+              )
+              ..orderBy([(s) => OrderingTerm.asc(s.setNumber)]))
+            .get();
+    return rows.map(_toSet).toList();
+  }
+
+  // ---------------------------------------------------------------------------
+
+  Future<List<SetEntry>> _setsOfSession(int sessionId) async {
+    final rows =
+        await (_db.select(_db.setEntries)
+              ..where((s) => s.sessionId.equals(sessionId))
+              ..orderBy([
+                (s) => OrderingTerm.asc(s.exercisePosition),
+                (s) => OrderingTerm.asc(s.exerciseId),
+                (s) => OrderingTerm.asc(s.setNumber),
+              ]))
+            .get();
+    return rows.map(_toSet).toList();
+  }
+
+  static WorkoutSession _toSession(WorkoutSessionRow r) => WorkoutSession(
+    id: r.id,
+    date: r.date,
+    startedAt: r.startedAt,
+    endedAt: r.endedAt,
+    planDayId: r.planDayId,
+    note: r.note,
+  );
+
+  static SetEntry _toSet(SetEntryRow r) => SetEntry(
+    id: r.id,
+    sessionId: r.sessionId,
+    exerciseId: r.exerciseId,
+    setNumber: r.setNumber,
+    reps: r.reps,
+    weight: r.weight,
+    rpe: r.rpe,
+    isWarmup: r.isWarmup,
+    completedAt: r.completedAt,
+  );
+}

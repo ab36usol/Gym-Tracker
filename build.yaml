@@ -1,0 +1,12 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          databases:
+            app_database: lib/data/database/app_database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/data/migrations/
+          # Keep DateTime as unix timestamps (local time). Day boundaries are
+          # computed in Dart (domain/core/date_utils.dart), never in SQL.
+          store_date_time_values_as_text: false

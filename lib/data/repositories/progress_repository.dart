@@ -1,0 +1,120 @@
+import 'package:drift/drift.dart';
+import 'package:gym_tracker/data/database/app_database.dart';
+import 'package:gym_tracker/domain/calculations/progress.dart';
+import 'package:gym_tracker/domain/core/date_utils.dart';
+import 'package:gym_tracker/domain/muscles/muscle.dart';
+
+/// Read-only statistics. Aggregation per session happens in SQL; grouping into
+/// weeks happens in the domain (`aggregateWeekly`) on those few rows.
+///
+/// Only *working sets* count: completed (`completed_at IS NOT NULL`) and not
+/// warm-ups.
+class ProgressRepository {
+  ProgressRepository(this._db);
+
+  final AppDatabase _db;
+
+  /// Per-session aggregates of [exerciseId], oldest first.
+  Stream<List<SessionExerciseSummary>> watchSessionSummaries(
+    int exerciseId, {
+    DateTime? since,
+  }) => _summaryQuery(exerciseId, since).watch().map(_mapSummaries);
+
+  Future<List<SessionExerciseSummary>> getSessionSummaries(
+    int exerciseId, {
+    DateTime? since,
+  }) => _summaryQuery(exerciseId, since).get().then(_mapSummaries);
+
+  /// Weekly chart data for [exerciseId] in [range].
+  Stream<List<WeeklyProgress>> watchWeeklyProgress(
+    int exerciseId,
+    ProgressRange range, {
+    DateTime? now,
+  }) => watchSessionSummaries(
+    exerciseId,
+    since: range.since(now ?? DateTime.now()),
+  ).map(aggregateWeekly);
+
+  /// All-time records for [exerciseId].
+  Stream<PersonalRecords> watchPersonalRecords(int exerciseId) =>
+      watchSessionSummaries(exerciseId).map(personalRecords);
+
+  /// Muscles of every **distinct** exercise with at least one working set in a
+  /// session on [day]: `exerciseId -> {muscle: role}`. Input for
+  /// `muscleHeatmapIntensity`.
+  Stream<Map<int, Map<MuscleId, MuscleRole>>> watchTrainedMusclesOn(
+    DateTime day,
+  ) {
+    final se = _db.setEntries;
+    final ws = _db.workoutSessions;
+    final em = _db.exerciseMuscles;
+
+    final trainedExerciseIds =
+        _db.selectOnly(se).join([
+            innerJoin(ws, ws.id.equalsExp(se.sessionId), useColumns: false),
+          ])
+          ..addColumns([se.exerciseId])
+          ..where(
+            ws.date.isBiggerOrEqualValue(dateOnly(day)) &
+                ws.date.isSmallerThanValue(nextDay(day)) &
+                se.completedAt.isNotNull() &
+                se.isWarmup.equals(false),
+          );
+
+    final query = _db.select(em)
+      ..where((m) => m.exerciseId.isInQuery(trainedExerciseIds));
+
+    return query.watch().map((rows) {
+      final result = <int, Map<MuscleId, MuscleRole>>{};
+      for (final r in rows) {
+        (result[r.exerciseId] ??= {})[r.muscleId] = r.role;
+      }
+      return result;
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+
+  // Keep the e1RM expression in sync with domain `estimatedOneRepMax`
+  // (Epley) – covered by progress_repository_test.
+  static const _summarySql = '''
+SELECT ws.id AS session_id,
+       ws.date AS date,
+       MAX(se.weight) AS max_weight,
+       MAX(CASE WHEN se.reps > 0 AND se.weight > 0
+                THEN se.weight * (1 + se.reps / 30.0) ELSE 0 END) AS best_e1rm,
+       SUM(CASE WHEN se.reps > 0 AND se.weight > 0
+                THEN se.reps * se.weight ELSE 0 END) AS volume,
+       COUNT(*) AS working_sets
+FROM set_entries se
+JOIN workout_sessions ws ON ws.id = se.session_id
+WHERE se.exercise_id = ?1
+  AND se.completed_at IS NOT NULL
+  AND se.is_warmup = 0
+  AND (?2 IS NULL OR ws.date >= ?2)
+GROUP BY ws.id
+ORDER BY ws.date ASC, ws.id ASC
+''';
+
+  Selectable<QueryRow> _summaryQuery(int exerciseId, DateTime? since) =>
+      _db.customSelect(
+        _summarySql,
+        variables: [
+          Variable.withInt(exerciseId),
+          Variable<DateTime>(since == null ? null : dateOnly(since)),
+        ],
+        readsFrom: {_db.setEntries, _db.workoutSessions},
+      );
+
+  List<SessionExerciseSummary> _mapSummaries(List<QueryRow> rows) => [
+    for (final r in rows)
+      SessionExerciseSummary(
+        sessionId: r.read<int>('session_id'),
+        date: r.read<DateTime>('date'),
+        maxWeight: r.read<double>('max_weight'),
+        bestEstimatedOneRepMax: r.read<double>('best_e1rm'),
+        volume: r.read<double>('volume'),
+        workingSets: r.read<int>('working_sets'),
+      ),
+  ];
+}

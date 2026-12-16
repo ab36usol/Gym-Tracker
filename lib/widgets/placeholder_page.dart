@@ -32,10 +32,7 @@ class PlaceholderPage extends StatelessWidget {
               const SizedBox(height: 16),
               Text(title, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 8),
-              Text(
-                'Kommt in Phase $phase',
-                style: theme.textTheme.bodyMedium,
-              ),
+              Text('Kommt in Phase $phase', style: theme.textTheme.bodyMedium),
               if (child != null) ...[const SizedBox(height: 24), child!],
             ],
           ),

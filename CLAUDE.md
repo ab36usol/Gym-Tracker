@@ -87,6 +87,31 @@ integration_test/
 8. Models: `freezed` + `json_serializable` (backup = JSON export/import).
 9. Lints are strict (`analysis_options.yaml`): fix warnings, don't suppress them.
 
+## Data layer conventions
+
+- DB file: `<appSupportDir>/gym_tracker.sqlite` (Windows:
+  `%APPDATA%\de.alexander\gym_tracker\`), opened via `openAppDatabaseConnection`
+  (background isolate). Providers in `lib/data/providers.dart`.
+- DateTimes are stored as unix timestamps (local time). Day boundaries are
+  computed in Dart (`domain/core/date_utils.dart`: `dateOnly`, `nextDay`,
+  `startOfWeek`) – never with SQL date functions.
+- `workout_sessions.date` / `scheduled_workouts.date` = local midnight of the day.
+- A set counts for stats/heatmap/records only as a **working set**:
+  `completed_at IS NOT NULL AND is_warmup = 0`. Prefilled sets have
+  `completed_at = NULL`.
+- Enum columns store `Enum.name` → **never rename** `MuscleId`/`Equipment`
+  values; only add (with migration).
+- Seed: `assets/seed/exercises.json`, keyed by stable `key` (`exercises.seed_key`).
+  `AppDatabase.seedExercises()` is idempotent (inserts missing keys only) and
+  can be called from migrations to ship new built-in exercises.
+- Schema change workflow: edit `tables.dart` → bump `schemaVersion` → add
+  migration step → `dart run build_runner build` →
+  `dart run drift_dev make-migrations` (writes `drift_schemas/` + migration
+  tests in `test/data/migrations/`) → run tests.
+- Tests: `test/data/test_database.dart` → `createTestDatabase()` (in-memory,
+  seeded from the real asset). Repositories take an optional `clock` for
+  deterministic times.
+
 ## Performance rules (target: mid-range phone, 60 fps)
 
 - `const` constructors wherever possible; lists only via `ListView.builder`/slivers.
@@ -107,7 +132,7 @@ integration_test/
 
 ## Phases
 
-0. Setup ✅ · 1. Data model + drift + seed + domain logic · 2. MuscleMap + SVG +
+0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
 exercise library · 3. Active workout + rest timer · 4. Plans · 5. Calendar ·
 6. Progress charts · 7. Today overview + heatmap · 8. Theme, backup, polish,
 profiling · 9. Android build, icon, notifications.

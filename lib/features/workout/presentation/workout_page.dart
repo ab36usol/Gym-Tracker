@@ -6,9 +6,6 @@ class WorkoutPage extends StatelessWidget {
   const WorkoutPage({super.key});
 
   @override
-  Widget build(BuildContext context) => const PlaceholderPage(
-    title: 'Training',
-    icon: Icons.timer,
-    phase: 3,
-  );
+  Widget build(BuildContext context) =>
+      const PlaceholderPage(title: 'Training', icon: Icons.timer, phase: 3);
 }
