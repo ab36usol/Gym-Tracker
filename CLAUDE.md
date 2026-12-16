@@ -20,7 +20,7 @@ dart run build_runner build          # after changing @riverpod/@freezed/drift c
 dart run build_runner watch          # during development
 flutter analyze                      # must report "No issues found!"
 flutter test                         # unit + widget tests
-flutter test integration_test -d windows
+flutter test integration_test -d windows --concurrency=1   # never in parallel!
 flutter run -d windows               # debug
 flutter run -d windows --profile     # performance check
 flutter build windows
@@ -195,8 +195,13 @@ integration_test/
   Regression test in `test/widgets/app_shell_test.dart`.
 - Tests tap navigation tabs with `tapTab(tester, label)` (labels like
   "Übungen" also appear in page content).
-- The debug `gym_tracker.exe` must not be running while
-  `flutter test integration_test -d windows` builds (LNK1168).
+- Windows builds share `windows/flutter/ephemeral` and `build/`: never run
+  two builds at once (integration tests only with `--concurrency=1`, no
+  `flutter build`/`run` while another one is running). The debug
+  `gym_tracker.exe` must not be running while integration tests build
+  (LNK1168).
+- "C1083 ... cpp_client_wrapper/*.cc: No such file" = broken build cache
+  after interrupted/parallel builds → `flutter clean && flutter pub get`.
 
 ## Planned for phase 8 (user request 2026-12-16)
 
