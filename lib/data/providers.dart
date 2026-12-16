@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:gym_tracker/core/platform/app_paths.dart';
+import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/database/connection.dart';
 import 'package:gym_tracker/data/repositories/exercise_repository.dart';
@@ -26,8 +27,10 @@ ExerciseRepository exerciseRepository(Ref ref) =>
     ExerciseRepository(ref.watch(appDatabaseProvider));
 
 @Riverpod(keepAlive: true)
-WorkoutRepository workoutRepository(Ref ref) =>
-    WorkoutRepository(ref.watch(appDatabaseProvider));
+WorkoutRepository workoutRepository(Ref ref) => WorkoutRepository(
+  ref.watch(appDatabaseProvider),
+  clock: ref.watch(clockProvider).now,
+);
 
 @Riverpod(keepAlive: true)
 ProgressRepository progressRepository(Ref ref) =>

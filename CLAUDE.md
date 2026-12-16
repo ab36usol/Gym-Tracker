@@ -133,6 +133,28 @@ integration_test/
 - Scroll lists with `scrollable: pageScrollable()` + `ensureVisible`.
 - Always run with a timeout: `flutter test --timeout 60s`.
 
+## Active workout (lib/features/workout/)
+
+- Only ONE running session (`ended_at IS NULL`); "Heute" shows
+  "Training fortsetzen" → crash recovery. `WorkoutActions` (keepAlive!) holds
+  all actions; every edit is written to the DB immediately.
+- Adding an exercise prefills last time's working sets as OPEN sets
+  (`completed_at = NULL`); ticking a set completes it and starts the rest timer
+  (`RestTimer`, defined by its end time; default `kDefaultRestSeconds` = 90).
+- Finishing discards open sets; a session without completed sets is deleted.
+- Time: `clockProvider` / `clockTickProvider` (1 s ticks). Tests override both
+  (`TestEnv.clock`, finite tick stream) – never use `DateTime.now()` in
+  features.
+
+## Planned for phase 6 (user request 2026-12-16)
+
+Progress/exercise view should show:
+- sets plainly as "weight × reps",
+- estimated 1RM **with a short explanation of the formula**,
+- an estimate of the personal 1RM,
+- the ideal training weight for ~12 reps (hypertrophy):
+  inverse Epley `w = 1RM / (1 + 12/30)` ≈ 71 % of 1RM.
+
 ## Performance rules (target: mid-range phone, 60 fps)
 
 - `const` constructors wherever possible; lists only via `ListView.builder`/slivers.
@@ -148,13 +170,14 @@ integration_test/
 - Today heatmap: per muscle, each distinct exercise today: primary = 1 pt,
   secondary = 0.5 pt; intensity = `min(points / 3, 1.0)`. Threshold `3` is a
   named constant (later user-configurable).
-- 1RM (Epley): `w * (1 + reps / 30)`. Volume: Σ reps × weight.
+- 1RM (Epley): `w * (1 + reps / 30)`, but **1 rep → 1RM = weight** (user
+  decision). Volume: Σ reps × weight.
 - Units: kg (lbs later).
 
 ## Phases
 
 0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
-exercise library ✅ · 3. Active workout + rest timer · 4. Plans · 5. Calendar ·
+exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans · 5. Calendar ·
 6. Progress charts · 7. Today overview + heatmap · 8. Theme, backup, polish,
 profiling · 9. Android build, icon, notifications.
 

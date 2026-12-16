@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/app.dart';
+import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/widgets/muscle_map/body_geometry.dart';
@@ -22,12 +23,27 @@ class TestEnv {
   final AppDatabase db;
   final MuscleMapGeometry geometry;
 
+  /// Fixed "now" for the app under test (a Wednesday evening).
+  final FakeClock clock = FakeClock(DateTime(2026, 12, 16, 18));
+
   List<Override> get overrides => [
     appDatabaseProvider.overrideWithValue(db),
     muscleMapGeometryProvider.overrideWith((ref) async => geometry),
+    clockProvider.overrideWithValue(clock),
+    // Finite stream: no periodic timer, so pumpAndSettle can settle.
+    clockTickProvider.overrideWith((ref) => Stream.value(clock.now())),
   ];
 
   Future<void> dispose() => db.close();
+}
+
+class FakeClock implements Clock {
+  FakeClock(this.current);
+
+  DateTime current;
+
+  @override
+  DateTime now() => current;
 }
 
 Future<MuscleMapGeometry> loadTestGeometry() async => MuscleMapGeometry(

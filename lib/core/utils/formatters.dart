@@ -20,3 +20,20 @@ String formatDate(DateTime date) =>
 /// "16.12.2026"
 String formatShortDate(DateTime date) =>
     DateFormat('dd.MM.yyyy', 'de_DE').format(date);
+
+/// Workout duration: "0:42:17".
+String formatDuration(Duration d) {
+  final safe = d.isNegative ? Duration.zero : d;
+  final h = safe.inHours;
+  final m = safe.inMinutes.remainder(60).toString().padLeft(2, '0');
+  final s = safe.inSeconds.remainder(60).toString().padLeft(2, '0');
+  return '$h:$m:$s';
+}
+
+/// Rest countdown: "1:30", "0:05".
+String formatCountdown(Duration d) {
+  final safe = d.isNegative ? Duration.zero : d;
+  final m = safe.inMinutes;
+  final s = safe.inSeconds.remainder(60).toString().padLeft(2, '0');
+  return '$m:$s';
+}

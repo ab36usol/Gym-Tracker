@@ -41,6 +41,9 @@ abstract class SetEntry with _$SetEntry {
     /// Set when the set was ticked off. Only completed sets count for
     /// statistics, heatmap and records.
     DateTime? completedAt,
+
+    /// Order of the exercise within the session (0-based).
+    @Default(0) int exercisePosition,
   }) = _SetEntry;
 
   const SetEntry._();

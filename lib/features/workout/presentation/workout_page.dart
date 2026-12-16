@@ -1,11 +1,275 @@
-import 'package:gym_tracker/widgets/placeholder_page.dart';
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:gym_tracker/core/router/app_routes.dart';
+import 'package:gym_tracker/core/utils/clock.dart';
+import 'package:gym_tracker/core/utils/formatters.dart';
+import 'package:gym_tracker/domain/workout/workout_logic.dart';
+import 'package:gym_tracker/domain/workout/workout_models.dart';
+import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
+import 'package:gym_tracker/features/workout/application/workout_providers.dart';
+import 'package:gym_tracker/features/workout/presentation/exercise_picker_sheet.dart';
+import 'package:gym_tracker/features/workout/presentation/rest_timer_bar.dart';
+import 'package:gym_tracker/features/workout/presentation/workout_exercise_card.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Active workout session (full-screen, outside the navigation shell).
-class WorkoutPage extends StatelessWidget {
+class WorkoutPage extends ConsumerWidget {
   const WorkoutPage({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const PlaceholderPage(title: 'Training', icon: Icons.timer, phase: 3);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final running = ref.watch(runningSessionProvider);
+    return switch (running) {
+      AsyncData(value: final session?) => _ActiveWorkout(session: session),
+      AsyncData() => const _NoWorkout(),
+      AsyncError(:final error) => Scaffold(
+        appBar: AppBar(title: const Text('Training')),
+        body: Center(child: Text('Fehler: $error')),
+      ),
+      _ => Scaffold(
+        appBar: AppBar(title: const Text('Training')),
+        body: const Center(child: CircularProgressIndicator()),
+      ),
+    };
+  }
+}
+
+class _NoWorkout extends ConsumerWidget {
+  const _NoWorkout();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Training')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.timer_outlined,
+                size: 64,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Kein laufendes Training',
+                style: theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: () =>
+                    unawaited(ref.read(workoutActionsProvider).startOrResume()),
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('Leeres Training starten'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActiveWorkout extends ConsumerWidget {
+  const _ActiveWorkout({required this.session});
+
+  final WorkoutSession session;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final details = ref.watch(sessionDetailsProvider(session.id));
+    final exercises = ref.watch(allExercisesProvider).value ?? const [];
+    final byId = {for (final e in exercises) e.id: e};
+    final sets = details.value?.sets ?? const <SetEntry>[];
+    final groups = groupSetsByExercise(sets);
+
+    Future<void> addExercise() async {
+      final picked = await showExercisePicker(
+        context,
+        alreadyAdded: {for (final g in groups) g.exerciseId},
+      );
+      if (picked == null) return;
+      await ref
+          .read(workoutActionsProvider)
+          .addExercise(session.id, picked.id, groups);
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Training'),
+            _ElapsedTime(startedAt: session.startedAt),
+          ],
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: FilledButton(
+              key: const Key('finishWorkout'),
+              onPressed: () => unawaited(_finish(context, ref, sets)),
+              child: const Text('Beenden'),
+            ),
+          ),
+          PopupMenuButton<void>(
+            tooltip: 'Weitere Optionen',
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                onTap: () => unawaited(_discard(context, ref)),
+                child: const Text('Training verwerfen'),
+              ),
+            ],
+          ),
+        ],
+      ),
+      bottomNavigationBar: const RestTimerBar(),
+      body: details.isLoading && details.value == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
+              itemCount: groups.length + 1,
+              itemBuilder: (context, i) {
+                if (i == groups.length) {
+                  return Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        if (groups.isEmpty) ...[
+                          Text(
+                            'Füge deine erste Übung hinzu.',
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        FilledButton.tonalIcon(
+                          key: const Key('addExercise'),
+                          onPressed: () => unawaited(addExercise()),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Übung hinzufügen'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                final group = groups[i];
+                return WorkoutExerciseCard(
+                  key: ValueKey(group.exerciseId),
+                  sessionId: session.id,
+                  group: group,
+                  exercise: byId[group.exerciseId],
+                );
+              },
+            ),
+    );
+  }
+
+  Future<void> _finish(
+    BuildContext context,
+    WidgetRef ref,
+    List<SetEntry> sets,
+  ) async {
+    final totals = sessionTotals(sets);
+    final duration = session.durationAt(ref.read(clockProvider).now());
+    final hasCompleted = sets.any((s) => s.isCompleted);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Training beenden?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Dauer: ${formatDuration(duration)}'),
+            Text('Übungen: ${totals.exercises}'),
+            Text('Abgehakte Sätze: ${totals.completedSets}'),
+            Text('Volumen: ${formatVolume(totals.volume)}'),
+            if (totals.openSets > 0) ...[
+              const SizedBox(height: 12),
+              Text(
+                '${totals.openSets} nicht abgehakte '
+                '${totals.openSets == 1 ? 'Satz wird' : 'Sätze werden'} '
+                'verworfen.',
+              ),
+            ],
+            if (!hasCompleted) ...[
+              const SizedBox(height: 12),
+              const Text(
+                'Ohne abgehakte Sätze wird das Training nicht gespeichert.',
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Weiter trainieren'),
+          ),
+          FilledButton(
+            key: const Key('confirmFinish'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Beenden'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await ref
+        .read(workoutActionsProvider)
+        .finish(session.id, hasCompletedSets: hasCompleted);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          hasCompleted ? 'Training gespeichert 💪' : 'Training verworfen',
+        ),
+      ),
+    );
+    context.go(AppRoutes.today);
+  }
+
+  Future<void> _discard(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Training verwerfen?'),
+        content: const Text('Alle Sätze dieses Trainings werden gelöscht.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Abbrechen'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Verwerfen'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await ref.read(workoutActionsProvider).discard(session.id);
+    if (context.mounted) context.go(AppRoutes.today);
+  }
+}
+
+/// "Seit 0:42:17" – rebuilds once per second, only this text.
+class _ElapsedTime extends ConsumerWidget {
+  const _ElapsedTime({required this.startedAt});
+
+  final DateTime startedAt;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = ref.watch(clockTickProvider).value ?? startedAt;
+    return Text(
+      formatDuration(now.difference(startedAt)),
+      key: const Key('elapsedTime'),
+      style: Theme.of(context).textTheme.bodySmall,
+    );
+  }
 }

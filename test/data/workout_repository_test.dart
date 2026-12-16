@@ -176,4 +176,57 @@ void main() {
         .first;
     expect(sessions.single.startedAt, DateTime(2026, 12, 16, 0, 15));
   });
+
+  test('finishSession discards sets that were never ticked off', () async {
+    final s = await repo.startSession();
+    await repo.addSet(sessionId: s, exerciseId: bench, reps: 10, weight: 60);
+    await repo.addSet(
+      sessionId: s,
+      exerciseId: bench,
+      reps: 10,
+      weight: 60,
+      completed: false,
+    );
+    await repo.finishSession(s);
+    final sets = (await repo.getSessionDetails(s))!.sets;
+    expect(sets, hasLength(1));
+    expect(sets.single.isCompleted, isTrue);
+  });
+
+  test('addPrefilledSets adds open sets with position', () async {
+    final s = await repo.startSession();
+    await repo.addPrefilledSets(
+      sessionId: s,
+      exerciseId: squat,
+      exercisePosition: 2,
+      sets: [(reps: 5, weight: 100.0), (reps: 5, weight: 105.0)],
+    );
+    final sets = (await repo.getSessionDetails(s))!.sets;
+    expect(sets.map((x) => (x.setNumber, x.weight, x.isCompleted)), [
+      (1, 100.0, false),
+      (2, 105.0, false),
+    ]);
+    expect(sets.every((x) => x.exercisePosition == 2), isTrue);
+  });
+
+  test('removeExerciseFromSession deletes only that exercise', () async {
+    final s = await repo.startSession();
+    await repo.addSet(sessionId: s, exerciseId: bench, reps: 10, weight: 60);
+    await repo.addSet(sessionId: s, exerciseId: squat, reps: 5, weight: 100);
+    await repo.removeExerciseFromSession(s, bench);
+    final sets = (await repo.getSessionDetails(s))!.sets;
+    expect(sets.single.exerciseId, squat);
+  });
+
+  test('watchRunningSession emits the open session, then null', () async {
+    final s = await repo.startSession();
+    final stream = repo.watchRunningSession();
+    final expectation = expectLater(
+      stream.map((x) => x?.id),
+      emitsInOrder([s, null]),
+    );
+    await Future<void>.delayed(Duration.zero);
+    await repo.finishSession(s);
+    await expectation;
+  });
 }

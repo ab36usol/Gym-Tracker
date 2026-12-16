@@ -32,9 +32,33 @@ class WorkoutRepository {
         );
   }
 
-  Future<void> finishSession(int sessionId, {DateTime? endedAt}) =>
-      (_db.update(_db.workoutSessions)..where((s) => s.id.equals(sessionId)))
-          .write(WorkoutSessionsCompanion(endedAt: Value(endedAt ?? _now())));
+  /// Ends the session. By default sets that were never ticked off are
+  /// discarded, so only performed sets remain in the history.
+  Future<void> finishSession(
+    int sessionId, {
+    DateTime? endedAt,
+    bool discardOpenSets = true,
+  }) => _db.transaction(() async {
+    if (discardOpenSets) {
+      await (_db.delete(_db.setEntries)..where(
+            (s) => s.sessionId.equals(sessionId) & s.completedAt.isNull(),
+          ))
+          .go();
+    }
+    await (_db.update(_db.workoutSessions)
+          ..where((s) => s.id.equals(sessionId)))
+        .write(WorkoutSessionsCompanion(endedAt: Value(endedAt ?? _now())));
+  });
+
+  /// Emits the running (unfinished) session or null – drives the
+  /// "Training fortsetzen" button and crash recovery.
+  Stream<WorkoutSession?> watchRunningSession() =>
+      (_db.select(_db.workoutSessions)
+            ..where((s) => s.endedAt.isNull())
+            ..orderBy([(s) => OrderingTerm.desc(s.startedAt)])
+            ..limit(1))
+          .watchSingleOrNull()
+          .map((row) => row == null ? null : _toSession(row));
 
   Future<void> updateSessionNote(int sessionId, String? note) =>
       (_db.update(_db.workoutSessions)..where((s) => s.id.equals(sessionId)))
@@ -158,6 +182,34 @@ class WorkoutRepository {
         SetEntriesCompanion(completedAt: Value(completed ? _now() : null)),
       );
 
+  /// Adds several (not yet completed) sets for an exercise in one go –
+  /// used to prefill an exercise with last time's values.
+  Future<void> addPrefilledSets({
+    required int sessionId,
+    required int exerciseId,
+    required int exercisePosition,
+    required List<({int reps, double weight})> sets,
+  }) => _db.transaction(() async {
+    for (final s in sets) {
+      await addSet(
+        sessionId: sessionId,
+        exerciseId: exerciseId,
+        exercisePosition: exercisePosition,
+        reps: s.reps,
+        weight: s.weight,
+        completed: false,
+      );
+    }
+  });
+
+  /// Removes an exercise (all its sets) from a session.
+  Future<void> removeExerciseFromSession(int sessionId, int exerciseId) =>
+      (_db.delete(_db.setEntries)..where(
+            (s) =>
+                s.sessionId.equals(sessionId) & s.exerciseId.equals(exerciseId),
+          ))
+          .go();
+
   Future<void> deleteSet(int setId) =>
       (_db.delete(_db.setEntries)..where((s) => s.id.equals(setId))).go();
 
@@ -274,5 +326,6 @@ class WorkoutRepository {
     rpe: r.rpe,
     isWarmup: r.isWarmup,
     completedAt: r.completedAt,
+    exercisePosition: r.exercisePosition,
   );
 }
