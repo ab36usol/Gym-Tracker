@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
+import 'package:gym_tracker/domain/calendar/calendar_models.dart';
 import 'package:gym_tracker/domain/core/date_utils.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 
@@ -313,6 +314,61 @@ class WorkoutRepository {
             .get();
     return rows.map(_toSet).toList();
   }
+
+  // --- Calendar ---------------------------------------------------------------
+
+  /// Sessions on days in [from, to) with aggregated working-set numbers,
+  /// ordered by start time. Running sessions are included.
+  Stream<List<SessionOverview>> watchSessionOverviewsBetween(
+    DateTime from,
+    DateTime to,
+  ) => _overviewQuery(from, to).watch().map(_mapOverviews);
+
+  Future<List<SessionOverview>> getSessionOverviewsBetween(
+    DateTime from,
+    DateTime to,
+  ) => _overviewQuery(from, to).get().then(_mapOverviews);
+
+  Selectable<QueryRow> _overviewQuery(DateTime from, DateTime to) =>
+      _db.customSelect(
+        _overviewSql,
+        variables: [
+          Variable<DateTime>(dateOnly(from)),
+          Variable<DateTime>(dateOnly(to)),
+        ],
+        readsFrom: {_db.workoutSessions, _db.setEntries, _db.planDays},
+      );
+
+  static const String _working =
+      'e.completed_at IS NOT NULL AND e.is_warmup = 0';
+
+  static const String _overviewSql =
+      '''
+      SELECT s.*, d.name AS plan_day_name,
+        COUNT(DISTINCT CASE WHEN $_working THEN e.exercise_id END)
+          AS exercise_count,
+        COALESCE(SUM(CASE WHEN $_working THEN 1 ELSE 0 END), 0)
+          AS working_sets,
+        COALESCE(SUM(CASE WHEN $_working THEN e.reps * e.weight ELSE 0 END), 0)
+          AS volume
+      FROM workout_sessions s
+      LEFT JOIN plan_days d ON d.id = s.plan_day_id
+      LEFT JOIN set_entries e ON e.session_id = s.id
+      WHERE s.date >= ?1 AND s.date < ?2
+      GROUP BY s.id
+      ORDER BY s.started_at
+      ''';
+
+  List<SessionOverview> _mapOverviews(List<QueryRow> rows) => [
+    for (final r in rows)
+      SessionOverview(
+        session: _toSession(_db.workoutSessions.map(r.data)),
+        planDayName: r.readNullable<String>('plan_day_name'),
+        exerciseCount: r.read<int>('exercise_count'),
+        workingSets: r.read<int>('working_sets'),
+        volume: r.read<double>('volume'),
+      ),
+  ];
 
   static WorkoutSession _toSession(WorkoutSessionRow r) => WorkoutSession(
     id: r.id,

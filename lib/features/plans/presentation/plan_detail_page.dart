@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
+import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/plans/plan_logic.dart';
@@ -169,7 +170,7 @@ class _PlanScaffold extends ConsumerWidget {
                     subtitle: Text(
                       day.exercises.isEmpty
                           ? 'Noch keine Übungen'
-                          : '${day.exercises.length} Übungen · $preview',
+                          : '${formatExerciseCount(day.exercises.length)} · $preview',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),

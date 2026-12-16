@@ -158,6 +158,24 @@ integration_test/
   If a workout is already running, the user is offered to resume it instead.
 - Workout page shows "Training – <Tag>" and a "Ziel: …" line per exercise.
 
+## Calendar (lib/features/calendar/)
+
+- `ScheduleRepository` (scheduled_workouts: day, optional time in minutes,
+  optional plan day, note). `WorkoutRepository.watchSessionOverviewsBetween`
+  aggregates working sets/volume per session in SQL.
+- `calendarEventsProvider(from, to)` loads one month grid
+  (`calendarGridRange`, 6 weeks from Monday) and groups by day;
+  markers via `dayMarkers` (completed / planned / missed). A plan counts as
+  done if a finished session exists that day (same plan day if linked).
+- **table_calendar is used without its header** (`headerVisible: false`):
+  its header uses the legacy `flutter/material` widgets, which don't see the
+  `material_ui` theme. Header, markers and colours are our own. It works with
+  UTC dates → convert with `DateTime(y, m, d)` before using them.
+- Performed sessions open `AppRoutes.session(id)` (read-only, deletable).
+- Two-pane layout from `Breakpoints.expanded` (840).
+- Counts in UI text: `formatCount` / `formatSetCount` / `formatExerciseCount`
+  (singular for 1).
+
 ## Planned for phase 6 (user request 2026-12-16)
 
 Progress/exercise view should show:
@@ -189,7 +207,7 @@ Progress/exercise view should show:
 ## Phases
 
 0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
-exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans ✅ · 5. Calendar ·
+exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans ✅ · 5. Calendar ✅ ·
 6. Progress charts · 7. Today overview + heatmap · 8. Theme, backup, polish,
 profiling · 9. Android build, icon, notifications.
 

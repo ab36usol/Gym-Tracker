@@ -37,3 +37,21 @@ String formatCountdown(Duration d) {
   final s = safe.inSeconds.remainder(60).toString().padLeft(2, '0');
   return '$m:$s';
 }
+
+/// Time of day from minutes since midnight: "18:05".
+String formatTimeOfDay(int minutes) =>
+    '${(minutes ~/ 60).toString().padLeft(2, '0')}:'
+    '${(minutes % 60).toString().padLeft(2, '0')}';
+
+/// Clock time of a DateTime: "18:05".
+String formatClock(DateTime t) => formatTimeOfDay(t.hour * 60 + t.minute);
+
+/// "1 Satz", "3 Sätze".
+String formatCount(int n, String singular, String plural) =>
+    '$n ${n == 1 ? singular : plural}';
+
+/// "1 Übung", "4 Übungen".
+String formatExerciseCount(int n) => formatCount(n, 'Übung', 'Übungen');
+
+/// "1 Satz", "12 Sätze".
+String formatSetCount(int n) => formatCount(n, 'Satz', 'Sätze');

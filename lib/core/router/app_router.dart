@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/features/calendar/presentation/calendar_page.dart';
+import 'package:gym_tracker/features/calendar/presentation/session_detail_page.dart';
 import 'package:gym_tracker/features/exercises/presentation/exercise_detail_page.dart';
 import 'package:gym_tracker/features/exercises/presentation/exercise_edit_page.dart';
 import 'package:gym_tracker/features/exercises/presentation/exercises_page.dart';
@@ -88,6 +89,14 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: AppRoutes.calendar,
                 builder: (context, state) => const CalendarPage(),
+                routes: [
+                  GoRoute(
+                    path: 'sessions/:sessionId',
+                    builder: (context, state) => SessionDetailPage(
+                      sessionId: _intParam(state, 'sessionId'),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

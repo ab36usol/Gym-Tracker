@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
+import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/plans/plan_models.dart';
 import 'package:gym_tracker/features/plans/application/plan_providers.dart';
@@ -94,7 +95,8 @@ class _PlanCard extends StatelessWidget {
         subtitle: Text(
           plan.days.isEmpty
               ? 'Noch keine Trainingstage'
-              : '${plan.days.length} Tage · $exerciseCount Übungen\n$days',
+              : '${formatCount(plan.days.length, 'Tag', 'Tage')} · '
+                    '${formatExerciseCount(exerciseCount)}\n$days',
         ),
         isThreeLine: plan.days.isNotEmpty,
         trailing: const Icon(Icons.chevron_right),

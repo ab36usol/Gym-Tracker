@@ -118,7 +118,7 @@ void main() {
       await tester.tap(find.text('Pläne'));
       await tester.pumpAndSettle();
       expect(find.text('Ganzkörper'), findsOneWidget);
-      expect(find.textContaining('1 Tage · 1 Übungen'), findsOneWidget);
+      expect(find.textContaining('1 Tag · 1 Übung'), findsOneWidget);
 
       await tester.tap(find.text('Ganzkörper'));
       await tester.pumpAndSettle();

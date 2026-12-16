@@ -40,4 +40,18 @@ void main() {
     expect(formatCountdown(const Duration(seconds: 5)), '0:05');
     expect(formatCountdown(const Duration(seconds: -3)), '0:00');
   });
+
+  test('formatTimeOfDay / formatClock', () {
+    expect(formatTimeOfDay(0), '00:00');
+    expect(formatTimeOfDay(18 * 60 + 5), '18:05');
+    expect(formatClock(DateTime(2026, 12, 16, 7, 3)), '07:03');
+  });
+
+  test('count formatting uses singular for 1', () {
+    expect(formatSetCount(1), '1 Satz');
+    expect(formatSetCount(0), '0 Sätze');
+    expect(formatExerciseCount(1), '1 Übung');
+    expect(formatExerciseCount(4), '4 Übungen');
+    expect(formatCount(2, 'Tag', 'Tage'), '2 Tage');
+  });
 }

@@ -4,6 +4,9 @@ import 'dart:ui' show Size;
 abstract final class Breakpoints {
   /// Below this width the phone layout (bottom navigation) is used.
   static const double compact = 600;
+
+  /// From this width, pages may show two panes side by side.
+  static const double expanded = 840;
 }
 
 /// Window sizes for the debug "phone preview" toggle on desktop.

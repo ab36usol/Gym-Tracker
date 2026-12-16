@@ -6,6 +6,7 @@ import 'package:gym_tracker/data/database/connection.dart';
 import 'package:gym_tracker/data/repositories/exercise_repository.dart';
 import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/progress_repository.dart';
+import 'package:gym_tracker/data/repositories/schedule_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/data/seed/seed_exercises.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -36,6 +37,10 @@ WorkoutRepository workoutRepository(Ref ref) => WorkoutRepository(
 @Riverpod(keepAlive: true)
 PlanRepository planRepository(Ref ref) =>
     PlanRepository(ref.watch(appDatabaseProvider));
+
+@Riverpod(keepAlive: true)
+ScheduleRepository scheduleRepository(Ref ref) =>
+    ScheduleRepository(ref.watch(appDatabaseProvider));
 
 @Riverpod(keepAlive: true)
 ProgressRepository progressRepository(Ref ref) =>

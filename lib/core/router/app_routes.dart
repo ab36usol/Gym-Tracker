@@ -14,6 +14,9 @@ abstract final class AppRoutes {
   static String plan(int planId) => '/plans/$planId';
   static String planDay(int planId, int dayId) => '/plans/$planId/days/$dayId';
 
+  /// A performed workout (read-only detail), opened from the calendar.
+  static String session(int sessionId) => '/calendar/sessions/$sessionId';
+
   static const String exerciseNew = '/exercises/new';
   static String exerciseDetail(int id) => '/exercises/$id';
   static String exerciseEdit(int id) => '/exercises/$id/edit';
