@@ -112,6 +112,27 @@ integration_test/
   seeded from the real asset). Repositories take an optional `clock` for
   deterministic times.
 
+## MuscleMap (lib/widgets/muscle_map/)
+
+- Artwork is GENERATED: edit control points in `tool/generate_muscle_svgs.dart`,
+  then `dart run tool/generate_muscle_svgs.dart`. Never hand-edit the SVGs.
+  Path ids = `MuscleId.name`; `body` = neutral silhouette. A test checks that
+  each view contains exactly the muscles of its `BodySide`.
+- `muscleMapGeometryProvider` parses both SVGs once (keepAlive);
+  `MuscleMap(intensities: …, onMuscleTap: …)` only recolours.
+- Colours: `muscleIntensityColor` – white (0) → light red (1/3) → strong red (1).
+  Exercise display: `roleIntensities` (primary 1.0, secondary 1/3).
+- Picker: `toggleMuscle` (1× primary, 2× secondary, 3× off).
+
+## Widget tests
+
+- Use `test/helpers/test_app.dart`: `createTestEnv()` in `setUp` (real async:
+  seeds an in-memory DB, loads SVG geometry), `pumpTestApp()` in the test.
+- Never do DB work inside `testWidgets` (fake async → hangs); prepare data in
+  `setUp`. `pumpTestApp` auto-unmounts the app on teardown.
+- Scroll lists with `scrollable: pageScrollable()` + `ensureVisible`.
+- Always run with a timeout: `flutter test --timeout 60s`.
+
 ## Performance rules (target: mid-range phone, 60 fps)
 
 - `const` constructors wherever possible; lists only via `ListView.builder`/slivers.
@@ -133,7 +154,7 @@ integration_test/
 ## Phases
 
 0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
-exercise library · 3. Active workout + rest timer · 4. Plans · 5. Calendar ·
+exercise library ✅ · 3. Active workout + rest timer · 4. Plans · 5. Calendar ·
 6. Progress charts · 7. Today overview + heatmap · 8. Theme, backup, polish,
 profiling · 9. Android build, icon, notifications.
 

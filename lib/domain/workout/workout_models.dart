@@ -59,3 +59,12 @@ abstract class WorkoutSessionDetails with _$WorkoutSessionDetails {
     required List<SetEntry> sets,
   }) = _WorkoutSessionDetails;
 }
+
+/// The completed sets of ONE exercise within one session (exercise history).
+@freezed
+abstract class ExerciseHistoryEntry with _$ExerciseHistoryEntry {
+  const factory ExerciseHistoryEntry({
+    required WorkoutSession session,
+    required List<SetEntry> sets,
+  }) = _ExerciseHistoryEntry;
+}

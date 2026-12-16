@@ -1,35 +1,34 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gym_tracker/app.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> pumpAppAtSize(WidgetTester tester, Size size) async {
-  tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(const ProviderScope(child: GymTrackerApp()));
-  await tester.pumpAndSettle();
-}
+import '../helpers/test_app.dart';
 
 void main() {
+  late TestEnv env;
+
+  setUp(() async => env = await createTestEnv());
+  tearDown(() => env.dispose());
+
   testWidgets('narrow window uses bottom navigation (phone layout)', (
     tester,
   ) async {
-    await pumpAppAtSize(tester, const Size(400, 850));
+    await pumpTestApp(tester, env);
 
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
+    await unmountApp(tester);
   });
 
   testWidgets('wide window uses navigation rail', (tester) async {
-    await pumpAppAtSize(tester, const Size(1280, 800));
+    await pumpTestApp(tester, env, size: const Size(1280, 800));
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    await unmountApp(tester);
   });
 
   testWidgets('starts on "Heute" and navigates to "Übungen"', (tester) async {
-    await pumpAppAtSize(tester, const Size(400, 850));
+    await pumpTestApp(tester, env);
 
     expect(find.widgetWithText(AppBar, 'Heute'), findsOneWidget);
 
@@ -37,17 +36,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(AppBar, 'Übungen'), findsOneWidget);
+    await unmountApp(tester);
   });
 
   testWidgets('"Training starten" opens the full-screen workout page', (
     tester,
   ) async {
-    await pumpAppAtSize(tester, const Size(400, 850));
+    await pumpTestApp(tester, env);
 
     await tester.tap(find.text('Training starten'));
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(AppBar, 'Training'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    await unmountApp(tester);
   });
 }

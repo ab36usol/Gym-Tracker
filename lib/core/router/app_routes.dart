@@ -10,6 +10,10 @@ abstract final class AppRoutes {
 
   /// Active workout; full-screen, outside the navigation shell.
   static const String workout = '/workout';
+
+  static const String exerciseNew = '/exercises/new';
+  static String exerciseDetail(int id) => '/exercises/$id';
+  static String exerciseEdit(int id) => '/exercises/$id/edit';
 }
 
 /// A top-level navigation destination (bottom bar / navigation rail).

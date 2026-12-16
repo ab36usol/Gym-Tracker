@@ -196,6 +196,50 @@ class WorkoutRepository {
     return rows.map(_toSet).toList();
   }
 
+  /// Completed sets of [exerciseId] grouped by session, newest session first
+  /// (at most [limit] sessions). Re-emits on every change.
+  Stream<List<ExerciseHistoryEntry>> watchExerciseHistory(
+    int exerciseId, {
+    int limit = 20,
+  }) {
+    final se = _db.setEntries;
+    final ws = _db.workoutSessions;
+    final recentSessions =
+        _db.selectOnly(ws).join([
+            innerJoin(se, se.sessionId.equalsExp(ws.id), useColumns: false),
+          ])
+          ..addColumns([ws.id])
+          ..where(se.exerciseId.equals(exerciseId) & se.completedAt.isNotNull())
+          ..groupBy([ws.id])
+          ..orderBy([OrderingTerm.desc(ws.startedAt)])
+          ..limit(limit);
+
+    final query =
+        _db.select(se).join([innerJoin(ws, ws.id.equalsExp(se.sessionId))])
+          ..where(
+            se.exerciseId.equals(exerciseId) &
+                se.completedAt.isNotNull() &
+                se.sessionId.isInQuery(recentSessions),
+          )
+          ..orderBy([
+            OrderingTerm.desc(ws.startedAt),
+            OrderingTerm.asc(se.setNumber),
+          ]);
+
+    return query.watch().map((rows) {
+      final bySession = <int, ExerciseHistoryEntry>{};
+      for (final r in rows) {
+        final session = r.readTable(ws);
+        final set = _toSet(r.readTable(se));
+        final entry = bySession[session.id];
+        bySession[session.id] = entry == null
+            ? ExerciseHistoryEntry(session: _toSession(session), sets: [set])
+            : entry.copyWith(sets: [...entry.sets, set]);
+      }
+      return bySession.values.toList();
+    });
+  }
+
   // ---------------------------------------------------------------------------
 
   Future<List<SetEntry>> _setsOfSession(int sessionId) async {

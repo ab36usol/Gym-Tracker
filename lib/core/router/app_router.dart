@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/features/calendar/presentation/calendar_page.dart';
+import 'package:gym_tracker/features/exercises/presentation/exercise_detail_page.dart';
+import 'package:gym_tracker/features/exercises/presentation/exercise_edit_page.dart';
 import 'package:gym_tracker/features/exercises/presentation/exercises_page.dart';
 import 'package:gym_tracker/features/plans/presentation/plans_page.dart';
 import 'package:gym_tracker/features/progress/presentation/progress_page.dart';
@@ -33,6 +35,25 @@ GoRouter appRouter(Ref ref) {
               GoRoute(
                 path: AppRoutes.exercises,
                 builder: (context, state) => const ExercisesPage(),
+                routes: [
+                  // 'new' must come before ':id'.
+                  GoRoute(
+                    path: 'new',
+                    builder: (context, state) => const ExerciseEditPage(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) =>
+                        ExerciseDetailPage(exerciseId: _idParam(state)),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        builder: (context, state) =>
+                            ExerciseEditPage(exerciseId: _idParam(state)),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -71,3 +92,7 @@ GoRouter appRouter(Ref ref) {
   ref.onDispose(router.dispose);
   return router;
 }
+
+/// Parses the `:id` path parameter (-1 if invalid → page shows "not found").
+int _idParam(GoRouterState state) =>
+    int.tryParse(state.pathParameters['id'] ?? '') ?? -1;
