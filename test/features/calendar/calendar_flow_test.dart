@@ -71,8 +71,7 @@ void main() {
 
   Future<void> openCalendar(WidgetTester tester) async {
     await pumpTestApp(tester, env);
-    await tester.tap(find.text('Kalender'));
-    await tester.pumpAndSettle();
+    await tapTab(tester, 'Kalender');
   }
 
   testWidgets('shows today\'s plan, markers and opens a past session with '
@@ -211,8 +210,7 @@ void main() {
     tester,
   ) async {
     await pumpTestApp(tester, env, size: const Size(1280, 800));
-    await tester.tap(find.text('Kalender'));
-    await tester.pumpAndSettle();
+    await tapTab(tester, 'Kalender');
     final calendar = tester.getRect(find.byKey(const Key('calendarTitle')));
     final agenda = tester.getRect(find.byKey(const Key('agendaTitle')));
     expect(agenda.left, greaterThan(calendar.right));

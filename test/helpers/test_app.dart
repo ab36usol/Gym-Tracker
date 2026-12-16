@@ -91,3 +91,12 @@ Future<void> unmountApp(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(milliseconds: 10));
 }
+
+/// Taps a main navigation destination (bottom bar or rail) by its label.
+Future<void> tapTab(WidgetTester tester, String label) async {
+  final nav = find.byWidgetPredicate(
+    (w) => w is NavigationBar || w is NavigationRail,
+  );
+  await tester.tap(find.descendant(of: nav, matching: find.text(label)));
+  await tester.pumpAndSettle();
+}

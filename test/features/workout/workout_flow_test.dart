@@ -111,8 +111,7 @@ void main() {
     expect(find.text('Training starten'), findsOneWidget);
 
     // The exercise history now contains today's session.
-    await tester.tap(find.text('Übungen'));
-    await tester.pumpAndSettle();
+    await tapTab(tester, 'Übungen');
     await tester.enterText(find.byType(TextField), 'bankdrücken');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bankdrücken'));

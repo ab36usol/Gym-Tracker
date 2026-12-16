@@ -12,8 +12,7 @@ void main() {
 
   Future<void> openProgress(WidgetTester tester, {Size? size}) async {
     await pumpTestApp(tester, env, size: size ?? const Size(400, 2600));
-    await tester.tap(find.text('Fortschritt'));
-    await tester.pumpAndSettle();
+    await tapTab(tester, 'Fortschritt');
   }
 
   testWidgets('without data: explanation instead of charts', (tester) async {
@@ -162,8 +161,7 @@ void main() {
       tester,
     ) async {
       await pumpTestApp(tester, env, size: const Size(400, 2600));
-      await tester.tap(find.text('Übungen'));
-      await tester.pumpAndSettle();
+      await tapTab(tester, 'Übungen');
       await tester.enterText(find.byType(TextField), 'kniebeuge');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Kniebeuge').last);

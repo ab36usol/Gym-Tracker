@@ -43,8 +43,7 @@ void main() {
       'with plan targets and plan rest time', (tester) async {
     await pumpTestApp(tester, env);
 
-    await tester.tap(find.text('Pläne'));
-    await tester.pumpAndSettle();
+    await tapTab(tester, 'Pläne');
     expect(find.text('Noch keine Trainingspläne'), findsOneWidget);
 
     // Plan + day.
@@ -115,8 +114,7 @@ void main() {
     testWidgets('plan list shows the days; starting a day offers to resume '
         'the running workout instead', (tester) async {
       await pumpTestApp(tester, env);
-      await tester.tap(find.text('Pläne'));
-      await tester.pumpAndSettle();
+      await tapTab(tester, 'Pläne');
       expect(find.text('Ganzkörper'), findsOneWidget);
       expect(find.textContaining('1 Tag · 1 Übung'), findsOneWidget);
 

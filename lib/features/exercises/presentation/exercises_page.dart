@@ -42,6 +42,9 @@ class ExercisesPage extends ConsumerWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
+        // All shell tabs live in one route: the default shared hero tag would
+        // clash ("multiple heroes that share the same tag").
+        heroTag: null,
         onPressed: () => context.go(AppRoutes.exerciseNew),
         icon: const Icon(Icons.add),
         label: const Text('Übung anlegen'),

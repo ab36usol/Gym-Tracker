@@ -12,8 +12,7 @@ import 'package:gym_tracker/domain/calendar/calendar_models.dart';
 import 'package:gym_tracker/domain/core/date_utils.dart';
 import 'package:gym_tracker/features/calendar/application/calendar_providers.dart';
 import 'package:gym_tracker/features/calendar/presentation/schedule_sheet.dart';
-import 'package:gym_tracker/features/plans/presentation/start_plan_day.dart';
-import 'package:gym_tracker/features/workout/application/workout_providers.dart';
+import 'package:gym_tracker/features/calendar/presentation/start_scheduled.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:table_calendar/table_calendar.dart' hide isSameDay;
@@ -99,6 +98,9 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        // All shell tabs live in one route: the default shared hero tag would
+        // clash ("multiple heroes that share the same tag").
+        heroTag: null,
         key: const Key('addScheduled'),
         onPressed: () => unawaited(_addScheduled()),
         icon: const Icon(Icons.add),
@@ -389,20 +391,6 @@ class _DayAgenda extends ConsumerWidget {
     }
   }
 
-  Future<void> _start(
-    BuildContext context,
-    WidgetRef ref,
-    ScheduledWorkout w,
-  ) async {
-    final dayId = w.planDayId;
-    if (dayId != null) {
-      await startPlanDayWorkout(context, ref, dayId);
-      return;
-    }
-    await ref.read(workoutActionsProvider).startOrResume();
-    if (context.mounted) await context.push(AppRoutes.workout);
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -434,7 +422,7 @@ class _DayAgenda extends ConsumerWidget {
             done: isScheduledDone(w, sessions),
             missed: isPast,
             canStart: isToday,
-            onStart: () => unawaited(_start(context, ref, w)),
+            onStart: () => unawaited(startScheduledWorkout(context, ref, w)),
             onEdit: () => unawaited(_edit(context, ref, w)),
             onDelete: () =>
                 unawaited(ref.read(scheduleRepositoryProvider).delete(w.id)),

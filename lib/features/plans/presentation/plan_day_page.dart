@@ -140,6 +140,9 @@ class _DayScaffold extends ConsumerWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
+        // All shell tabs live in one route: the default shared hero tag would
+        // clash ("multiple heroes that share the same tag").
+        heroTag: null,
         key: const Key('addPlanExercise'),
         onPressed: () => _addExercise(context, ref),
         icon: const Icon(Icons.add),

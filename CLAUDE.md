@@ -176,6 +176,28 @@ integration_test/
 - Counts in UI text: `formatCount` / `formatSetCount` / `formatExerciseCount`
   (singular for 1).
 
+## Today (lib/features/today/)
+
+- `todayProvider` = local midnight derived from `clockTickProvider` (switches
+  at midnight, notifies only on day change). Heatmap input:
+  `ProgressRepository.watchTrainedMusclesOn(today)` →
+  `muscleHeatmapIntensity` (counts the running workout live).
+- Day totals via `summarizeDay` (running session counts until now), muscle
+  chips via `rankMuscleLoad`, legend `MuscleIntensityLegend`.
+- Planned trainings start via `startScheduledWorkout` (shared with the
+  calendar).
+
+## UI gotchas
+
+- **Every `FloatingActionButton` needs `heroTag: null`**: all shell tabs stay
+  alive in one route and Flutter also collects heroes of nested navigators
+  → "multiple heroes that share the same tag" when pushing a page.
+  Regression test in `test/widgets/app_shell_test.dart`.
+- Tests tap navigation tabs with `tapTab(tester, label)` (labels like
+  "Übungen" also appear in page content).
+- The debug `gym_tracker.exe` must not be running while
+  `flutter test integration_test -d windows` builds (LNK1168).
+
 ## Planned for phase 8 (user request 2026-12-16)
 
 Exercise instructions ("low effort, high value, looks trustworthy to others"):
@@ -228,7 +250,7 @@ Exercise instructions ("low effort, high value, looks trustworthy to others"):
 
 0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
 exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans ✅ · 5. Calendar ✅ ·
-6. Progress charts ✅ · 7. Today overview + heatmap · 8. Theme, backup, polish,
+6. Progress charts ✅ · 7. Today overview + heatmap ✅ · 8. Theme, backup, polish,
 profiling · 9. Android build, icon, notifications.
 
 Later ideas (keep extensible): recovery heatmap (decay 48–72 h), weekly sets per

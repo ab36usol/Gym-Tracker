@@ -16,8 +16,7 @@ void main() {
 
   Future<void> openLibrary(WidgetTester tester, {Size? size}) async {
     await pumpTestApp(tester, env, size: size ?? const Size(400, 850));
-    await tester.tap(find.text('Übungen'));
-    await tester.pumpAndSettle();
+    await tapTab(tester, 'Übungen');
   }
 
   testWidgets('lists seeded exercises and filters by search', (tester) async {
