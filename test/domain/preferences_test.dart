@@ -66,4 +66,18 @@ void main() {
       'false',
     );
   });
+
+  test('rest timer: default on, stored as true/false', () {
+    expect(const UserPreferences().restTimerEnabled, isTrue);
+    expect(
+      UserPreferences.fromStorage(const {'rest_timer_enabled': 'false'})
+          .restTimerEnabled,
+      isFalse,
+    );
+    expect(
+      const UserPreferences(restTimerEnabled: false)
+          .toStorage()['rest_timer_enabled'],
+      'false',
+    );
+  });
 }

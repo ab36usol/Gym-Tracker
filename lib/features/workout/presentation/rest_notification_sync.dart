@@ -32,8 +32,11 @@ class _RestNotificationSyncState extends ConsumerState<RestNotificationSync> {
 
   RestNotifications get _notifications => ref.read(restNotificationsProvider);
 
-  bool get _enabled =>
-      ref.read(preferencesProvider).value?.restNotifications ?? true;
+  bool get _enabled {
+    final prefs = ref.read(preferencesProvider).value;
+    return (prefs?.restTimerEnabled ?? true) &&
+        (prefs?.restNotifications ?? true);
+  }
 
   @override
   void initState() {

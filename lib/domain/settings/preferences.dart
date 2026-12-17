@@ -31,6 +31,10 @@ abstract class UserPreferences with _$UserPreferences {
     @Default(kDefaultRestSeconds) int defaultRestSeconds,
     @Default(AppIconStyle.defaultStyle) AppIconStyle appIcon,
 
+    /// Start the rest timer automatically after ticking a set. Off = the
+    /// user times the rests themselves (no timer, no notifications).
+    @Default(true) bool restTimerEnabled,
+
     /// Notify at the end of a rest while the app is in the background.
     @Default(true) bool restNotifications,
   }) = _UserPreferences;
@@ -41,6 +45,7 @@ abstract class UserPreferences with _$UserPreferences {
   static const String heatmapSaturationKey = 'heatmap_saturation';
   static const String defaultRestSecondsKey = 'default_rest_seconds';
   static const String appIconKey = 'app_icon';
+  static const String restTimerEnabledKey = 'rest_timer_enabled';
   static const String restNotificationsKey = 'rest_notifications';
 
   /// Parses stored values; anything missing or invalid uses the default.
@@ -54,10 +59,10 @@ abstract class UserPreferences with _$UserPreferences {
     final icon = AppIconStyle.selectable
         .where((s) => s.name == values[appIconKey])
         .firstOrNull;
-    final notify = switch (values[restNotificationsKey]) {
+    bool flag(String key, bool fallback) => switch (values[key]) {
       'true' => true,
       'false' => false,
-      _ => defaults.restNotifications,
+      _ => fallback,
     };
     return UserPreferences(
       themeMode: theme ?? defaults.themeMode,
@@ -69,7 +74,8 @@ abstract class UserPreferences with _$UserPreferences {
           ? rest
           : defaults.defaultRestSeconds,
       appIcon: icon ?? defaults.appIcon,
-      restNotifications: notify,
+      restTimerEnabled: flag(restTimerEnabledKey, defaults.restTimerEnabled),
+      restNotifications: flag(restNotificationsKey, defaults.restNotifications),
     );
   }
 
@@ -78,6 +84,7 @@ abstract class UserPreferences with _$UserPreferences {
     heatmapSaturationKey: '$heatmapSaturation',
     defaultRestSecondsKey: '$defaultRestSeconds',
     appIconKey: appIcon.name,
+    restTimerEnabledKey: '$restTimerEnabled',
     restNotificationsKey: '$restNotifications',
   };
 

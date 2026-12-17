@@ -165,6 +165,9 @@ integration_test/
   `USE_EXACT_ALARM` is fine because the app is not on Google Play.
   Permission (Android 13+) is requested at the first rest of an app run;
   setting `UserPreferences.restNotifications` (default on).
+- `UserPreferences.restTimerEnabled` (default on): off = ticking a set
+  starts no rest timer at all (user times rests themselves), so also no
+  notifications; the settings then hide rest time + notification switch.
 - Time: `clockProvider` / `clockTickProvider` (1 s ticks). Tests override both
   (`TestEnv.clock`, finite tick stream) – never use `DateTime.now()` in
   features.

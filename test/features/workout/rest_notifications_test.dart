@@ -102,4 +102,36 @@ void main() {
       expect(env.restNotifications.calls, isEmpty);
     });
   });
+
+  group('rest timer switched off in the settings', () {
+    setUp(() async {
+      await SettingsRepository(env.db)
+          .save(const UserPreferences(restTimerEnabled: false));
+    });
+
+    testWidgets('ticking a set starts no timer and no notification', (
+      tester,
+    ) async {
+      await pumpTestApp(tester, env);
+      await tester.tap(find.text('Training fortsetzen'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>).value.startsWith('complete_'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('1/1'), findsOneWidget);
+      expect(find.byKey(const Key('restTimerText')), findsNothing);
+
+      setLifecycle(tester, [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+      ]);
+      await tester.pump();
+      expect(env.restNotifications.calls, isEmpty);
+    });
+  });
 }

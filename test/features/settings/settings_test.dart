@@ -158,6 +158,30 @@ void main() {
     await unmountApp(tester);
   });
 
+  testWidgets('rest timer can be switched off completely', (tester) async {
+    await openSettings(tester);
+    expect(find.byKey(const Key('rest_90')), findsOneWidget);
+
+    await tapTile(tester, 'restTimerEnabled');
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const Key('restTimerEnabled')))
+          .value,
+      isFalse,
+    );
+    expect(
+      find.textContaining('Du teilst deine Pausen selbst ein'),
+      findsOneWidget,
+    );
+    // Rest time and notification settings are hidden while it is off.
+    expect(find.byKey(const Key('rest_90')), findsNothing);
+    expect(find.byKey(const Key('restNotifications')), findsNothing);
+
+    await tapTile(tester, 'restTimerEnabled');
+    expect(find.byKey(const Key('rest_90')), findsOneWidget);
+    await unmountApp(tester);
+  });
+
   testWidgets('export writes a backup file', (tester) async {
     await openSettings(tester);
     await tapTile(tester, 'exportBackup');

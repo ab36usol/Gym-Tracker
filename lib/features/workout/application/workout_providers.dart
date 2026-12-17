@@ -157,7 +157,8 @@ class WorkoutActions {
     );
   }
 
-  /// Ticks a set off (starts the rest timer) or un-ticks it. A completed
+  /// Ticks a set off (starts the rest timer unless it is switched off in
+  /// the settings) or un-ticks it. A completed
   /// working set that beats a personal record is announced via
   /// [recordCelebrationProvider].
   Future<void> setCompleted(SetEntry set, {required bool completed}) async {
@@ -177,14 +178,15 @@ class WorkoutActions {
             .celebrate(set.exerciseId, records);
       }
     }
+    final prefs = await _ref.read(settingsRepositoryProvider).get();
+    // Switched off in the settings: the user times the rests themselves.
+    if (!prefs.restTimerEnabled) return;
     // Rest from the plan (if the session was started from a plan day).
     final dayId = (await _repo.getSession(set.sessionId))?.planDayId;
     final planRest = dayId == null
         ? null
         : await _plans.restSecondsFor(dayId, set.exerciseId);
-    final defaultRest =
-        (await _ref.read(settingsRepositoryProvider).get()).defaultRestSeconds;
-    _rest.start(Duration(seconds: planRest ?? defaultRest));
+    _rest.start(Duration(seconds: planRest ?? prefs.defaultRestSeconds));
   }
 
   Future<void> updateValues(int setId, {int? reps, double? weight}) =>

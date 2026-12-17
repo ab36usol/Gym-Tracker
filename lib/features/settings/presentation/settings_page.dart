@@ -8,6 +8,7 @@ import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/backup/backup_models.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
 import 'package:gym_tracker/features/settings/application/backup_service.dart';
+import 'package:gym_tracker/features/workout/application/workout_providers.dart';
 import 'package:gym_tracker/widgets/app_icon/app_icon_painter.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,36 +80,58 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ],
               const _SectionTitle('Training'),
-              _ChoiceSetting<int>(
-                title: 'Standard-Pausenzeit',
-                subtitle:
-                    'Gilt für freie Trainings und neue Übungen in Plänen.',
-                options: kRestSecondsOptions,
-                selected: prefs.defaultRestSeconds,
-                label: formatRestOption,
-                keyPrefix: 'rest',
-                onSelected: (v) => save(prefs.copyWith(defaultRestSeconds: v)),
-              ),
-              if (ref.watch(restNotificationsProvider).isSupported)
-                SwitchListTile(
-                  key: const Key('restNotifications'),
-                  secondary: const Icon(Icons.notifications_active_outlined),
-                  title: const Text('Benachrichtigung bei Pausenende'),
-                  subtitle: const Text(
-                    'Zeigt die Restzeit an und meldet sich mit Ton und '
-                    'Vibration, wenn das Handy gesperrt ist oder du eine '
-                    'andere App nutzt.',
-                  ),
-                  value: prefs.restNotifications,
-                  onChanged: (v) {
-                    save(prefs.copyWith(restNotifications: v));
-                    if (v) {
-                      unawaited(
-                        ref.read(restNotificationsProvider).requestPermission(),
-                      );
-                    }
-                  },
+              SwitchListTile(
+                key: const Key('restTimerEnabled'),
+                secondary: const Icon(Icons.timer_outlined),
+                title: const Text('Pausen-Timer'),
+                subtitle: Text(
+                  prefs.restTimerEnabled
+                      ? 'Startet automatisch, wenn du einen Satz abhakst.'
+                      : 'Aus: Du teilst deine Pausen selbst ein '
+                            '(kein Timer, keine Benachrichtigungen).',
                 ),
+                value: prefs.restTimerEnabled,
+                onChanged: (v) {
+                  save(prefs.copyWith(restTimerEnabled: v));
+                  // A rest that is running right now ends as well.
+                  if (!v) ref.read(restTimerControllerProvider.notifier).stop();
+                },
+              ),
+              if (prefs.restTimerEnabled) ...[
+                _ChoiceSetting<int>(
+                  title: 'Standard-Pausenzeit',
+                  subtitle:
+                      'Gilt für freie Trainings und neue Übungen in Plänen.',
+                  options: kRestSecondsOptions,
+                  selected: prefs.defaultRestSeconds,
+                  label: formatRestOption,
+                  keyPrefix: 'rest',
+                  onSelected: (v) =>
+                      save(prefs.copyWith(defaultRestSeconds: v)),
+                ),
+                if (ref.watch(restNotificationsProvider).isSupported)
+                  SwitchListTile(
+                    key: const Key('restNotifications'),
+                    secondary: const Icon(Icons.notifications_active_outlined),
+                    title: const Text('Benachrichtigung bei Pausenende'),
+                    subtitle: const Text(
+                      'Zeigt die Restzeit an und meldet sich mit Ton und '
+                      'Vibration, wenn das Handy gesperrt ist oder du eine '
+                      'andere App nutzt.',
+                    ),
+                    value: prefs.restNotifications,
+                    onChanged: (v) {
+                      save(prefs.copyWith(restNotifications: v));
+                      if (v) {
+                        unawaited(
+                          ref
+                              .read(restNotificationsProvider)
+                              .requestPermission(),
+                        );
+                      }
+                    },
+                  ),
+              ],
               _ChoiceSetting<int>(
                 title: 'Muskelkarte „Heute“',
                 subtitle:
