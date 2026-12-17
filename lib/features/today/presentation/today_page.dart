@@ -6,6 +6,7 @@ import 'package:gym_tracker/core/constants/layout.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
+import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/calculations/muscle_heatmap.dart';
 import 'package:gym_tracker/domain/calendar/calendar_logic.dart';
 import 'package:gym_tracker/domain/calendar/calendar_models.dart';
@@ -56,7 +57,17 @@ class TodayPage extends ConsumerWidget {
     const heatmap = _HeatmapCard();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Heute')),
+      appBar: AppBar(
+        title: const Text('Heute'),
+        actions: [
+          IconButton(
+            key: const Key('openSettings'),
+            tooltip: 'Einstellungen',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => unawaited(context.push(AppRoutes.settings)),
+          ),
+        ],
+      ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final header = Padding(
@@ -328,7 +339,13 @@ class _HeatmapCard extends ConsumerWidget {
     final trained =
         ref.watch(todayTrainedMusclesProvider).value ??
         const <int, Map<MuscleId, MuscleRole>>{};
-    final intensities = muscleHeatmapIntensity(trained);
+    final saturation =
+        ref.watch(preferencesProvider).value?.heatmapSaturationPoints ??
+        kDefaultHeatmapSaturationPoints;
+    final intensities = muscleHeatmapIntensity(
+      trained,
+      saturationPoints: saturation,
+    );
     final ranking = rankMuscleLoad(muscleLoadPoints(trained));
 
     return Card(
@@ -352,7 +369,7 @@ class _HeatmapCard extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            const MuscleIntensityLegend(),
+            MuscleIntensityLegend(saturationPoints: saturation),
             const SizedBox(height: 12),
             if (ranking.isEmpty)
               Text(

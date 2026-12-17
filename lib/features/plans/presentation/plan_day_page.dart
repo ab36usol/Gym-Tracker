@@ -56,7 +56,11 @@ class _DayScaffold extends ConsumerWidget {
       alreadyAdded: {for (final e in day.exercises) e.exerciseId},
     );
     if (picked == null) return;
-    await ref.read(planRepositoryProvider).addExercise(day.id, picked.id);
+    final rest =
+        (await ref.read(settingsRepositoryProvider).get()).defaultRestSeconds;
+    await ref
+        .read(planRepositoryProvider)
+        .addExercise(day.id, picked.id, restSeconds: rest);
   }
 
   Future<void> _rename(BuildContext context, WidgetRef ref) async {

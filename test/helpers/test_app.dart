@@ -4,9 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/app.dart';
+import 'package:gym_tracker/core/platform/app_paths.dart';
+import 'package:gym_tracker/core/platform/backup_files.dart';
+import 'package:gym_tracker/core/platform/url_opener.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/providers.dart';
+import 'package:gym_tracker/domain/exercises/exercise_guide.dart';
+import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/widgets/muscle_map/body_geometry.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -18,10 +23,20 @@ import '../data/test_database.dart';
 /// `testWidgets` (call [createTestEnv] from `setUp`, [TestEnv.dispose] from
 /// `tearDown`).
 class TestEnv {
-  TestEnv._(this.db, this.geometry);
+  TestEnv._(this.db, this.geometry, this.guides, this.dataDir);
 
   final AppDatabase db;
   final MuscleMapGeometry geometry;
+  final Map<String, ExerciseGuide> guides;
+
+  /// Records opened links instead of launching a browser.
+  final FakeUrlOpener urlOpener = FakeUrlOpener();
+
+  /// Replaces the save/open file dialogs.
+  final FakeBackupFiles backupFiles = FakeBackupFiles();
+
+  /// Temporary app data directory (safety backups land here).
+  final Directory dataDir;
 
   /// Fixed "now" for the app under test (a Wednesday evening).
   final FakeClock clock = FakeClock(DateTime(2026, 12, 16, 18));
@@ -29,12 +44,58 @@ class TestEnv {
   List<Override> get overrides => [
     appDatabaseProvider.overrideWithValue(db),
     muscleMapGeometryProvider.overrideWith((ref) async => geometry),
+    exerciseGuidesProvider.overrideWith((ref) async => guides),
+    urlOpenerProvider.overrideWithValue(urlOpener),
+    backupFilesProvider.overrideWithValue(backupFiles),
+    appPathsProvider.overrideWithValue(FixedAppPaths(dataDir)),
     clockProvider.overrideWithValue(clock),
     // Finite stream: no periodic timer, so pumpAndSettle can settle.
     clockTickProvider.overrideWith((ref) => Stream.value(clock.now())),
   ];
 
-  Future<void> dispose() => db.close();
+  Future<void> dispose() async {
+    await db.close();
+    if (dataDir.existsSync()) await dataDir.delete(recursive: true);
+  }
+}
+
+class FixedAppPaths implements AppPaths {
+  const FixedAppPaths(this.directory);
+
+  final Directory directory;
+
+  @override
+  Future<Directory> dataDirectory() async => directory;
+}
+
+class FakeBackupFiles implements BackupFiles {
+  /// Content returned by [pick] (null = dialog cancelled).
+  String? fileToPick;
+
+  /// Files "saved" via the save dialog, by file name.
+  final Map<String, String> saved = {};
+
+  @override
+  Future<String?> pick() async => fileToPick;
+
+  @override
+  Future<bool> save({required String fileName, required String content}) async {
+    saved[fileName] = content;
+    return true;
+  }
+}
+
+class FakeUrlOpener implements UrlOpener {
+  final List<Uri> opened = [];
+
+  /// Result returned by [open] (simulate "no app can open this").
+  bool succeed = true;
+
+  @override
+  Future<bool> open(Uri uri) async {
+    opened.add(uri);
+    return succeed;
+  }
 }
 
 class FakeClock implements Clock {
@@ -56,7 +117,11 @@ Future<TestEnv> createTestEnv() async {
   await initializeDateFormatting('de_DE');
   final db = createTestDatabase();
   await db.select(db.exercises).get(); // opens + seeds the database now
-  return TestEnv._(db, await loadTestGeometry());
+  final guides = parseExerciseGuides(
+    await File(kExerciseGuideAsset).readAsString(),
+  );
+  final dataDir = await Directory.systemTemp.createTemp('gym_tracker_test');
+  return TestEnv._(db, await loadTestGeometry(), guides, dataDir);
 }
 
 /// Pumps the whole app at [size] (logical pixels).

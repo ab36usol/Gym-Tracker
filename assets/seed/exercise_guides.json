@@ -1,0 +1,1089 @@
+{
+ "version": 1,
+ "guides": {
+  "bench_press": {
+   "steps": [
+    "Auf die Bank legen, Augen etwa unter der Stange. Füße fest auf dem Boden.",
+    "Schulterblätter zusammen- und nach unten ziehen, leichtes Hohlkreuz, Gesäß bleibt auf der Bank.",
+    "Stange etwas breiter als schulterbreit greifen und mit gestreckten Armen über die Schultern bringen.",
+    "Kontrolliert zur unteren Brust (Höhe Brustbein) absenken, Ellbogen etwa 45–70° vom Körper.",
+    "Stange kraftvoll nach oben und leicht Richtung Kopf drücken, bis die Arme gestreckt sind."
+   ],
+   "tips": [
+    "Handgelenke gerade halten – die Stange liegt über dem Unterarm, nicht in den Fingern.",
+    "Bei schweren Sätzen immer mit Sicherheitsablagen oder Partner trainieren."
+   ],
+   "mistakes": [
+    "Stange auf der Brust abfedern lassen.",
+    "Ellbogen weit seitlich (90°) abspreizen – belastet die Schultern.",
+    "Gesäß hebt von der Bank ab."
+   ]
+  },
+  "incline_bench_press": {
+   "steps": [
+    "Bank auf etwa 30–45° einstellen, Füße fest am Boden.",
+    "Schulterblätter zusammenziehen, Stange etwas breiter als schulterbreit greifen.",
+    "Stange kontrolliert zur oberen Brust unterhalb des Schlüsselbeins absenken.",
+    "Senkrecht nach oben drücken, bis die Arme gestreckt sind."
+   ],
+   "tips": [
+    "Steilere Bank = mehr Schulter, flachere = mehr Brust; 30° ist ein guter Kompromiss.",
+    "Ellbogen leicht unter der Stange halten, nicht nach außen kippen lassen."
+   ],
+   "mistakes": [
+    "Bank zu steil eingestellt (wird zum Schulterdrücken).",
+    "Stange zu tief Richtung Bauch absenken.",
+    "Rücken überstreckt und Gesäß hebt ab."
+   ]
+  },
+  "decline_bench_press": {
+   "steps": [
+    "Beine in der Negativbank sicher fixieren, Kopf liegt tiefer als die Hüfte.",
+    "Schulterblätter zusammenziehen, Stange schulterbreit bis etwas breiter greifen.",
+    "Stange kontrolliert zur unteren Brust absenken.",
+    "Nach oben drücken, bis die Arme gestreckt sind."
+   ],
+   "tips": [
+    "Nur mit Partner oder Ablagen trainieren – aus dieser Position kommt man schlecht unter der Stange heraus.",
+    "Kurze Sätze, Kopf nicht zu lange nach unten hängen lassen."
+   ],
+   "mistakes": [
+    "Stange zum Hals führen.",
+    "Zu schnelles Absenken ohne Kontrolle."
+   ]
+  },
+  "dumbbell_bench_press": {
+   "steps": [
+    "Mit den Kurzhanteln auf den Oberschenkeln hinsetzen und beim Zurücklegen mit den Knien nach oben bringen.",
+    "Hanteln über der Brust halten, Schulterblätter zusammenziehen, Füße fest am Boden.",
+    "Hanteln seitlich der Brust absenken, bis eine gute Dehnung spürbar ist; Ellbogen etwa 45–70° vom Körper.",
+    "Hanteln nach oben drücken und oben leicht zueinander führen."
+   ],
+   "tips": [
+    "Größerer Bewegungsumfang als mit der Langhantel – gut für die Dehnung der Brust.",
+    "Beim Ablegen die Hanteln kontrolliert zu den Knien führen, nicht seitlich fallen lassen."
+   ],
+   "mistakes": [
+    "Hanteln oben zusammenschlagen.",
+    "Zu tief absenken, sodass die Schulter nach vorne rollt.",
+    "Unkontrolliertes Ablegen nach dem Satz."
+   ]
+  },
+  "incline_dumbbell_press": {
+   "steps": [
+    "Bank auf etwa 30–45° einstellen, Hanteln mit den Knien in Startposition bringen.",
+    "Hanteln über der oberen Brust halten, Schulterblätter zusammengezogen.",
+    "Kontrolliert seitlich der oberen Brust absenken.",
+    "Nach oben drücken und oben leicht zusammenführen."
+   ],
+   "tips": [
+    "Handflächen leicht zueinander drehen (neutraler Griff) schont die Schultern.",
+    "Füße fest am Boden, damit du stabil auf der Bank liegst."
+   ],
+   "mistakes": [
+    "Bank zu steil – dann arbeiten vor allem die Schultern.",
+    "Ellbogen zu weit abgespreizt."
+   ]
+  },
+  "dumbbell_fly": {
+   "steps": [
+    "Flach auf die Bank legen, Hanteln über der Brust, Handflächen zeigen zueinander.",
+    "Ellbogen leicht gebeugt fixieren – dieser Winkel bleibt die ganze Wiederholung gleich.",
+    "Arme in einem weiten Bogen seitlich absenken, bis die Brust gut gedehnt ist.",
+    "Im gleichen Bogen wieder nach oben führen, als würdest du einen großen Baum umarmen."
+   ],
+   "tips": [
+    "Lieber leichtes Gewicht und volle Kontrolle – es ist eine Isolationsübung.",
+    "Nur so tief, wie es die Schulter angenehm zulässt."
+   ],
+   "mistakes": [
+    "Arme beugen und strecken – dann wird es zum Drücken.",
+    "Zu schweres Gewicht und zu tiefe Dehnung (Schulterbelastung).",
+    "Arme ganz durchgestreckt."
+   ]
+  },
+  "cable_crossover": {
+   "steps": [
+    "Seilzüge auf Schulterhöhe oder höher einstellen, Griffe greifen und einen Schritt nach vorne gehen.",
+    "Leicht vorbeugen, Brust raus, Ellbogen leicht gebeugt.",
+    "Griffe in einem Bogen vor dem Körper zusammenführen, bis sich die Hände treffen.",
+    "Langsam zurück in die Dehnung führen."
+   ],
+   "tips": [
+    "Unterschiedliche Zughöhen betonen verschiedene Brustbereiche (von oben = untere Brust).",
+    "Am Ende kurz die Brust bewusst anspannen."
+   ],
+   "mistakes": [
+    "Mit dem Oberkörper schwingen.",
+    "Arme beugen und strecken statt im Bogen zu führen."
+   ]
+  },
+  "pec_deck": {
+   "steps": [
+    "Sitzhöhe so einstellen, dass die Griffe etwa auf Brusthöhe sind.",
+    "Rücken an die Lehne, Schultern unten, Ellbogen leicht gebeugt.",
+    "Griffe vor der Brust zusammenführen und kurz halten.",
+    "Langsam zurückführen, bis die Brust gedehnt ist."
+   ],
+   "tips": [
+    "Gewicht beim Zurückführen nicht ganz ablegen – Spannung halten.",
+    "Schultern bleiben tief, nicht zu den Ohren ziehen."
+   ],
+   "mistakes": [
+    "Mit Schwung arbeiten.",
+    "Zu weit nach hinten in die Dehnung gehen."
+   ]
+  },
+  "chest_press_machine": {
+   "steps": [
+    "Sitz so einstellen, dass die Griffe auf Höhe der mittleren Brust sind.",
+    "Rücken fest an die Lehne, Schulterblätter zusammenziehen.",
+    "Griffe nach vorne drücken, bis die Arme fast gestreckt sind.",
+    "Kontrolliert zurückführen, ohne das Gewicht abzulegen."
+   ],
+   "tips": [
+    "Gut für Einsteiger und zum sicheren Ausbelasten am Satzende.",
+    "Ellbogen etwas unterhalb der Schulterlinie halten."
+   ],
+   "mistakes": [
+    "Sitz zu tief/hoch eingestellt.",
+    "Ellbogen oben komplett durchstrecken und einrasten."
+   ]
+  },
+  "dips": {
+   "steps": [
+    "Am Barren mit gestreckten Armen abstützen, Schultern weg von den Ohren.",
+    "Oberkörper leicht nach vorne neigen (mehr Brust) oder aufrecht bleiben (mehr Trizeps).",
+    "Kontrolliert absenken, bis die Oberarme etwa parallel zum Boden sind.",
+    "Kraftvoll nach oben drücken, bis die Arme gestreckt sind."
+   ],
+   "tips": [
+    "Zu schwer? Mit Gummiband oder an der Dip-Maschine mit Unterstützung beginnen.",
+    "Zu leicht? Zusatzgewicht am Gürtel."
+   ],
+   "mistakes": [
+    "Zu tief absenken – belastet die Schultervorderseite stark.",
+    "Schultern hochziehen.",
+    "Schwungvolles Wippen."
+   ]
+  },
+  "push_up": {
+   "steps": [
+    "Hände etwas breiter als schulterbreit aufsetzen, Körper bildet eine gerade Linie von Kopf bis Fersen.",
+    "Bauch und Gesäß anspannen.",
+    "Brust kontrolliert bis knapp über den Boden absenken, Ellbogen etwa 45° vom Körper.",
+    "Wieder hochdrücken, bis die Arme gestreckt sind."
+   ],
+   "tips": [
+    "Leichter: Hände erhöht (Bank) oder auf den Knien. Schwerer: Füße erhöht oder Rucksack mit Gewicht.",
+    "Kopf in Verlängerung der Wirbelsäule halten."
+   ],
+   "mistakes": [
+    "Hüfte hängt durch oder ragt nach oben.",
+    "Nur halbe Wiederholungen.",
+    "Ellbogen 90° seitlich abgespreizt."
+   ]
+  },
+  "squat": {
+   "steps": [
+    "Stange auf dem oberen Rücken (nicht auf dem Nacken) ablegen, Füße etwa schulterbreit, Fußspitzen leicht nach außen.",
+    "Tief einatmen, Bauch fest anspannen (Rumpf stabil wie ein Fass).",
+    "Hüfte nach hinten-unten schieben und Knie in Richtung der Fußspitzen beugen.",
+    "So tief gehen, wie du den Rücken gerade halten kannst – ideal Hüfte unter Kniehöhe.",
+    "Über die ganze Fußsohle kraftvoll nach oben drücken, Brust bleibt oben."
+   ],
+   "tips": [
+    "Knie dürfen über die Zehen – wichtig ist, dass sie in Richtung der Fußspitzen zeigen.",
+    "Im Rack mit Sicherheitsablagen auf passender Höhe trainieren."
+   ],
+   "mistakes": [
+    "Knie fallen nach innen.",
+    "Fersen heben ab.",
+    "Rücken rundet sich am tiefsten Punkt."
+   ]
+  },
+  "front_squat": {
+   "steps": [
+    "Stange vorne auf den Schultern ablegen (Fingerspitzen unter der Stange oder Arme gekreuzt), Ellbogen hoch.",
+    "Füße etwa schulterbreit, Rumpf fest anspannen.",
+    "Aufrecht nach unten gehen, Ellbogen bleiben oben.",
+    "Über die ganze Fußsohle nach oben drücken."
+   ],
+   "tips": [
+    "Aufrechterer Oberkörper als bei der normalen Kniebeuge – betont die Oberschenkelvorderseite.",
+    "Mehr Beweglichkeit in Handgelenken hilft; sonst Arme vor der Brust kreuzen."
+   ],
+   "mistakes": [
+    "Ellbogen sinken ab und die Stange rollt nach vorne.",
+    "Oberkörper kippt nach vorne."
+   ]
+  },
+  "leg_press": {
+   "steps": [
+    "Rücken und Gesäß fest an die Lehne, Füße schulterbreit mittig auf die Plattform.",
+    "Sicherung lösen und die Plattform kontrolliert absenken, bis die Knie etwa 90° gebeugt sind.",
+    "Knie zeigen in Richtung der Fußspitzen.",
+    "Über die ganze Fußsohle zurückdrücken, ohne die Knie ganz durchzustrecken."
+   ],
+   "tips": [
+    "Füße höher = mehr Gesäß und Beinbeuger, tiefer = mehr Oberschenkelvorderseite.",
+    "Nur so tief, wie das Gesäß auf dem Polster bleibt."
+   ],
+   "mistakes": [
+    "Knie oben komplett durchstrecken und einrasten.",
+    "Gesäß hebt am tiefsten Punkt ab (Rundrücken).",
+    "Hände drücken auf die Knie."
+   ]
+  },
+  "hack_squat": {
+   "steps": [
+    "Schultern unter die Polster, Rücken an die Lehne, Füße schulterbreit auf die Plattform.",
+    "Sicherung lösen, kontrolliert nach unten gehen, bis die Oberschenkel etwa parallel sind.",
+    "Knie folgen den Fußspitzen.",
+    "Kraftvoll nach oben drücken."
+   ],
+   "tips": [
+    "Geführte Bewegung – gut, um die Beine schwer zu belasten, ohne den Rücken stark zu fordern.",
+    "Fußposition wie bei der Beinpresse variieren."
+   ],
+   "mistakes": [
+    "Fersen heben ab.",
+    "Knie fallen nach innen."
+   ]
+  },
+  "goblet_squat": {
+   "steps": [
+    "Kettlebell oder Kurzhantel vor der Brust halten, Ellbogen zeigen nach unten.",
+    "Füße etwas breiter als schulterbreit, Fußspitzen leicht nach außen.",
+    "Aufrecht tief nach unten gehen, Ellbogen zwischen den Knien.",
+    "Über die ganze Fußsohle nach oben drücken."
+   ],
+   "tips": [
+    "Ideal, um die Kniebeuge zu lernen – das Gewicht vorne hilft, aufrecht zu bleiben.",
+    "Unten kurz halten und die Knie mit den Ellbogen sanft nach außen schieben."
+   ],
+   "mistakes": [
+    "Rücken rundet sich.",
+    "Fersen heben ab."
+   ]
+  },
+  "bulgarian_split_squat": {
+   "steps": [
+    "Rücken zur Bank stellen, einen Fuß mit dem Spann hinten auf die Bank legen.",
+    "Vorderen Fuß so weit vorne platzieren, dass das Knie unten etwa über dem Fuß ist.",
+    "Senkrecht nach unten gehen, bis der vordere Oberschenkel etwa parallel ist.",
+    "Über die vordere Ferse nach oben drücken. Seiten wechseln."
+   ],
+   "tips": [
+    "Oberkörper leicht nach vorne = mehr Gesäß, aufrecht = mehr Oberschenkel.",
+    "Erst ohne Gewicht Balance finden, dann Kurzhanteln dazu."
+   ],
+   "mistakes": [
+    "Vorderer Fuß zu nah an der Bank.",
+    "Vorderes Knie fällt nach innen.",
+    "Abdrücken mit dem hinteren Bein."
+   ]
+  },
+  "lunges": {
+   "steps": [
+    "Aufrecht stehen, Kurzhanteln seitlich halten.",
+    "Einen großen Schritt nach vorne machen.",
+    "Hinteres Knie kontrolliert Richtung Boden senken, beide Knie etwa 90°.",
+    "Über die vordere Ferse zurück in den Stand drücken. Beine abwechseln."
+   ],
+   "tips": [
+    "Ausfallschritte nach hinten sind kniefreundlicher als nach vorne.",
+    "Rumpf fest, Oberkörper bleibt aufrecht."
+   ],
+   "mistakes": [
+    "Zu kleiner Schritt – Knie schiebt weit nach vorne.",
+    "Knie fällt nach innen.",
+    "Hinteres Knie knallt auf den Boden."
+   ]
+  },
+  "leg_extension": {
+   "steps": [
+    "Rückenlehne so einstellen, dass das Kniegelenk auf Höhe der Drehachse der Maschine ist.",
+    "Fußpolster liegt vorne knapp über dem Sprunggelenk.",
+    "Beine kontrolliert strecken und oben kurz anspannen.",
+    "Langsam absenken, ohne das Gewicht abzulegen."
+   ],
+   "tips": [
+    "Griffe festhalten, damit das Gesäß auf dem Sitz bleibt.",
+    "Gut zum gezielten Training der Oberschenkelvorderseite nach Kniebeugen."
+   ],
+   "mistakes": [
+    "Mit Schwung arbeiten.",
+    "Falsche Sitzeinstellung (Knie nicht auf Höhe der Drehachse)."
+   ]
+  },
+  "lying_leg_curl": {
+   "steps": [
+    "Bäuchlings auf die Maschine legen, Knie knapp hinter dem Polsterende.",
+    "Fußpolster liegt oberhalb der Fersen auf der Wade.",
+    "Fersen kontrolliert Richtung Gesäß beugen.",
+    "Langsam zurück, bis die Beine fast gestreckt sind."
+   ],
+   "tips": [
+    "Hüfte bleibt auf dem Polster – Bauch leicht anspannen.",
+    "Die Abwärtsbewegung bewusst langsam ausführen."
+   ],
+   "mistakes": [
+    "Hüfte hebt ab und es entsteht ein Hohlkreuz.",
+    "Schwungvolles Hochreißen."
+   ]
+  },
+  "seated_leg_curl": {
+   "steps": [
+    "Sitzen, Knie auf Höhe der Drehachse, Oberschenkelpolster fest auf die Beine.",
+    "Fußpolster liegt oberhalb der Fersen.",
+    "Unterschenkel kontrolliert nach unten-hinten beugen.",
+    "Langsam zurückführen."
+   ],
+   "tips": [
+    "Oberkörper leicht nach vorne lehnen verstärkt die Dehnung der Beinbeuger.",
+    "Volle Bewegungsamplitude nutzen."
+   ],
+   "mistakes": [
+    "Oberschenkelpolster zu locker.",
+    "Gewicht am Ende fallen lassen."
+   ]
+  },
+  "deadlift": {
+   "steps": [
+    "Füße hüftbreit, Stange über der Fußmitte (nah am Schienbein).",
+    "Hüfte nach hinten schieben, Stange schulterbreit greifen, Rücken gerade, Brust raus.",
+    "Tief einatmen, Rumpf fest, Lat anspannen (Achseln Richtung Hosentasche).",
+    "Stange nah am Körper hochziehen: Beine drücken, Hüfte nach vorne, bis du aufrecht stehst.",
+    "Kontrolliert zurück: erst Hüfte nach hinten, nach dem Knie die Knie beugen."
+   ],
+   "tips": [
+    "Stell dir vor, du drückst den Boden weg, statt die Stange zu ziehen.",
+    "Mit leichtem Gewicht die Technik lernen – hier zählt saubere Form am meisten."
+   ],
+   "mistakes": [
+    "Rundrücken.",
+    "Stange entfernt sich vom Körper.",
+    "Oben überstrecken und nach hinten lehnen.",
+    "Hüfte schießt zuerst hoch (Beine gestreckt, Rücken hebt)."
+   ]
+  },
+  "romanian_deadlift": {
+   "steps": [
+    "Aufrecht mit der Stange in den Händen starten, Knie leicht gebeugt.",
+    "Hüfte nach hinten schieben, Stange gleitet an den Oberschenkeln entlang nach unten.",
+    "Rücken bleibt gerade; so tief, bis die Beinbeuger deutlich gedehnt sind (meist knapp unter dem Knie).",
+    "Hüfte nach vorne schieben und aufrichten."
+   ],
+   "tips": [
+    "Kniewinkel bleibt fast gleich – die Bewegung kommt aus der Hüfte.",
+    "Der tiefste Punkt ist erreicht, wenn der Rücken sich sonst runden würde."
+   ],
+   "mistakes": [
+    "Rundrücken.",
+    "Kniebeuge statt Hüftbeuge.",
+    "Stange entfernt sich von den Beinen."
+   ]
+  },
+  "hip_thrust": {
+   "steps": [
+    "Mit dem oberen Rücken (Schulterblattunterkante) an eine Bank lehnen, Stange mit Polster über der Hüfte.",
+    "Füße hüftbreit, so platziert, dass die Unterschenkel oben senkrecht sind.",
+    "Hüfte nach oben drücken, bis Oberkörper und Oberschenkel eine Linie bilden; Gesäß fest anspannen.",
+    "Kontrolliert absenken."
+   ],
+   "tips": [
+    "Kinn leicht zur Brust – verhindert ein Hohlkreuz oben.",
+    "Oben 1–2 Sekunden halten."
+   ],
+   "mistakes": [
+    "Oben ins Hohlkreuz überstrecken.",
+    "Füße zu weit weg (mehr Beinbeuger) oder zu nah (mehr Quadrizeps)."
+   ]
+  },
+  "good_morning": {
+   "steps": [
+    "Stange wie bei der Kniebeuge auf den oberen Rücken legen, Füße hüftbreit.",
+    "Knie leicht beugen, Rumpf fest.",
+    "Hüfte nach hinten schieben und den geraden Oberkörper nach vorne neigen, bis die Beinbeuger gedehnt sind.",
+    "Hüfte nach vorne schieben und aufrichten."
+   ],
+   "tips": [
+    "Mit wenig Gewicht beginnen – die Übung ist anspruchsvoll für den unteren Rücken.",
+    "Bewegung wie eine Verbeugung."
+   ],
+   "mistakes": [
+    "Rundrücken.",
+    "Zu schweres Gewicht.",
+    "Knie stark beugen."
+   ]
+  },
+  "standing_calf_raise": {
+   "steps": [
+    "Schultern unter die Polster, Fußballen auf die Kante der Stufe.",
+    "Fersen langsam so tief wie möglich absenken.",
+    "So hoch wie möglich auf die Zehenspitzen drücken und kurz halten.",
+    "Kontrolliert wieder absenken."
+   ],
+   "tips": [
+    "Unten 1–2 Sekunden in der Dehnung pausieren – verhindert Federn aus der Achillessehne.",
+    "Waden vertragen eher höhere Wiederholungszahlen (10–20)."
+   ],
+   "mistakes": [
+    "Wippen mit kleinem Bewegungsumfang.",
+    "Knie beugen und strecken."
+   ]
+  },
+  "seated_calf_raise": {
+   "steps": [
+    "Hinsetzen, Knie unter dem Polster, Fußballen auf der Stufe.",
+    "Sicherung lösen, Fersen tief absenken.",
+    "Auf die Zehenspitzen drücken und oben kurz halten.",
+    "Langsam absenken."
+   ],
+   "tips": [
+    "Mit gebeugten Knien wird vor allem der tiefere Wadenmuskel (Soleus) trainiert.",
+    "Volle Bewegung nutzen."
+   ],
+   "mistakes": [
+    "Schwungvolles Wippen.",
+    "Nur Teilwiederholungen."
+   ]
+  },
+  "adductor_machine": {
+   "steps": [
+    "Hinsetzen, Rücken an die Lehne, Beinpolster an der Innenseite der Knie.",
+    "Startweite so wählen, dass eine angenehme Dehnung spürbar ist.",
+    "Beine kontrolliert zusammendrücken.",
+    "Langsam zurück in die Dehnung."
+   ],
+   "tips": [
+    "Startweite langsam über die Wochen steigern.",
+    "Gerade sitzen bleiben."
+   ],
+   "mistakes": [
+    "Zu große Startweite (Zerrungsgefahr).",
+    "Mit Schwung zusammenschlagen."
+   ]
+  },
+  "kettlebell_swing": {
+   "steps": [
+    "Füße etwas breiter als hüftbreit, Kettlebell vor dir auf dem Boden.",
+    "Mit geradem Rücken greifen und die Kettlebell zwischen den Beinen nach hinten schwingen.",
+    "Hüfte explosiv nach vorne strecken – die Kettlebell schwingt bis etwa Brusthöhe.",
+    "Kettlebell zurückfallen lassen und mit der Hüfte abfangen (Hüftbeuge, keine Kniebeuge)."
+   ],
+   "tips": [
+    "Die Arme sind nur Seile – die Kraft kommt aus Hüfte und Gesäß.",
+    "Oben Gesäß und Bauch fest anspannen."
+   ],
+   "mistakes": [
+    "Mit den Armen hochheben.",
+    "Rundrücken.",
+    "Kniebeuge statt Hüftbewegung."
+   ]
+  },
+  "pull_up": {
+   "steps": [
+    "Stange im Obergriff etwas breiter als schulterbreit greifen, Arme gestreckt hängen.",
+    "Schulterblätter nach unten ziehen, Bauch fest.",
+    "Hochziehen, bis das Kinn über der Stange ist; Ellbogen ziehen Richtung Hüfte.",
+    "Kontrolliert ablassen, bis die Arme wieder gestreckt sind."
+   ],
+   "tips": [
+    "Noch zu schwer? Mit Gummiband, an der Klimmzugmaschine oder nur langsam ablassen (Negative).",
+    "Brust zur Stange denken statt Kinn über die Stange."
+   ],
+   "mistakes": [
+    "Schwung aus den Beinen (Kipping).",
+    "Nur halbe Wiederholungen ohne volles Strecken.",
+    "Schultern hängen bis zu den Ohren."
+   ]
+  },
+  "chin_up": {
+   "steps": [
+    "Stange im Untergriff (Handflächen zu dir) schulterbreit greifen.",
+    "Schulterblätter nach unten ziehen, Bauch fest.",
+    "Hochziehen, bis das Kinn über der Stange ist.",
+    "Kontrolliert ablassen, bis die Arme gestreckt sind."
+   ],
+   "tips": [
+    "Meist etwas leichter als Klimmzüge im Obergriff, da der Bizeps stärker mithilft.",
+    "Ellbogen eng am Körper führen."
+   ],
+   "mistakes": [
+    "Mit Schwung arbeiten.",
+    "Unten nicht ganz strecken."
+   ]
+  },
+  "lat_pulldown": {
+   "steps": [
+    "Oberschenkel unter die Polster klemmen, Stange etwas breiter als schulterbreit greifen.",
+    "Oberkörper leicht zurücklehnen, Brust raus.",
+    "Stange zur oberen Brust ziehen, Ellbogen nach unten-hinten führen.",
+    "Kontrolliert nach oben zurückführen, bis die Arme gestreckt sind."
+   ],
+   "tips": [
+    "Bewegung mit den Schulterblättern beginnen: erst nach unten ziehen, dann die Arme beugen.",
+    "Stange nie in den Nacken ziehen."
+   ],
+   "mistakes": [
+    "Stark nach hinten lehnen und mit dem Oberkörper reißen.",
+    "Stange hinter den Kopf ziehen.",
+    "Oben loslassen statt kontrolliert zurückführen."
+   ]
+  },
+  "barbell_row": {
+   "steps": [
+    "Stange schulterbreit greifen, Knie leicht beugen.",
+    "Oberkörper mit geradem Rücken nach vorne neigen (etwa 30–45° zum Boden).",
+    "Stange zum Bauchnabel ziehen, Ellbogen nah am Körper, Schulterblätter zusammen.",
+    "Kontrolliert ablassen, bis die Arme gestreckt sind."
+   ],
+   "tips": [
+    "Oberkörperwinkel während des Satzes konstant halten.",
+    "Rumpf fest anspannen schützt den unteren Rücken."
+   ],
+   "mistakes": [
+    "Rundrücken.",
+    "Mit dem Oberkörper aufrichten und Schwung holen.",
+    "Stange zur Brust statt zum Bauch ziehen."
+   ]
+  },
+  "dumbbell_row": {
+   "steps": [
+    "Eine Hand und ein Knie auf die Bank stützen, Rücken gerade und parallel zum Boden.",
+    "Kurzhantel mit der freien Hand hängen lassen.",
+    "Hantel Richtung Hüfte ziehen, Ellbogen nah am Körper.",
+    "Kontrolliert ablassen. Seiten wechseln."
+   ],
+   "tips": [
+    "Gedanklich den Ellbogen ziehen, nicht die Hand.",
+    "Unten Schulter bewusst nach vorne dehnen lassen."
+   ],
+   "mistakes": [
+    "Oberkörper dreht sich mit auf.",
+    "Hantel zur Brust ziehen."
+   ]
+  },
+  "seated_cable_row": {
+   "steps": [
+    "Hinsetzen, Füße an die Plattform, Knie leicht gebeugt, Griff greifen.",
+    "Aufrecht sitzen, Brust raus.",
+    "Griff zum Bauch ziehen, Schulterblätter zusammenziehen.",
+    "Kontrolliert nach vorne zurück, Schultern dürfen leicht nach vorne gehen."
+   ],
+   "tips": [
+    "Oberkörper bleibt weitgehend ruhig, kein Hin- und Herschaukeln.",
+    "Am Ende der Bewegung kurz halten."
+   ],
+   "mistakes": [
+    "Mit dem Oberkörper zurückreißen.",
+    "Rundrücken beim Zurückführen."
+   ]
+  },
+  "t_bar_row": {
+   "steps": [
+    "Über die Stange stellen, Griff greifen, Knie leicht gebeugt.",
+    "Oberkörper mit geradem Rücken nach vorne neigen.",
+    "Gewicht zur Brust/zum Bauch ziehen, Schulterblätter zusammen.",
+    "Kontrolliert ablassen."
+   ],
+   "tips": [
+    "Enger Griff = mehr Latissimus, breiter Griff = mehr oberer Rücken.",
+    "Rumpf fest, Blick leicht nach vorne-unten."
+   ],
+   "mistakes": [
+    "Rundrücken.",
+    "Schwung aus Beinen und Hüfte."
+   ]
+  },
+  "straight_arm_pulldown": {
+   "steps": [
+    "Vor dem Kabelzug stehen, Stange oder Seil auf Kopfhöhe greifen.",
+    "Leicht nach vorne lehnen, Arme fast gestreckt.",
+    "Stange in einem Bogen bis zu den Oberschenkeln nach unten drücken.",
+    "Kontrolliert zurück nach oben führen."
+   ],
+   "tips": [
+    "Isoliert den Latissimus ohne Bizeps – gut zum Vorermüden oder als Abschluss.",
+    "Ellbogenwinkel bleibt gleich."
+   ],
+   "mistakes": [
+    "Arme beugen (wird zum Trizepsdrücken).",
+    "Mit dem Oberkörper mitwippen."
+   ]
+  },
+  "face_pull": {
+   "steps": [
+    "Seil am Kabelzug auf Augenhöhe einhängen, mit beiden Händen greifen.",
+    "Einen Schritt zurück, Arme gestreckt, aufrecht stehen.",
+    "Seil Richtung Gesicht ziehen, Hände auseinander, Ellbogen hoch.",
+    "Oben die Daumen nach hinten drehen (Außenrotation), dann kontrolliert zurück."
+   ],
+   "tips": [
+    "Wichtige Übung für gesunde Schultern und Haltung – auch mit leichtem Gewicht wertvoll.",
+    "Höhere Wiederholungen (12–20) funktionieren gut."
+   ],
+   "mistakes": [
+    "Zu schweres Gewicht und Zurücklehnen.",
+    "Ellbogen sinken nach unten."
+   ]
+  },
+  "shrugs": {
+   "steps": [
+    "Aufrecht stehen, Kurzhanteln seitlich halten.",
+    "Schultern gerade nach oben Richtung Ohren ziehen.",
+    "Oben kurz halten.",
+    "Langsam wieder absenken."
+   ],
+   "tips": [
+    "Gerade hoch und runter – kein Kreisen mit den Schultern.",
+    "Arme bleiben gestreckt."
+   ],
+   "mistakes": [
+    "Schultern kreisen lassen.",
+    "Mit dem Kopf nach vorne schieben.",
+    "Zu kleiner Bewegungsumfang mit zu viel Gewicht."
+   ]
+  },
+  "back_extension": {
+   "steps": [
+    "In das Gerät einsteigen, Hüftknochen knapp oberhalb des Polsters, Fersen fixiert.",
+    "Arme vor der Brust kreuzen oder hinter dem Kopf.",
+    "Oberkörper mit geradem Rücken absenken.",
+    "Hochkommen, bis der Körper eine gerade Linie bildet."
+   ],
+   "tips": [
+    "Langsam und kontrolliert bewegen – Ziel ist der Rückenstrecker, nicht maximaler Schwung.",
+    "Zusatzgewicht erst, wenn 15 saubere Wiederholungen gelingen."
+   ],
+   "mistakes": [
+    "Oben überstrecken (Hohlkreuz).",
+    "Mit Schwung arbeiten."
+   ]
+  },
+  "overhead_press": {
+   "steps": [
+    "Stange auf Höhe der Schlüsselbeine, etwas breiter als schulterbreit greifen, Ellbogen leicht vor der Stange.",
+    "Füße hüftbreit, Gesäß und Bauch fest anspannen.",
+    "Stange senkrecht nach oben drücken, Kopf dabei kurz zurücknehmen und danach unter die Stange bringen.",
+    "Oben strecken, dann kontrolliert zu den Schlüsselbeinen absenken."
+   ],
+   "tips": [
+    "Die Stange bewegt sich in einer geraden Linie über der Fußmitte.",
+    "Rumpfspannung verhindert, dass du ins Hohlkreuz fällst."
+   ],
+   "mistakes": [
+    "Starkes Hohlkreuz / nach hinten lehnen.",
+    "Schwung aus den Beinen (wird zum Push Press).",
+    "Ellbogen weit nach außen."
+   ]
+  },
+  "dumbbell_shoulder_press": {
+   "steps": [
+    "Aufrecht sitzen (Lehne steil) oder stehen, Hanteln auf Schulterhöhe.",
+    "Ellbogen leicht vor dem Körper, Handflächen nach vorne oder leicht zueinander.",
+    "Hanteln über den Kopf drücken, bis die Arme fast gestreckt sind.",
+    "Kontrolliert auf Schulterhöhe absenken."
+   ],
+   "tips": [
+    "Kurzhanteln gleichen Kraftunterschiede zwischen den Seiten aus.",
+    "Rücken an der Lehne lassen."
+   ],
+   "mistakes": [
+    "Hohlkreuz.",
+    "Hanteln oben zusammenschlagen.",
+    "Zu tief absenken."
+   ]
+  },
+  "shoulder_press_machine": {
+   "steps": [
+    "Sitz so einstellen, dass die Griffe etwa auf Schulterhöhe sind.",
+    "Rücken an die Lehne, Bauch fest.",
+    "Griffe nach oben drücken, bis die Arme fast gestreckt sind.",
+    "Kontrolliert zurückführen."
+   ],
+   "tips": [
+    "Gute Alternative für Einsteiger oder bei Schulterproblemen mit freien Gewichten.",
+    "Ellbogen nicht ganz durchstrecken."
+   ],
+   "mistakes": [
+    "Sitz zu niedrig eingestellt.",
+    "Rücken löst sich von der Lehne."
+   ]
+  },
+  "arnold_press": {
+   "steps": [
+    "Aufrecht sitzen, Hanteln vor der Brust, Handflächen zeigen zu dir.",
+    "Beim Hochdrücken die Hände nach außen drehen.",
+    "Oben zeigen die Handflächen nach vorne, Arme fast gestreckt.",
+    "Beim Absenken die Drehung umkehren."
+   ],
+   "tips": [
+    "Die Drehung bezieht vordere und seitliche Schulter stärker ein.",
+    "Etwas leichteres Gewicht als beim normalen Schulterdrücken wählen."
+   ],
+   "mistakes": [
+    "Drehung und Drücken nicht fließend kombiniert.",
+    "Hohlkreuz."
+   ]
+  },
+  "lateral_raise": {
+   "steps": [
+    "Aufrecht stehen, Hanteln seitlich, Ellbogen leicht gebeugt.",
+    "Arme seitlich anheben, bis sie etwa waagerecht sind.",
+    "Die Ellbogen führen die Bewegung, die Hände bleiben etwa auf Höhe der Ellbogen.",
+    "Langsam absenken."
+   ],
+   "tips": [
+    "Leichtes Gewicht, saubere Ausführung – die seitliche Schulter ist ein kleiner Muskel.",
+    "Leicht nach vorne geneigt stehen, Arme etwas vor dem Körper."
+   ],
+   "mistakes": [
+    "Mit Schwung aus dem Oberkörper.",
+    "Schultern zu den Ohren hochziehen.",
+    "Arme deutlich über Schulterhöhe heben."
+   ]
+  },
+  "cable_lateral_raise": {
+   "steps": [
+    "Seitlich zum Kabelzug stehen, Griff unten mit der entfernten Hand greifen.",
+    "Arm leicht gebeugt seitlich anheben bis etwa Schulterhöhe.",
+    "Kurz halten.",
+    "Langsam absenken. Seiten wechseln."
+   ],
+   "tips": [
+    "Das Kabel hält die Spannung auch unten – ideal als Ergänzung zum Kurzhantel-Seitheben.",
+    "Mit der freien Hand am Gerät festhalten."
+   ],
+   "mistakes": [
+    "Oberkörper kippt zur Seite.",
+    "Zu schweres Gewicht."
+   ]
+  },
+  "front_raise": {
+   "steps": [
+    "Aufrecht stehen, Hanteln vor den Oberschenkeln.",
+    "Arme mit leicht gebeugten Ellbogen nach vorne bis etwa Schulterhöhe heben.",
+    "Kurz halten.",
+    "Langsam absenken."
+   ],
+   "tips": [
+    "Die vordere Schulter wird beim Drücken schon stark belastet – Frontheben ist meist nur eine Ergänzung.",
+    "Abwechselnd oder beidarmig möglich."
+   ],
+   "mistakes": [
+    "Schwung aus dem Rücken.",
+    "Zu hoch heben."
+   ]
+  },
+  "reverse_fly": {
+   "steps": [
+    "Oberkörper mit geradem Rücken weit nach vorne neigen (oder bäuchlings auf eine Schrägbank legen).",
+    "Hanteln hängen lassen, Ellbogen leicht gebeugt.",
+    "Arme seitlich nach außen-oben führen, Schulterblätter zusammen.",
+    "Langsam absenken."
+   ],
+   "tips": [
+    "Leichtes Gewicht – die hintere Schulter ist klein.",
+    "Auf der Schrägbank liegend gibt es weniger Schwung."
+   ],
+   "mistakes": [
+    "Mit dem Oberkörper hochschwingen.",
+    "Arme beugen und zum Rudern übergehen."
+   ]
+  },
+  "upright_row": {
+   "steps": [
+    "Stange schulterbreit oder etwas breiter greifen, aufrecht stehen.",
+    "Stange nah am Körper nach oben ziehen, Ellbogen führen nach außen-oben.",
+    "Ziehen bis etwa Brusthöhe, Ellbogen etwa auf Schulterhöhe.",
+    "Kontrolliert absenken."
+   ],
+   "tips": [
+    "Breiterer Griff und nicht zu hoch ziehen ist schulterfreundlicher.",
+    "Bei Schulterschmerzen lieber Seitheben wählen."
+   ],
+   "mistakes": [
+    "Enger Griff und Stange bis zum Kinn ziehen.",
+    "Mit Schwung arbeiten."
+   ]
+  },
+  "barbell_curl": {
+   "steps": [
+    "Aufrecht stehen, Stange schulterbreit im Untergriff.",
+    "Ellbogen bleiben seitlich am Körper.",
+    "Stange zu den Schultern curlen und oben den Bizeps anspannen.",
+    "Langsam absenken, bis die Arme gestreckt sind."
+   ],
+   "tips": [
+    "Eine SZ-Stange entlastet die Handgelenke.",
+    "Absenken in etwa 2–3 Sekunden."
+   ],
+   "mistakes": [
+    "Schwung aus dem Rücken.",
+    "Ellbogen wandern nach vorne.",
+    "Nur halbe Wiederholungen."
+   ]
+  },
+  "dumbbell_curl": {
+   "steps": [
+    "Aufrecht stehen oder sitzen, Hanteln seitlich, Handflächen nach vorne.",
+    "Ellbogen am Körper fixieren.",
+    "Hanteln nach oben curlen, kleinen Finger leicht nach außen drehen.",
+    "Langsam absenken."
+   ],
+   "tips": [
+    "Beidarmig oder abwechselnd möglich.",
+    "Unten die Arme ganz strecken."
+   ],
+   "mistakes": [
+    "Oberkörper schwingt mit.",
+    "Schultern ziehen nach vorne."
+   ]
+  },
+  "hammer_curl": {
+   "steps": [
+    "Hanteln seitlich halten, Handflächen zeigen zueinander (Hammergriff).",
+    "Ellbogen am Körper.",
+    "Hanteln nach oben curlen, Griff bleibt neutral.",
+    "Langsam absenken."
+   ],
+   "tips": [
+    "Trainiert zusätzlich Oberarmmuskel und Unterarme.",
+    "Auch am Kabel mit Seil möglich."
+   ],
+   "mistakes": [
+    "Schwung aus dem Körper.",
+    "Ellbogen lösen sich vom Körper."
+   ]
+  },
+  "preacher_curl": {
+   "steps": [
+    "An die Scottbank setzen, Oberarme liegen ganz auf dem Polster.",
+    "SZ-Stange im Untergriff greifen.",
+    "Stange nach oben curlen, bis die Unterarme fast senkrecht sind.",
+    "Langsam absenken, Arme unten fast strecken."
+   ],
+   "tips": [
+    "Kein Schummeln möglich – Gewicht entsprechend leichter wählen.",
+    "Unten nicht ruckartig durchstrecken."
+   ],
+   "mistakes": [
+    "Gewicht unten fallen lassen.",
+    "Gesäß hebt vom Sitz ab."
+   ]
+  },
+  "cable_curl": {
+   "steps": [
+    "Vor dem Kabelzug stehen, Stange oder Seil unten im Untergriff greifen.",
+    "Ellbogen am Körper.",
+    "Nach oben curlen und kurz anspannen.",
+    "Langsam zurückführen."
+   ],
+   "tips": [
+    "Das Kabel hält die Spannung über die ganze Bewegung.",
+    "Gut als letzte Bizepsübung mit höheren Wiederholungen."
+   ],
+   "mistakes": [
+    "Zurücklehnen.",
+    "Ellbogen wandern nach vorne."
+   ]
+  },
+  "triceps_pushdown": {
+   "steps": [
+    "Vor dem Kabelzug stehen, Stange oder Seil oben greifen.",
+    "Ellbogen seitlich am Körper fixieren, Oberkörper leicht nach vorne.",
+    "Unterarme nach unten drücken, bis die Arme gestreckt sind.",
+    "Kontrolliert zurück, bis die Unterarme etwa waagerecht sind."
+   ],
+   "tips": [
+    "Beim Seil unten die Enden auseinanderziehen.",
+    "Nur die Unterarme bewegen sich."
+   ],
+   "mistakes": [
+    "Ellbogen wandern nach vorne und hinten.",
+    "Mit dem Oberkörper drücken."
+   ]
+  },
+  "french_press": {
+   "steps": [
+    "Flach auf die Bank legen, SZ-Stange mit gestreckten Armen über der Brust.",
+    "Oberarme leicht nach hinten neigen und fixieren.",
+    "Ellbogen beugen und die Stange Richtung Stirn/hinter den Kopf absenken.",
+    "Durch Strecken der Ellbogen zurück nach oben drücken."
+   ],
+   "tips": [
+    "Lieber etwas hinter den Kopf absenken – schont die Ellbogen und dehnt den langen Trizepskopf.",
+    "Ein Partner beim Anreichen ist hilfreich."
+   ],
+   "mistakes": [
+    "Ellbogen gehen weit nach außen.",
+    "Oberarme bewegen sich mit (wird zum Drücken).",
+    "Zu schweres Gewicht."
+   ]
+  },
+  "overhead_triceps_extension": {
+   "steps": [
+    "Sitzen oder stehen, eine Kurzhantel mit beiden Händen über dem Kopf halten.",
+    "Ellbogen zeigen nach vorne-oben, eng am Kopf.",
+    "Hantel hinter den Kopf absenken.",
+    "Durch Strecken der Arme wieder nach oben drücken."
+   ],
+   "tips": [
+    "Die Dehnung über Kopf trainiert besonders den langen Trizepskopf.",
+    "Rumpf fest, kein Hohlkreuz."
+   ],
+   "mistakes": [
+    "Ellbogen gehen weit auseinander.",
+    "Hohlkreuz."
+   ]
+  },
+  "close_grip_bench_press": {
+   "steps": [
+    "Wie beim Bankdrücken auf die Bank legen, Stange etwa schulterbreit greifen.",
+    "Ellbogen nah am Körper.",
+    "Stange kontrolliert zur unteren Brust absenken.",
+    "Nach oben drücken, bis die Arme gestreckt sind."
+   ],
+   "tips": [
+    "Schulterbreit reicht – ein zu enger Griff belastet die Handgelenke.",
+    "Erlaubt schwere Gewichte für den Trizeps."
+   ],
+   "mistakes": [
+    "Hände zu eng zusammen.",
+    "Ellbogen weit seitlich."
+   ]
+  },
+  "wrist_curl": {
+   "steps": [
+    "Sitzen, Unterarme auf den Oberschenkeln oder einer Bank, Handgelenke ragen über die Kante.",
+    "Stange im Untergriff halten.",
+    "Handgelenke nach oben beugen.",
+    "Langsam absenken, die Stange darf in die Finger rollen."
+   ],
+   "tips": [
+    "Höhere Wiederholungen (15–25) eignen sich gut.",
+    "Für die Unterarm-Oberseite den Obergriff nutzen (Reverse Wrist Curl)."
+   ],
+   "mistakes": [
+    "Unterarme heben vom Polster ab.",
+    "Zu schweres Gewicht mit kleinem Bewegungsumfang."
+   ]
+  },
+  "plank": {
+   "steps": [
+    "Auf die Unterarme stützen, Ellbogen unter den Schultern.",
+    "Beine strecken, auf den Zehenspitzen abstützen.",
+    "Körper bildet eine gerade Linie; Bauch und Gesäß fest anspannen.",
+    "Position halten und ruhig weiteratmen."
+   ],
+   "tips": [
+    "Lieber kürzer und perfekt (z. B. 3 × 30 s) als lange mit durchhängender Hüfte.",
+    "Als Wiederholungen kannst du die Sekunden eintragen."
+   ],
+   "mistakes": [
+    "Hüfte hängt durch.",
+    "Gesäß ragt hoch.",
+    "Luft anhalten."
+   ]
+  },
+  "side_plank": {
+   "steps": [
+    "Seitlich auf einen Unterarm stützen, Ellbogen unter der Schulter.",
+    "Beine gestreckt übereinander, Hüfte anheben.",
+    "Körper bildet eine gerade Linie.",
+    "Position halten, dann Seite wechseln."
+   ],
+   "tips": [
+    "Leichter: unteres Knie aufstützen.",
+    "Als Wiederholungen die Sekunden eintragen."
+   ],
+   "mistakes": [
+    "Hüfte sinkt ab.",
+    "Oberkörper kippt nach vorne."
+   ]
+  },
+  "crunch": {
+   "steps": [
+    "Auf den Rücken legen, Beine angewinkelt, Füße am Boden.",
+    "Hände an die Schläfen oder vor der Brust kreuzen.",
+    "Oberkörper einrollen, bis die Schulterblätter vom Boden abheben.",
+    "Langsam zurückrollen."
+   ],
+   "tips": [
+    "Gedanklich das Brustbein zum Becken bringen.",
+    "Kurze Bewegung – kein volles Aufsitzen nötig."
+   ],
+   "mistakes": [
+    "Am Nacken ziehen.",
+    "Mit Schwung hochreißen."
+   ]
+  },
+  "cable_crunch": {
+   "steps": [
+    "Vor dem Kabelzug knien, Seil oben greifen und neben dem Kopf halten.",
+    "Hüfte bleibt fixiert.",
+    "Oberkörper einrollen, Ellbogen Richtung Knie.",
+    "Kontrolliert zurück."
+   ],
+   "tips": [
+    "Die Bewegung kommt aus dem Bauch, nicht aus der Hüfte.",
+    "Gut, um den Bauch mit Gewicht progressiv zu trainieren."
+   ],
+   "mistakes": [
+    "Mit den Armen ziehen.",
+    "Gesäß setzt sich auf die Fersen (Hüftbeugung)."
+   ]
+  },
+  "hanging_leg_raise": {
+   "steps": [
+    "An einer Stange hängen, Arme gestreckt, Schultern aktiv.",
+    "Beine kontrolliert nach vorne-oben heben (gebeugt oder gestreckt).",
+    "Becken am Ende leicht einrollen.",
+    "Langsam absenken, ohne zu schwingen."
+   ],
+   "tips": [
+    "Leichter: Knie anziehen statt gestreckter Beine.",
+    "Schwingen vermeiden – kurz unten stabilisieren."
+   ],
+   "mistakes": [
+    "Mit Schwung arbeiten.",
+    "Nur die Hüftbeuger arbeiten (Becken rollt nicht ein)."
+   ]
+  },
+  "russian_twist": {
+   "steps": [
+    "Sitzen, Knie gebeugt, Oberkörper leicht zurückgelehnt mit geradem Rücken.",
+    "Füße am Boden (leichter) oder angehoben (schwerer).",
+    "Oberkörper abwechselnd nach links und rechts drehen.",
+    "Optional eine Hantel oder Scheibe in den Händen halten."
+   ],
+   "tips": [
+    "Die Drehung kommt aus dem Oberkörper, nicht nur aus den Armen.",
+    "Langsam und kontrolliert."
+   ],
+   "mistakes": [
+    "Rundrücken.",
+    "Nur die Arme schwingen."
+   ]
+  },
+  "ab_wheel": {
+   "steps": [
+    "Auf den Knien, Ab Roller unter den Schultern.",
+    "Bauch fest anspannen, leicht runder Rücken.",
+    "Roller langsam nach vorne rollen, so weit es ohne Hohlkreuz geht.",
+    "Mit Bauchkraft zurückrollen."
+   ],
+   "tips": [
+    "Anfangs nur kurze Strecke rollen und langsam steigern.",
+    "Rollen bis zu einer Wand begrenzt die Strecke."
+   ],
+   "mistakes": [
+    "Hohlkreuz – Hüfte sinkt durch.",
+    "Zu weit rollen, ohne zurückzukommen."
+   ]
+  }
+ }
+}

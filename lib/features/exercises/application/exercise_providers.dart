@@ -1,8 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/exercises/exercise_filter.dart';
+import 'package:gym_tracker/domain/exercises/exercise_guide.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -89,6 +91,11 @@ AsyncValue<List<Exercise>> filteredExercises(Ref ref) {
 @riverpod
 Stream<Exercise?> exerciseById(Ref ref, int id) =>
     ref.watch(exerciseRepositoryProvider).watchById(id);
+
+/// Built-in guides keyed by seed key (loaded once from the asset).
+@Riverpod(keepAlive: true)
+Future<Map<String, ExerciseGuide>> exerciseGuides(Ref ref) async =>
+    parseExerciseGuides(await rootBundle.loadString(kExerciseGuideAsset));
 
 @riverpod
 Stream<PersonalRecords> exerciseRecords(Ref ref, int id) =>

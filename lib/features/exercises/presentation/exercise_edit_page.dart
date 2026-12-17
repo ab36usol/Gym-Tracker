@@ -6,6 +6,7 @@ import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/exercises/video_link.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/muscles/muscle_selection.dart';
 import 'package:gym_tracker/widgets/muscle_map/muscle_map.dart';
@@ -32,6 +33,7 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _description = TextEditingController();
+  final _videoUrl = TextEditingController();
   Equipment _equipment = Equipment.barbell;
   Map<MuscleId, MuscleRole> _muscles = const {};
   MuscleId? _lastTapped;
@@ -64,6 +66,7 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
       if (e != null) {
         _name.text = e.name;
         _description.text = e.description ?? '';
+        _videoUrl.text = e.videoUrl ?? '';
         _equipment = e.equipment;
         _muscles = e.muscles;
       }
@@ -74,8 +77,13 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
   void dispose() {
     _name.dispose();
     _description.dispose();
+    _videoUrl.dispose();
     super.dispose();
   }
+
+  /// The own video link is offered for custom exercises (built-in ones
+  /// have a guide and a YouTube search).
+  bool get _showVideoField => _original?.isCustom ?? true;
 
   bool get _hasPrimary => _muscles.containsValue(MuscleRole.primary);
 
@@ -115,6 +123,7 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
           description: _description.text,
           equipment: _equipment,
           muscles: _muscles,
+          videoUrl: _videoUrl.text,
         );
         if (mounted) context.go(AppRoutes.exerciseDetail(id));
       } else {
@@ -124,6 +133,7 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
             description: _description.text,
             equipment: _equipment,
             muscles: _muscles,
+            videoUrl: _showVideoField ? _videoUrl.text : original.videoUrl,
           ),
         );
         if (mounted) context.go(AppRoutes.exerciseDetail(original.id));
@@ -206,6 +216,15 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
     );
   }
 
+  String? _validateVideoUrl(String? value) {
+    try {
+      normalizeVideoUrl(value);
+      return null;
+    } on FormatException {
+      return 'Bitte einen gültigen Link eingeben (https://…)';
+    }
+  }
+
   List<Widget> _buildFields(BuildContext context) => [
     TextFormField(
       key: const Key('exerciseName'),
@@ -229,6 +248,22 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
       minLines: 2,
       maxLines: 5,
     ),
+    if (_showVideoField) ...[
+      const SizedBox(height: 8),
+      TextFormField(
+        key: const Key('exerciseVideoUrl'),
+        controller: _videoUrl,
+        decoration: const InputDecoration(
+          labelText: 'Video-Link (optional)',
+          hintText: 'z. B. https://youtu.be/…',
+          border: OutlineInputBorder(),
+          prefixIcon: Icon(Icons.link),
+        ),
+        keyboardType: TextInputType.url,
+        autocorrect: false,
+        validator: _validateVideoUrl,
+      ),
+    ],
     const SizedBox(height: 16),
     Text('Equipment', style: Theme.of(context).textTheme.titleSmall),
     const SizedBox(height: 8),

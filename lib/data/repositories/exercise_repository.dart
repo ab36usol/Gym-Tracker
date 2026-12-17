@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/exercises/video_link.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
 /// Exercise library (built-in + custom). Filtering/search happens in the
@@ -34,8 +35,10 @@ class ExerciseRepository {
     required Equipment equipment,
     required Map<MuscleId, MuscleRole> muscles,
     String? description,
+    String? videoUrl,
   }) {
     _validate(name, muscles);
+    final url = normalizeVideoUrl(videoUrl);
     return _db.transaction(() async {
       final id = await _db
           .into(_db.exercises)
@@ -45,6 +48,7 @@ class ExerciseRepository {
               description: Value(_blankToNull(description)),
               equipment: equipment,
               isCustom: const Value(true),
+              videoUrl: Value(url),
             ),
           );
       await _replaceMuscles(id, muscles);
@@ -52,9 +56,11 @@ class ExerciseRepository {
     });
   }
 
-  /// Updates name, description, equipment and muscles of [exercise].
+  /// Updates name, description, equipment, video link and muscles of
+  /// [exercise]. Throws [FormatException] for an invalid video link.
   Future<void> update(Exercise exercise) {
     _validate(exercise.name, exercise.muscles);
+    final url = normalizeVideoUrl(exercise.videoUrl);
     return _db.transaction(() async {
       await (_db.update(
         _db.exercises,
@@ -64,6 +70,7 @@ class ExerciseRepository {
           description: Value(_blankToNull(exercise.description)),
           equipment: Value(exercise.equipment),
           isArchived: Value(exercise.isArchived),
+          videoUrl: Value(url),
         ),
       );
       await _replaceMuscles(exercise.id, exercise.muscles);
@@ -110,6 +117,8 @@ class ExerciseRepository {
           equipment: v.row.equipment,
           isCustom: v.row.isCustom,
           isArchived: v.row.isArchived,
+          seedKey: v.row.seedKey,
+          videoUrl: v.row.videoUrl,
           muscles: Map.unmodifiable(v.m),
         ),
     ];

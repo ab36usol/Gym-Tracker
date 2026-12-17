@@ -11,6 +11,9 @@ abstract final class AppRoutes {
   /// Active workout; full-screen, outside the navigation shell.
   static const String workout = '/workout';
 
+  /// Settings incl. backup; full-screen, outside the navigation shell.
+  static const String settings = '/settings';
+
   static String plan(int planId) => '/plans/$planId';
   static String planDay(int planId, int dayId) => '/plans/$planId/days/$dayId';
 

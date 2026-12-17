@@ -137,7 +137,9 @@ class WorkoutActions {
     final planRest = dayId == null
         ? null
         : await _plans.restSecondsFor(dayId, set.exerciseId);
-    _rest.start(Duration(seconds: planRest ?? kDefaultRestSeconds));
+    final defaultRest =
+        (await _ref.read(settingsRepositoryProvider).get()).defaultRestSeconds;
+    _rest.start(Duration(seconds: planRest ?? defaultRest));
   }
 
   Future<void> updateValues(int setId, {int? reps, double? weight}) =>

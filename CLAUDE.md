@@ -130,7 +130,12 @@ integration_test/
   seeds an in-memory DB, loads SVG geometry), `pumpTestApp()` in the test.
 - Never do DB work inside `testWidgets` (fake async → hangs); prepare data in
   `setUp`. `pumpTestApp` auto-unmounts the app on teardown.
-- Scroll lists with `scrollable: pageScrollable()` + `ensureVisible`.
+- Scroll lists with `scrollable: pageScrollable()` + `ensureVisible`. On
+  full-screen pages (settings) or detail pages, restrict the scrollable to the
+  page (`find.descendant(of: find.byType(Page), matching: Scrollable)`) –
+  the shell tabs underneath stay alive.
+- Animations that never stop (progress indicators) make `pumpAndSettle`
+  time out – don't show them while a dialog waits for the user.
 - Always run with a timeout: `flutter test --timeout 60s`.
 
 ## Active workout (lib/features/workout/)
@@ -203,17 +208,49 @@ integration_test/
 - "C1083 ... cpp_client_wrapper/*.cc: No such file" = broken build cache
   after interrupted/parallel builds → `flutter clean && flutter pub get`.
 
-## Planned for phase 8 (user request 2026-12-16)
+## Exercise guides & video links
 
-Exercise instructions ("low effort, high value, looks trustworthy to others"):
-- detailed guide per exercise: steps, tips, common mistakes (seed data in
-  `assets/seed/exercises.json`, shipped to existing installs via migration
-  + idempotent seed update),
-- shown together with the existing muscle map on the exercise detail page,
-- a YouTube **search** link per exercise (no embedded videos, no fixed
-  video ids) – opened via a `core/platform` URL-launcher interface,
-- custom exercises: optional field for an own video link (schema change →
-  migration).
+- Guides are static app content in `assets/seed/exercise_guides.json`
+  (`{"version":1,"guides":{<seed_key>:{steps,tips,mistakes}}}`), NOT in the
+  DB → better texts ship with app updates, no migration. Parsed by
+  `parseExerciseGuides` (`domain/exercises/exercise_guide.dart`), loaded once
+  by `exerciseGuidesProvider` (keepAlive). A test checks that every seed key
+  has a complete guide; new seed exercises need a guide.
+- `ExerciseGuideSection` on the detail page: steps, tips, common mistakes,
+  "Videos auf YouTube suchen" (`youtubeSearchUri`: search, never fixed video
+  ids) and, for custom exercises, "Eigenes Video" (`exercises.video_url`,
+  schema v2). Links open via `UrlOpener` (`core/platform/url_opener.dart`,
+  url_launcher, external app). Android needs the `<queries>` VIEW/https entry
+  in the manifest.
+- `normalizeVideoUrl`: empty → null, adds `https://`, only http(s) with a
+  host; used by the repository, the edit form and the backup import.
+
+## Settings & backup (lib/features/settings/)
+
+- `SettingsPage` at `AppRoutes.settings` (full-screen, gear icon on
+  "Heute"): theme, default rest time, heatmap threshold, backup, licences.
+- `UserPreferences` (`domain/settings/preferences.dart`) stored as key/value
+  text in `app_settings` (schema v2) via `SettingsRepository`;
+  `preferencesProvider` (keepAlive stream). Invalid stored values fall back
+  to defaults. Enum `AppThemeMode` is stored by name (labels may change).
+- Backup file = JSON, `domain/backup/backup_models.dart` (freezed + json):
+  `format: gym_tracker_backup`, `version` (FILE format, `kBackupFormatVersion`;
+  bump on structural changes and keep reading old versions), `schemaVersion`,
+  local ISO dates. Ids in the file only link records and are remapped on
+  import. `decodeBackup` validates (format, newer version, references) and
+  throws `BackupFormatException` with a German message.
+- `BackupRepository.importAll` replaces ALL user data in one transaction
+  (all or nothing): built-ins matched by `seedKey` and updated, custom
+  exercises/plans/schedule/sessions/settings replaced.
+- `BackupService`: file dialogs via `BackupFiles` (`core/platform`,
+  file_picker), import blocked while a workout runs, automatic safety copy
+  `<appData>/backups/vor-import_<timestamp>.json` before every import (newest
+  `kSafetyBackupsToKeep` = 5 kept).
+- New tables/columns must be added to the backup models, export, import and
+  `test/data/backup_sample.dart` (round-trip test compares everything).
+- Tests: `TestEnv` provides `backupFiles` (fake dialogs), `urlOpener`
+  (records links), `dataDir` (temp dir). Real file IO inside `testWidgets`
+  needs `tester.runAsync` (see `settings_test.dart`).
 
 ## Progress (lib/features/progress/)
 
@@ -245,8 +282,8 @@ Exercise instructions ("low effort, high value, looks trustworthy to others"):
 ## Domain constants
 
 - Today heatmap: per muscle, each distinct exercise today: primary = 1 pt,
-  secondary = 0.5 pt; intensity = `min(points / 3, 1.0)`. Threshold `3` is a
-  named constant (later user-configurable).
+  secondary = 0.5 pt; intensity = `min(points / threshold, 1.0)`. Threshold
+  default 3, user setting (`heatmapSaturation`, 2–5).
 - 1RM (Epley): `w * (1 + reps / 30)`, but **1 rep → 1RM = weight** (user
   decision). Volume: Σ reps × weight.
 - Units: kg (lbs later).
@@ -255,8 +292,8 @@ Exercise instructions ("low effort, high value, looks trustworthy to others"):
 
 0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
 exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans ✅ · 5. Calendar ✅ ·
-6. Progress charts ✅ · 7. Today overview + heatmap ✅ · 8. Theme, backup, polish,
-profiling · 9. Android build, icon, notifications.
+6. Progress charts ✅ · 7. Today overview + heatmap ✅ · 8. Settings, backup,
+exercise guides ✅ (real-device profiling moved to phase 9) · 9. Android build, icon, notifications.
 
 Later ideas (keep extensible): recovery heatmap (decay 48–72 h), weekly sets per
 muscle, progressive-overload suggestion, PR celebration, plate calculator,

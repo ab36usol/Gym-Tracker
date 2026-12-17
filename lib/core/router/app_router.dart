@@ -9,6 +9,7 @@ import 'package:gym_tracker/features/plans/presentation/plan_day_page.dart';
 import 'package:gym_tracker/features/plans/presentation/plan_detail_page.dart';
 import 'package:gym_tracker/features/plans/presentation/plans_page.dart';
 import 'package:gym_tracker/features/progress/presentation/progress_page.dart';
+import 'package:gym_tracker/features/settings/presentation/settings_page.dart';
 import 'package:gym_tracker/features/today/presentation/today_page.dart';
 import 'package:gym_tracker/features/workout/presentation/workout_page.dart';
 import 'package:gym_tracker/widgets/app_shell.dart';
@@ -113,6 +114,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.workout,
         builder: (context, state) => const WorkoutPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsPage(),
       ),
     ],
   );

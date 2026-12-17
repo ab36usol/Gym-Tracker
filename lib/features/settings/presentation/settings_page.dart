@@ -1,0 +1,315 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gym_tracker/core/utils/formatters.dart';
+import 'package:gym_tracker/data/providers.dart';
+import 'package:gym_tracker/domain/backup/backup_models.dart';
+import 'package:gym_tracker/domain/settings/preferences.dart';
+import 'package:gym_tracker/features/settings/application/backup_service.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Rest time label: "45 s", "1:30 min".
+String formatRestOption(int seconds) => seconds < 60
+    ? '$seconds s'
+    : '${formatCountdown(Duration(seconds: seconds))} min';
+
+/// Settings (theme, training defaults) and backup export/import.
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final prefs =
+        ref.watch(preferencesProvider).value ?? const UserPreferences();
+
+    void save(UserPreferences updated) =>
+        unawaited(ref.read(settingsRepositoryProvider).save(updated));
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Einstellungen')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            children: [
+              const _SectionTitle('Darstellung'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SegmentedButton<AppThemeMode>(
+                  key: const Key('themeMode'),
+                  showSelectedIcon: false,
+                  segments: [
+                    for (final mode in AppThemeMode.values)
+                      ButtonSegment(
+                        value: mode,
+                        label: Text(mode.label),
+                        icon: Icon(switch (mode) {
+                          AppThemeMode.system => Icons.brightness_auto_outlined,
+                          AppThemeMode.light => Icons.light_mode_outlined,
+                          AppThemeMode.dark => Icons.dark_mode_outlined,
+                        }),
+                      ),
+                  ],
+                  selected: {prefs.themeMode},
+                  onSelectionChanged: (s) =>
+                      save(prefs.copyWith(themeMode: s.single)),
+                ),
+              ),
+              const _SectionTitle('Training'),
+              _ChoiceSetting<int>(
+                title: 'Standard-Pausenzeit',
+                subtitle:
+                    'Gilt für freie Trainings und neue Übungen in Plänen.',
+                options: kRestSecondsOptions,
+                selected: prefs.defaultRestSeconds,
+                label: formatRestOption,
+                keyPrefix: 'rest',
+                onSelected: (v) => save(prefs.copyWith(defaultRestSeconds: v)),
+              ),
+              _ChoiceSetting<int>(
+                title: 'Muskelkarte „Heute“',
+                subtitle:
+                    'Ab wie vielen Übungen ein Muskel voll rot ist '
+                    '(Nebenmuskel zählt halb).',
+                options: kHeatmapSaturationOptions,
+                selected: prefs.heatmapSaturation,
+                label: (v) => '$v',
+                keyPrefix: 'saturation',
+                onSelected: (v) => save(prefs.copyWith(heatmapSaturation: v)),
+              ),
+              const _SectionTitle('Daten'),
+              const _BackupSection(),
+              const _SectionTitle('Über'),
+              const ListTile(
+                leading: Icon(Icons.lock_outline),
+                title: Text('Deine Daten bleiben auf diesem Gerät'),
+                subtitle: Text(
+                  'Kein Konto, keine Cloud. Sichere deine Daten regelmäßig '
+                  'über „Sicherung exportieren“.',
+                ),
+              ),
+              ListTile(
+                key: const Key('licenses'),
+                leading: const Icon(Icons.description_outlined),
+                title: const Text('Open-Source-Lizenzen'),
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: 'Gym Tracker',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      child: Text(
+        text,
+        style: theme.textTheme.titleSmall?.copyWith(
+          color: theme.colorScheme.primary,
+        ),
+      ),
+    );
+  }
+}
+
+class _ChoiceSetting<T> extends StatelessWidget {
+  const _ChoiceSetting({
+    required this.title,
+    required this.subtitle,
+    required this.options,
+    required this.selected,
+    required this.label,
+    required this.keyPrefix,
+    required this.onSelected,
+  });
+
+  final String title;
+  final String subtitle;
+  final List<T> options;
+  final T selected;
+  final String Function(T) label;
+  final String keyPrefix;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: theme.textTheme.bodyLarge),
+          Text(
+            subtitle,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final option in options)
+                ChoiceChip(
+                  key: Key('${keyPrefix}_$option'),
+                  label: Text(label(option)),
+                  selected: option == selected,
+                  onSelected: (_) => onSelected(option),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BackupSection extends ConsumerStatefulWidget {
+  const _BackupSection();
+
+  @override
+  ConsumerState<_BackupSection> createState() => _BackupSectionState();
+}
+
+class _BackupSectionState extends ConsumerState<_BackupSection> {
+  bool _busy = false;
+  bool _showProgress = false;
+
+  void _message(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _run(Future<void> Function(BackupService service) action) async {
+    if (_busy) return;
+    setState(() => _busy = _showProgress = true);
+    try {
+      await action(ref.read(backupServiceProvider));
+    } on BackupFormatException catch (e) {
+      _message(e.message);
+    } on Object catch (e) {
+      _message('Fehler: $e');
+    } finally {
+      if (mounted) setState(() => _busy = _showProgress = false);
+    }
+  }
+
+  Future<void> _export(BackupService service) async {
+    if (await service.exportToFile()) _message('Sicherung gespeichert');
+  }
+
+  Future<void> _import(BackupService service) async {
+    if (await service.hasRunningWorkout()) {
+      _message('Bitte zuerst das laufende Training beenden.');
+      return;
+    }
+    final data = await service.pickBackup();
+    if (data == null || !mounted) return;
+    // No progress bar while the user decides.
+    setState(() => _showProgress = false);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => _ConfirmImportDialog(data: data),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _showProgress = true);
+    await service.importBackup(data);
+    _message('Sicherung wiederhergestellt');
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      ListTile(
+        key: const Key('exportBackup'),
+        enabled: !_busy,
+        leading: const Icon(Icons.upload_file_outlined),
+        title: const Text('Sicherung exportieren'),
+        subtitle: const Text(
+          'Speichert alle Trainings, Pläne, eigenen Übungen und '
+          'Einstellungen in einer Datei.',
+        ),
+        onTap: () => unawaited(_run(_export)),
+      ),
+      ListTile(
+        key: const Key('importBackup'),
+        enabled: !_busy,
+        leading: const Icon(Icons.restore_outlined),
+        title: const Text('Sicherung wiederherstellen'),
+        subtitle: const Text(
+          'Ersetzt alle aktuellen Daten durch die Sicherung. Vorher wird '
+          'automatisch eine Kopie der aktuellen Daten angelegt.',
+        ),
+        onTap: () => unawaited(_run(_import)),
+      ),
+      if (_showProgress) const LinearProgressIndicator(),
+    ],
+  );
+}
+
+class _ConfirmImportDialog extends StatelessWidget {
+  const _ConfirmImportDialog({required this.data});
+
+  final BackupData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = BackupCounts.of(data);
+    return AlertDialog(
+      title: const Text('Sicherung wiederherstellen?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Sicherung vom ${formatDate(data.exportedAt)}, '
+            '${formatClock(data.exportedAt)} Uhr:',
+          ),
+          const SizedBox(height: 8),
+          Text(
+            key: const Key('importSummary'),
+            '${formatCount(counts.sessions, 'Training', 'Trainings')} '
+            '(${formatSetCount(counts.sets)})\n'
+            '${formatCount(counts.plans, 'Plan', 'Pläne')}\n'
+            '${formatCount(counts.customExercises, 'eigene Übung', 'eigene Übungen')}\n'
+            '${formatCount(counts.scheduled, 'geplanter Termin', 'geplante Termine')}',
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Alle aktuellen Daten in der App werden ersetzt. Eine Kopie der '
+            'aktuellen Daten wird vorher automatisch gespeichert.',
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Abbrechen'),
+        ),
+        FilledButton(
+          key: const Key('confirmImport'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('Wiederherstellen'),
+        ),
+      ],
+    );
+  }
+}

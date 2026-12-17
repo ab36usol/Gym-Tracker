@@ -8,6 +8,7 @@ import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/muscles/muscle_selection.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/exercises/presentation/equipment_icon.dart';
+import 'package:gym_tracker/features/exercises/presentation/exercise_guide_section.dart';
 import 'package:gym_tracker/features/progress/application/progress_providers.dart';
 import 'package:gym_tracker/features/progress/presentation/exercise_stats.dart';
 import 'package:gym_tracker/widgets/muscle_map/muscle_map.dart';
@@ -171,6 +172,8 @@ class _ExerciseInfo extends ConsumerWidget {
         _LabeledValue(label: 'Primär', value: primary),
         if (secondary.isNotEmpty)
           _LabeledValue(label: 'Sekundär', value: secondary),
+        const SizedBox(height: 24),
+        ExerciseGuideSection(exercise: exercise),
         const SizedBox(height: 24),
         Row(
           children: [

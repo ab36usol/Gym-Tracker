@@ -14,6 +14,13 @@ abstract class Exercise with _$Exercise {
     String? description,
     @Default(false) bool isCustom,
     @Default(false) bool isArchived,
+
+    /// Stable key of built-in exercises (null for custom ones); used to find
+    /// the built-in exercise guide.
+    String? seedKey,
+
+    /// Own video link (custom exercises), normalized http(s) URL.
+    String? videoUrl,
   }) = _Exercise;
 
   const Exercise._();

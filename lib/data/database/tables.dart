@@ -30,6 +30,9 @@ class Exercises extends Table {
   TextColumn get equipment => textEnum<Equipment>()();
   BoolColumn get isCustom => boolean().withDefault(const Constant(false))();
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+
+  /// Own video link (custom exercises), http(s) URL. Added in schema v2.
+  TextColumn get videoUrl => text().nullable()();
 }
 
 @DataClassName('ExerciseMuscleRow')
@@ -133,4 +136,16 @@ class SetEntries extends Table {
 
   /// When the set was ticked off; null = planned/prefilled, not done yet.
   DateTimeColumn get completedAt => dateTime().nullable()();
+}
+
+/// Simple key/value settings (theme, heatmap threshold, ...). Values are
+/// stored as text; parsing/validation happens in `SettingsRepository`.
+/// Added in schema v2.
+@DataClassName('AppSettingRow')
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
 }
