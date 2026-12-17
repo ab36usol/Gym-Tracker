@@ -169,11 +169,18 @@ class _AppIconPicker extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        icon.label,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontWeight: icon == selected ? FontWeight.w600 : null,
+                      // One line; long names shrink instead of breaking
+                      // mid-word with large system fonts.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          icon.label,
+                          maxLines: 1,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontWeight: icon == selected
+                                ? FontWeight.w600
+                                : null,
+                          ),
                         ),
                       ),
                     ],
