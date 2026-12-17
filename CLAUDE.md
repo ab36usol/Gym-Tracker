@@ -395,6 +395,23 @@ touching their phones. The repo will be made PUBLIC.
   never read contacts/chats. The user does the real WhatsApp test.
 - Open (optional): share the statistics overview as an image.
 
+## Training aids (phase 13)
+
+- Pure logic in `domain/training/training_aids.dart`: `weightStepFor`
+  (barbell/EZ/cable 2,5 kg, dumbbell 2, machine 5, kettlebell 4),
+  `suggestProgression` (double progression on last time's top weight: all
+  reps done → +1 step, otherwise same weight + 1 rep; bodyweight → +1 rep),
+  `warmupSets` (bar: bar×10, 50 %×8, 70 %×5, 85 %×3; others 50 %×10,
+  75 %×5; rounded down, duplicates/≥ working weight dropped),
+  `plateBreakdown` (greedy per side, `kStandardPlates`), `kRpeOptions`.
+- Workout card: line "Vorschlag: …" + "Übernehmen" (`applySuggestion`,
+  changes only OPEN working sets), exercise menu (`exerciseMenu_<id>`):
+  "Aufwärmsätze" (inserted as open warm-ups BEFORE the sets,
+  `WorkoutRepository.insertWarmupSets` renumbers), "Scheibenrechner"
+  (barbell/EZ only). Long-press on the set number → RPE sheet (`sets.rpe`,
+  shown as "@8"; also in session detail and history). Training note via
+  the page menu (`workout_sessions.note`). No schema change was needed.
+
 ## README & screenshots
 
 - `README.md` (German) shows `docs/screenshots/*.png`. They are GENERATED
@@ -428,7 +445,7 @@ Done ✅: 0. Setup · 1. Data model + drift + seed + domain logic ·
 2. MuscleMap + SVG + exercise library · 3. Active workout + rest timer ·
 4. Plans · 5. Calendar · 6. Progress charts · 7. Today overview + heatmap ·
 8. Settings, backup, exercise guides · 10. "Enjoyer" analysis ·
-11. Share training as image.
+11. Share training as image · 13. Training aids.
 Also done (between phases): PR celebration, statistics dashboard,
 selectable app icons, rest notifications, rest timer switch, README with
 generated screenshots, MIT license.
@@ -450,9 +467,6 @@ scope/order with the user before starting):
     local, backup hint), ready-made plans (full body, upper/lower, push/pull/
     legs) to copy and adapt; important because friends start with an empty
     app.
-13. Training aids – progressive-overload suggestion ("last time 8 × 80 kg,
-    try 82,5 kg"), warm-up calculator, plate calculator (which plates per
-    side), set notes/RPE in the UI.
 14. Body data – body weight and measurements with charts (local only),
     optional progress photos (stay on the device, excluded from sharing).
 15. Recovery & motivation – recovery heatmap (decay 48–72 h: which muscles

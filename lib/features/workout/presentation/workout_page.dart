@@ -15,6 +15,7 @@ import 'package:gym_tracker/features/workout/application/workout_providers.dart'
 import 'package:gym_tracker/features/workout/presentation/exercise_picker_sheet.dart';
 import 'package:gym_tracker/features/workout/presentation/record_celebration.dart';
 import 'package:gym_tracker/features/workout/presentation/rest_timer_bar.dart';
+import 'package:gym_tracker/features/workout/presentation/training_aid_sheets.dart';
 import 'package:gym_tracker/features/workout/presentation/workout_exercise_card.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -134,7 +135,17 @@ class _ActiveWorkout extends ConsumerWidget {
           ),
           PopupMenuButton<void>(
             tooltip: 'Weitere Optionen',
+            key: const Key('workoutMenu'),
             itemBuilder: (context) => [
+              PopupMenuItem(
+                key: const Key('editSessionNote'),
+                onTap: () => unawaited(_editNote(context, ref)),
+                child: Text(
+                  session.note == null
+                      ? 'Notiz hinzufügen'
+                      : 'Notiz bearbeiten',
+                ),
+              ),
               PopupMenuItem(
                 onTap: () => unawaited(_discard(context, ref)),
                 child: const Text('Training verwerfen'),
@@ -177,8 +188,23 @@ class _ActiveWorkout extends ConsumerWidget {
     Future<void> Function() addExercise,
   ) => ListView.builder(
     padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-    itemCount: groups.length + 1,
-    itemBuilder: (context, i) {
+    itemCount: groups.length + 2,
+    itemBuilder: (context, index) {
+      // Item 0: the training note (if any).
+      if (index == 0) {
+        final note = session.note;
+        if (note == null) return const SizedBox.shrink();
+        return Card(
+          key: const Key('sessionNote'),
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          child: ListTile(
+            leading: const Icon(Icons.notes),
+            title: Text(note),
+            onTap: () => unawaited(_editNote(context, ref)),
+          ),
+        );
+      }
+      final i = index - 1;
       if (i == groups.length) {
         return Padding(
           padding: const EdgeInsets.all(16),
@@ -309,6 +335,12 @@ class _ActiveWorkout extends ConsumerWidget {
     if (share ?? false) {
       unawaited(router.push(AppRoutes.shareSession(session.id)));
     }
+  }
+
+  Future<void> _editNote(BuildContext context, WidgetRef ref) async {
+    final note = await showSessionNoteDialog(context, current: session.note);
+    if (note == null) return;
+    await ref.read(workoutActionsProvider).setSessionNote(session.id, note);
   }
 
   Future<void> _discard(BuildContext context, WidgetRef ref) async {

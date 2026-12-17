@@ -229,4 +229,39 @@ void main() {
     await repo.finishSession(s);
     await expectation;
   });
+
+  test(
+    'insertWarmupSets puts open warm-ups before the existing sets',
+    () async {
+      final s = await repo.startSession();
+      final first = await repo.addSet(
+        sessionId: s,
+        exerciseId: bench,
+        reps: 8,
+        weight: 80,
+        completed: false,
+      );
+      await repo.insertWarmupSets(
+        sessionId: s,
+        exerciseId: bench,
+        exercisePosition: 0,
+        sets: const [(reps: 10, weight: 20.0), (reps: 5, weight: 60.0)],
+      );
+      final sets = (await repo.getSessionDetails(s))!.sets;
+      expect(
+        sets.map((e) => (e.setNumber, e.weight, e.isWarmup, e.isCompleted)),
+        [
+          (1, 20.0, true, false),
+          (2, 60.0, true, false),
+          (3, 80.0, false, false),
+        ],
+      );
+      expect(sets.last.id, first);
+
+      await repo.updateRpe(first, 8.5);
+      expect((await repo.getSessionDetails(s))!.sets.last.rpe, 8.5);
+      await repo.updateRpe(first, null);
+      expect((await repo.getSessionDetails(s))!.sets.last.rpe, isNull);
+    },
+  );
 }

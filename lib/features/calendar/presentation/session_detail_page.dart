@@ -246,6 +246,8 @@ class _ExerciseSetsCard extends StatelessWidget {
                         formatSet(s.reps, s.weight),
                         style: s.isWarmup ? muted : theme.textTheme.bodyLarge,
                       ),
+                      if (s.rpe case final rpe?)
+                        Text('  RPE ${formatNumber(rpe)}', style: muted),
                       if (s.isWarmup) Text('  Aufwärmen', style: muted),
                     ],
                   ),

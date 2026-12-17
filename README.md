@@ -32,6 +32,9 @@ Alle Daten bleiben auf deinem Gerät.
 ### 🏋️ Training
 - **Schnell protokollieren:** Gewicht und Wiederholungen werden mit den
   Werten vom letzten Mal vorausgefüllt – abhaken, fertig.
+- **Trainingshilfen:** Steigerungsvorschlag („letztes Mal 8 × 80 kg –
+  heute 82,5 kg?“), Aufwärmsätze per Tipp, Scheibenrechner (welche
+  Scheiben pro Seite), RPE pro Satz und Notizen zum Training.
 - **Pausen-Timer** mit ±15 s, auf dem Handy auch als Benachrichtigung,
   wenn der Bildschirm gesperrt ist.
 - **Rekord-Feier:** Neues Höchstgewicht oder neues geschätztes 1RM?
@@ -150,13 +153,13 @@ flutter build apk --release      # Android-APK
 - [x] Statistik, Rekord-Feier, „Enjoyer“-Titel
 - [x] Pausen-Timer mit Benachrichtigung (abschaltbar), wählbare App-Icons
 - [x] Training als Bild teilen (z. B. per WhatsApp)
+- [x] Trainingshilfen: Steigerungsvorschlag, Aufwärm- und Scheibenrechner, RPE
 
 **Als Nächstes**
 - [ ] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
 
 **Ideen für später**
 - [ ] Einstieg für neue Nutzer und fertige Trainingspläne zum Übernehmen
-- [ ] Trainingshilfen: Steigerungsvorschlag, Aufwärm- und Scheibenrechner
 - [ ] Körpergewicht und Körpermaße
 - [ ] Erholungs-Heatmap, Wochenziele, Abzeichen, Erinnerungen
 - [ ] Supersätze, Zeit-Übungen (Plank, Cardio), Einheit lbs

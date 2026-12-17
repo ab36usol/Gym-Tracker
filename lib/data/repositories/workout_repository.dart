@@ -184,6 +184,46 @@ class WorkoutRepository {
     ),
   );
 
+  /// Sets or clears (null) the RPE of a set.
+  Future<void> updateRpe(int setId, double? rpe) =>
+      updateSet(setId, rpe: Value(rpe));
+
+  /// Inserts open warm-up sets BEFORE the existing sets of [exerciseId] in
+  /// the session (the existing sets are renumbered behind them).
+  Future<void> insertWarmupSets({
+    required int sessionId,
+    required int exerciseId,
+    required int exercisePosition,
+    required List<({int reps, double weight})> sets,
+  }) => _db.transaction(() async {
+    if (sets.isEmpty) return;
+    await _db.customUpdate(
+      'UPDATE set_entries SET set_number = set_number + ?1 '
+      'WHERE session_id = ?2 AND exercise_id = ?3',
+      variables: [
+        Variable.withInt(sets.length),
+        Variable.withInt(sessionId),
+        Variable.withInt(exerciseId),
+      ],
+      updates: {_db.setEntries},
+    );
+    for (final (i, s) in sets.indexed) {
+      await _db
+          .into(_db.setEntries)
+          .insert(
+            SetEntriesCompanion.insert(
+              sessionId: sessionId,
+              exerciseId: exerciseId,
+              exercisePosition: Value(exercisePosition),
+              setNumber: i + 1,
+              reps: s.reps,
+              weight: s.weight,
+              isWarmup: const Value(true),
+            ),
+          );
+    }
+  });
+
   /// Ticks a set off (or un-ticks it with [completed] = false).
   Future<void> setCompleted(int setId, {required bool completed}) =>
       (_db.update(_db.setEntries)..where((s) => s.id.equals(setId))).write(

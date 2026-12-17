@@ -440,9 +440,10 @@ class _HistoryTile extends StatelessWidget {
               children: [
                 for (final s in entry.sets)
                   Text(
-                    s.isWarmup
-                        ? 'A  ${formatSet(s.reps, s.weight)}'
-                        : '${++n}.  ${formatSet(s.reps, s.weight)}',
+                    (s.isWarmup
+                            ? 'A  ${formatSet(s.reps, s.weight)}'
+                            : '${++n}.  ${formatSet(s.reps, s.weight)}') +
+                        (s.rpe == null ? '' : ' @${formatNumber(s.rpe!)}'),
                     style: s.isWarmup ? muted : theme.textTheme.bodyLarge,
                   ),
               ],

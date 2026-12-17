@@ -4,6 +4,7 @@ import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/domain/calculations/records.dart';
 import 'package:gym_tracker/domain/plans/plan_logic.dart';
+import 'package:gym_tracker/domain/training/training_aids.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -191,6 +192,40 @@ class WorkoutActions {
 
   Future<void> updateValues(int setId, {int? reps, double? weight}) =>
       _repo.updateSet(setId, reps: reps, weight: weight);
+
+  /// RPE of a set (null = none).
+  Future<void> setRpe(int setId, double? rpe) => _repo.updateRpe(setId, rpe);
+
+  /// Writes a progression suggestion into all open working sets of [group].
+  Future<void> applySuggestion(
+    SessionExerciseGroup group,
+    ProgressionSuggestion suggestion,
+  ) async {
+    for (final s in group.sets) {
+      if (s.isCompleted || s.isWarmup) continue;
+      await _repo.updateSet(
+        s.id,
+        reps: suggestion.reps,
+        weight: suggestion.weight,
+      );
+    }
+  }
+
+  /// Adds open warm-up sets in front of the sets of [group].
+  Future<void> addWarmupSets(
+    int sessionId,
+    SessionExerciseGroup group,
+    List<({int reps, double weight})> sets,
+  ) => _repo.insertWarmupSets(
+    sessionId: sessionId,
+    exerciseId: group.exerciseId,
+    exercisePosition: group.position,
+    sets: sets,
+  );
+
+  /// Note of the whole training (empty = none).
+  Future<void> setSessionNote(int sessionId, String note) => _repo
+      .updateSessionNote(sessionId, note.trim().isEmpty ? null : note.trim());
 
   Future<void> toggleWarmup(SetEntry set) =>
       _repo.updateSet(set.id, isWarmup: !set.isWarmup);
