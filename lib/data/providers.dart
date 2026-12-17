@@ -3,6 +3,7 @@ import 'package:gym_tracker/core/platform/app_paths.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/database/connection.dart';
+import 'package:gym_tracker/data/repositories/achievement_repository.dart';
 import 'package:gym_tracker/data/repositories/backup_repository.dart';
 import 'package:gym_tracker/data/repositories/body_repository.dart';
 import 'package:gym_tracker/data/repositories/exercise_repository.dart';
@@ -66,3 +67,7 @@ ProgressRepository progressRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 BodyRepository bodyRepository(Ref ref) =>
     BodyRepository(ref.watch(appDatabaseProvider));
+
+@Riverpod(keepAlive: true)
+AchievementRepository achievementRepository(Ref ref) =>
+    AchievementRepository(ref.watch(appDatabaseProvider));

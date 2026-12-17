@@ -65,6 +65,9 @@ Alle Daten bleiben auf deinem Gerät.
   z. B. *Bizeps Enjoyer* 💪
 - **Körpermaße:** Körpergewicht mit 7-Tage-Schnitt, Körperfett und
   Umfänge (Brust, Taille, Arme, Beine …) als Diagramm mit Verlauf.
+- **Abzeichen:** 25 Abzeichen mit Bronze bis Platin – Trainingsserien,
+  bewegte Tonnen, Rekorde, Bankdrücken 50/75/100 kg, Big Three,
+  Muskelvielfalt und ein paar geheime Überraschungen 🏅
 
 ### 💪 Muskelkarte & Übungen
 - **Eigene, generierte Muskelkarte** (vorne/hinten): zeigt, was heute
@@ -89,6 +92,7 @@ Alle Daten bleiben auf deinem Gerät.
   <img src="docs/screenshots/10_willkommen.png" width="200" alt="Einführung beim ersten Start" />
   <img src="docs/screenshots/11_vorlagen.png" width="200" alt="Fertige Planvorlagen" />
   <img src="docs/screenshots/12_koerper.png" width="200" alt="Körpergewicht mit 7-Tage-Schnitt" />
+  <img src="docs/screenshots/13_abzeichen.png" width="200" alt="Abzeichen" />
 </p>
 
 <p align="center">
@@ -137,7 +141,7 @@ direkt angeboten.
 getestet), Datenzugriff in `lib/data/`, Oberfläche in `lib/features/`,
 Plattform-Code nur hinter Schnittstellen in `lib/core/platform/`.
 
-**Qualität:** über 250 Unit- und Widget-Tests, Integrationstests,
+**Qualität:** über 300 Unit- und Widget-Tests, Integrationstests,
 strenge Lints (`flutter analyze` ohne Befund).
 
 ## Selbst bauen
@@ -168,12 +172,13 @@ flutter build apk --release      # Android-APK
 - [x] Trainingshilfen: Steigerungsvorschlag, Aufwärm- und Scheibenrechner, RPE
 - [x] Einführung für neue Nutzer und fertige Planvorlagen
 - [x] Körpergewicht und Körpermaße
+- [x] Abzeichen (Bronze bis Platin, teils geheim)
 
 **Als Nächstes**
 - [ ] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
 
 **Ideen für später**
-- [ ] Erholungs-Heatmap, Wochenziele, Abzeichen, Erinnerungen
+- [ ] Erholungs-Heatmap, Wochenziele, Erinnerungen
 - [ ] Supersätze, Zeit-Übungen (Plank, Cardio), Einheit lbs
 - [ ] CSV-Export, Startbildschirm-Widget, Health Connect, englische Sprache
 

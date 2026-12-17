@@ -5,10 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
+import 'package:gym_tracker/data/providers.dart';
+import 'package:gym_tracker/domain/achievements/achievements.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/plans/plan_models.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
+import 'package:gym_tracker/features/achievements/presentation/new_badges_list.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/plans/application/plan_providers.dart';
 import 'package:gym_tracker/features/workout/application/workout_providers.dart';
@@ -299,6 +302,16 @@ class _ActiveWorkout extends ConsumerWidget {
       router.go(AppRoutes.today);
       return;
     }
+    // Badges reached with this training (unlock time = its start).
+    final newBadges = unlocksAt(
+      evaluateAchievements(
+        await ref
+            .read(achievementRepositoryProvider)
+            .load(ref.read(clockProvider).now()),
+      ),
+      session.startedAt,
+    );
+    if (!context.mounted) return;
     // This page switches to "Kein laufendes Training" once the session is
     // finished: show the dialog on "Heute" (root navigator) instead.
     router.go(AppRoutes.today);
@@ -311,11 +324,24 @@ class _ActiveWorkout extends ConsumerWidget {
         key: const Key('workoutDoneDialog'),
         icon: const Icon(Icons.emoji_events_outlined, size: 36),
         title: const Text('Training gespeichert 💪'),
-        content: Text(
-          '${formatDuration(duration)} · '
-          '${formatSetCount(totals.completedSets)} · '
-          '${formatVolume(totals.volume)}\n\n'
-          'Möchtest du dein Training als Bild teilen?',
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${formatDuration(duration)} · '
+                '${formatSetCount(totals.completedSets)} · '
+                '${formatVolume(totals.volume)}',
+              ),
+              if (newBadges.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                NewBadgesList(unlocks: newBadges),
+              ],
+              const SizedBox(height: 16),
+              const Text('Möchtest du dein Training als Bild teilen?'),
+            ],
+          ),
         ),
         actions: [
           TextButton(

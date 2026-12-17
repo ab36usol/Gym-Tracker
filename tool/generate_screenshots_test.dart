@@ -274,6 +274,9 @@ void main() {
       await tester.pumpAndSettle();
       await _shot(tester, '12_koerper');
 
+      await _go(tester, AppRoutes.achievements);
+      await _shot(tester, '13_abzeichen');
+
       await tapTab(tester, 'Kalender');
       await _shot(tester, '5_kalender');
 

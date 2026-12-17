@@ -17,6 +17,9 @@ abstract final class AppRoutes {
   /// Welcome intro on the first start; full-screen, outside the shell.
   static const String welcome = '/welcome';
 
+  /// All achievements (badges), opened from the progress overview.
+  static const String achievements = '/progress/achievements';
+
   /// Ready-made plans to copy.
   static const String planTemplates = '/plans/templates';
 

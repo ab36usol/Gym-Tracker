@@ -457,6 +457,30 @@ touching their phones. The repo will be made PUBLIC.
 - Widget tests: unfocus text fields before `ensureVisible` on sheet
   buttons (a focused field scrolls itself back into view).
 
+## Achievements (phase 15, lib/features/achievements/)
+
+- DERIVED, never stored: `evaluateAchievements`
+  (`domain/achievements/achievements.dart`, pure) replays all finished
+  sessions chronologically → no table, no migration, backup-safe, old
+  trainings count. Unlock date = `startedAt` of the session that reached
+  the tier. Input via `AchievementRepository.load/watchInput` (working sets,
+  seed keys, primary muscles, body weight, scheduled workouts);
+  `achievementsProvider` (keepAlive).
+- `kAchievements`: 25 definitions / 57 tiers in 5 categories (keys are
+  stable, never rename). User decisions: Frühaufsteher = started before
+  10:00, Nachteule (secret) = started from 19:00, Bankdrücker 50/75/100 kg
+  (seed `bench_press`). Secret badges show "???" until unlocked.
+- Badge art is code: `AchievementBadgePainter`
+  (`widgets/achievement_badge/`, hexagon + ribbon, tier metal rim, stars);
+  per-key accent/emblems in `kAchievementLooks`. Design sheet:
+  `flutter test tool/achievement_preview_test.dart` (env
+  `ACHIEVEMENT_PREVIEW` = output path).
+- UI: `AchievementsCard` in "Übersicht" (latest 4, "N / M"),
+  `AchievementsPage` at `AppRoutes.achievements` (`/progress/achievements`),
+  detail sheet per badge. Finishing a workout shows new badges
+  (`unlocksAt(statuses, session.startedAt)`) in the "Training gespeichert"
+  dialog (`NewBadgesList`).
+
 ## README & screenshots
 
 - `README.md` (German) shows `docs/screenshots/*.png`. They are GENERATED
@@ -491,7 +515,7 @@ Done ✅: 0. Setup · 1. Data model + drift + seed + domain logic ·
 4. Plans · 5. Calendar · 6. Progress charts · 7. Today overview + heatmap ·
 8. Settings, backup, exercise guides · 10. "Enjoyer" analysis ·
 11. Share training as image · 12. Onboarding & templates ·
-13. Training aids · 14. Body data.
+13. Training aids · 14. Body data · 15 (part). Achievements.
 Also done (between phases): PR celebration, statistics dashboard,
 selectable app icons, rest notifications, rest timer switch, README with
 generated screenshots, MIT license.
@@ -508,9 +532,10 @@ generated screenshots, MIT license.
 Proposed next phases (suggestions 2026-12-17, NOT confirmed – agree on
 scope/order with the user before starting):
 
-15. Recovery & motivation – recovery heatmap (decay 48–72 h: which muscles
-    are fresh), weekly goals (trainings/sets per muscle), achievements/badges
-    (fits "Enjoyer"), reminders for planned trainings (notifications).
+15. Recovery & motivation – achievements DONE; still open (later, user
+    2026-12-17): recovery heatmap (decay 48–72 h: which muscles are fresh),
+    weekly goals (trainings/sets per muscle), reminders for planned
+    trainings (notifications).
 16. More training types – supersets/circuits, time-based exercises (plank,
     cardio: duration/distance), lbs as unit.
 17. Data & integration – CSV export, home-screen widget (today/streak),

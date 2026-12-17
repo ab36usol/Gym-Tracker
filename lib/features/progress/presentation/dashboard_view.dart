@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
@@ -7,6 +9,7 @@ import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/stats/dashboard.dart';
 import 'package:gym_tracker/domain/stats/enjoyer.dart';
+import 'package:gym_tracker/features/achievements/presentation/achievements_card.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/progress/application/progress_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -88,6 +91,8 @@ class _DashboardContent extends ConsumerWidget {
         _StreakCard(weeks: weekStreak(finishedDays, now)),
         const SizedBox(height: 12),
         _EnjoyerCard(analysis: enjoyer),
+        const SizedBox(height: 12),
+        const AchievementsCard(),
         const SizedBox(height: 12),
         _TotalsGrid(totals: totals),
         const SizedBox(height: 24),
@@ -538,6 +543,13 @@ class _EmptyDashboard extends StatelessWidget {
               'Nach deinem ersten Training siehst du hier deine Statistik: '
               'Trainingsserie, Zeit, Volumen und Sätze pro Muskel.',
               textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              key: const Key('emptyAchievements'),
+              onPressed: () => context.go(AppRoutes.achievements),
+              icon: const Icon(Icons.military_tech_outlined),
+              label: const Text('Abzeichen ansehen'),
             ),
           ],
         ),
