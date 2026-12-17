@@ -430,7 +430,8 @@ class _ConfirmImportDialog extends StatelessWidget {
             '(${formatSetCount(counts.sets)})\n'
             '${formatCount(counts.plans, 'Plan', 'Pläne')}\n'
             '${formatCount(counts.customExercises, 'eigene Übung', 'eigene Übungen')}\n'
-            '${formatCount(counts.scheduled, 'geplanter Termin', 'geplante Termine')}',
+            '${formatCount(counts.scheduled, 'geplanter Termin', 'geplante Termine')}\n'
+            '${formatCount(counts.bodyMeasurements, 'Körpermaß', 'Körpermaße')}',
           ),
           const SizedBox(height: 12),
           const Text(

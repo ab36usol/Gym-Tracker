@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
@@ -12,7 +13,8 @@ const String kBackupFormat = 'gym_tracker_backup';
 
 /// Version of the backup FILE format (independent of the drift schema).
 /// Bump when the structure changes; keep reading older versions.
-const int kBackupFormatVersion = 1;
+/// v2: body measurements.
+const int kBackupFormatVersion = 2;
 
 // All ids in a backup are the ids of the exporting database. They are only
 // used to link records inside the file and are remapped on import.
@@ -30,6 +32,9 @@ abstract class BackupData with _$BackupData {
     @Default([]) List<BackupScheduledWorkout> scheduled,
     @Default([]) List<BackupSession> sessions,
     @Default({}) Map<String, String> settings,
+
+    /// Since format v2 (missing in v1 files = none).
+    @Default([]) List<BackupBodyMeasurement> bodyMeasurements,
   }) = _BackupData;
 
   factory BackupData.fromJson(Map<String, dynamic> json) =>
@@ -142,6 +147,18 @@ abstract class BackupSet with _$BackupSet {
       _$BackupSetFromJson(json);
 }
 
+@freezed
+abstract class BackupBodyMeasurement with _$BackupBodyMeasurement {
+  const factory BackupBodyMeasurement({
+    required DateTime date,
+    required BodyMetric metric,
+    required double value,
+  }) = _BackupBodyMeasurement;
+
+  factory BackupBodyMeasurement.fromJson(Map<String, dynamic> json) =>
+      _$BackupBodyMeasurementFromJson(json);
+}
+
 /// Thrown for files that are not (valid) backups. [message] is German and
 /// can be shown to the user.
 class BackupFormatException implements Exception {
@@ -224,6 +241,7 @@ class BackupCounts {
     required this.sessions,
     required this.sets,
     required this.scheduled,
+    this.bodyMeasurements = 0,
   });
 
   factory BackupCounts.of(BackupData data) => BackupCounts(
@@ -232,6 +250,7 @@ class BackupCounts {
     sessions: data.sessions.length,
     sets: data.sessions.fold(0, (sum, s) => sum + s.sets.length),
     scheduled: data.scheduled.length,
+    bodyMeasurements: data.bodyMeasurements.length,
   );
 
   final int customExercises;
@@ -239,4 +258,5 @@ class BackupCounts {
   final int sessions;
   final int sets;
   final int scheduled;
+  final int bodyMeasurements;
 }

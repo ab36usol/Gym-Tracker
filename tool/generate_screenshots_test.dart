@@ -15,9 +15,11 @@ import 'package:gym_tracker/app.dart';
 import 'package:gym_tracker/core/router/app_router.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
+import 'package:gym_tracker/data/repositories/body_repository.dart';
 import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/schedule_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
+import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -162,6 +164,22 @@ Future<void> _seedDemo(AppDatabase db, {required bool today}) async {
     planDayId: dayIds['Pull'],
     note: 'Mit Tom',
   );
+
+  // Body weight: slow cut from 84 to ~81,5 kg with daily fluctuation,
+  // waist every two weeks.
+  final body = BodyRepository(db);
+  const noise = [0.3, -0.2, 0.5, -0.4, 0.1, 0.4, -0.3, 0.2, -0.1, 0.0];
+  for (var i = 0; i < 30; i++) {
+    // 30 weigh-ins spread over 28.09.–16.12. (79 days).
+    final day = DateTime(2026, 9, 28 + (i * 79 / 29).round());
+    await body.saveDay(day, {
+      BodyMetric.weight: double.parse(
+        (84 - i * 0.085 + noise[i % noise.length]).toStringAsFixed(1),
+      ),
+      if (i % 7 == 0) BodyMetric.waist: 89 - i / 7,
+      if (i % 7 == 0) BodyMetric.bodyFat: 19 - i / 14,
+    });
+  }
 }
 
 Future<void> _pumpApp(WidgetTester tester, TestEnv env) async {
@@ -251,6 +269,10 @@ void main() {
       await tester.tap(find.byKey(Key('progressExercise_$bench')));
       await tester.pumpAndSettle();
       await _shot(tester, '3_fortschritt');
+
+      await tester.tap(find.byKey(const Key('progressView_body')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '12_koerper');
 
       await tapTab(tester, 'Kalender');
       await _shot(tester, '5_kalender');

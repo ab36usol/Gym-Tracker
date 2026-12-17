@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/repositories/backup_repository.dart';
+import 'package:gym_tracker/data/repositories/body_repository.dart';
 import 'package:gym_tracker/data/repositories/exercise_repository.dart';
 import 'package:gym_tracker/data/repositories/settings_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/domain/backup/backup_models.dart';
+import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
@@ -48,6 +50,11 @@ void main() {
     expect(data.scheduled, hasLength(2));
     expect(data.sessions.single.sets, hasLength(3));
     expect(data.settings['theme_mode'], 'dark');
+    expect(data.bodyMeasurements.map((m) => (m.date, m.metric, m.value)), [
+      (DateTime(2026, 12, 10), BodyMetric.weight, 82.4),
+      (DateTime(2026, 12, 10), BodyMetric.waist, 86.0),
+      (DateTime(2026, 12, 16), BodyMetric.weight, 81.9),
+    ]);
     final counts = BackupCounts.of(data);
     expect(
       [counts.customExercises, counts.plans, counts.sessions, counts.sets],
@@ -104,6 +111,36 @@ void main() {
       await target.select(target.exercises).get(),
       hasLength((await source.select(source.exercises).get()).length),
     );
+  });
+
+  test('import replaces body measurements', () async {
+    final body = BodyRepository(target);
+    await body.saveDay(DateTime(2026, 11, 1), const {BodyMetric.weight: 90});
+
+    await BackupRepository(target).importAll(await exportViaFile(source));
+
+    final values = await target.select(target.bodyMeasurements).get();
+    expect(values.map((m) => m.value), unorderedEquals([82.4, 86.0, 81.9]));
+  });
+
+  test('duplicate measurements in a file: the last one wins', () async {
+    final data = (await exportViaFile(source)).copyWith(
+      bodyMeasurements: [
+        BackupBodyMeasurement(
+          date: DateTime(2026, 12, 1),
+          metric: BodyMetric.weight,
+          value: 80,
+        ),
+        BackupBodyMeasurement(
+          date: DateTime(2026, 12, 1),
+          metric: BodyMetric.weight,
+          value: 81,
+        ),
+      ],
+    );
+    await BackupRepository(target).importAll(data);
+    final values = await target.select(target.bodyMeasurements).get();
+    expect(values.single.value, 81);
   });
 
   test('a failing import changes nothing', () async {

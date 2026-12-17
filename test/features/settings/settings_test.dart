@@ -217,7 +217,8 @@ void main() {
       );
       expect(
         find.text(
-          '1 Training (3 Sätze)\n1 Plan\n1 eigene Übung\n2 geplante Termine',
+          '1 Training (3 Sätze)\n1 Plan\n1 eigene Übung\n2 geplante Termine'
+          '\n3 Körpermaße',
         ),
         findsOneWidget,
       );

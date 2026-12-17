@@ -1,10 +1,12 @@
 import 'package:gym_tracker/data/database/app_database.dart';
+import 'package:gym_tracker/data/repositories/body_repository.dart';
 import 'package:gym_tracker/data/repositories/exercise_repository.dart';
 import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/schedule_repository.dart';
 import 'package:gym_tracker/data/repositories/settings_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/domain/backup/backup_models.dart';
+import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
@@ -83,6 +85,13 @@ Future<void> fillBackupSample(AppDatabase db) async {
   );
   await workouts.finishSession(session, endedAt: DateTime(2026, 12, 14, 19, 5));
 
+  final body = BodyRepository(db);
+  await body.saveDay(DateTime(2026, 12, 10), const {
+    BodyMetric.weight: 82.4,
+    BodyMetric.waist: 86,
+  });
+  await body.saveDay(DateTime(2026, 12, 16), const {BodyMetric.weight: 81.9});
+
   await SettingsRepository(db).save(
     const UserPreferences(
       themeMode: AppThemeMode.dark,
@@ -147,5 +156,6 @@ Map<String, Object?> comparableBackup(BackupData data) {
         },
     ],
     'settings': data.settings,
+    'bodyMeasurements': [for (final m in data.bodyMeasurements) m.toJson()],
   };
 }

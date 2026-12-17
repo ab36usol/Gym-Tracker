@@ -8,6 +8,7 @@ import 'package:gym_tracker/data/database/app_database.dart';
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -153,6 +154,45 @@ void main() {
           ),
         ]);
         expect(await newDb.select(newDb.appSettings).get(), isEmpty);
+      },
+    );
+  });
+
+  test('v2 -> v3 keeps all user data; body table starts empty', () async {
+    const day = 1797379200; // 2026-12-16 00:00 UTC
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch
+          ..insertAll(oldDb.workoutSessions, const [
+            v2.WorkoutSessionsData(
+              id: 1,
+              date: day,
+              startedAt: day + 3600,
+              endedAt: day + 7200,
+            ),
+          ])
+          ..insertAll(oldDb.appSettings, const [
+            v2.AppSettingsData(key: 'theme_mode', value: 'dark'),
+          ]);
+      },
+      validateItems: (newDb) async {
+        expect(await newDb.select(newDb.workoutSessions).get(), const [
+          v3.WorkoutSessionsData(
+            id: 1,
+            date: day,
+            startedAt: day + 3600,
+            endedAt: day + 7200,
+          ),
+        ]);
+        expect(await newDb.select(newDb.appSettings).get(), const [
+          v3.AppSettingsData(key: 'theme_mode', value: 'dark'),
+        ]);
+        expect(await newDb.select(newDb.bodyMeasurements).get(), isEmpty);
       },
     );
   });

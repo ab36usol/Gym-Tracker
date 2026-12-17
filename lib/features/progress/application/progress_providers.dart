@@ -9,8 +9,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'progress_providers.g.dart';
 
-/// The two views of the progress tab.
-enum ProgressView { overview, exercise }
+/// The views of the progress tab.
+enum ProgressView { overview, exercise, body }
 
 typedef ProgressSelectionState = ({
   ProgressView view,

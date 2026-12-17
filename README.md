@@ -63,6 +63,8 @@ Alle Daten bleiben auf deinem Gerät.
   Trainings pro Woche, Sätze pro Muskel, häufigste Übungen.
 - **„Enjoyer“-Titel:** Dein Lieblingsmuskel und deine Lieblingsübung,
   z. B. *Bizeps Enjoyer* 💪
+- **Körpermaße:** Körpergewicht mit 7-Tage-Schnitt, Körperfett und
+  Umfänge (Brust, Taille, Arme, Beine …) als Diagramm mit Verlauf.
 
 ### 💪 Muskelkarte & Übungen
 - **Eigene, generierte Muskelkarte** (vorne/hinten): zeigt, was heute
@@ -86,6 +88,7 @@ Alle Daten bleiben auf deinem Gerät.
 <p align="center">
   <img src="docs/screenshots/10_willkommen.png" width="200" alt="Einführung beim ersten Start" />
   <img src="docs/screenshots/11_vorlagen.png" width="200" alt="Fertige Planvorlagen" />
+  <img src="docs/screenshots/12_koerper.png" width="200" alt="Körpergewicht mit 7-Tage-Schnitt" />
 </p>
 
 <p align="center">
@@ -164,12 +167,12 @@ flutter build apk --release      # Android-APK
 - [x] Training als Bild teilen (z. B. per WhatsApp)
 - [x] Trainingshilfen: Steigerungsvorschlag, Aufwärm- und Scheibenrechner, RPE
 - [x] Einführung für neue Nutzer und fertige Planvorlagen
+- [x] Körpergewicht und Körpermaße
 
 **Als Nächstes**
 - [ ] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
 
 **Ideen für später**
-- [ ] Körpergewicht und Körpermaße
 - [ ] Erholungs-Heatmap, Wochenziele, Abzeichen, Erinnerungen
 - [ ] Supersätze, Zeit-Übungen (Plank, Cardio), Einheit lbs
 - [ ] CSV-Export, Startbildschirm-Widget, Health Connect, englische Sprache

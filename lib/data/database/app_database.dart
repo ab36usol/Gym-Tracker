@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:gym_tracker/data/database/app_database.steps.dart';
 import 'package:gym_tracker/data/database/tables.dart';
 import 'package:gym_tracker/data/seed/seed_exercises.dart';
+import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
@@ -19,6 +20,7 @@ part 'app_database.g.dart';
     WorkoutSessions,
     SetEntries,
     AppSettings,
+    BodyMeasurements,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -31,7 +33,7 @@ class AppDatabase extends _$AppDatabase {
   /// Bump on every schema change and add a step in [migration].
   /// Then run: dart run drift_dev make-migrations
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -47,6 +49,11 @@ class AppDatabase extends _$AppDatabase {
       from1To2: (m, schema) async {
         await m.createTable(schema.appSettings);
         await m.addColumn(schema.exercises, schema.exercises.videoUrl);
+      },
+      // v3: body measurements.
+      from2To3: (m, schema) async {
+        await m.createTable(schema.bodyMeasurements);
+        await m.createIndex(schema.idxBodyMeasurementsDate);
       },
     ),
     beforeOpen: (details) async {

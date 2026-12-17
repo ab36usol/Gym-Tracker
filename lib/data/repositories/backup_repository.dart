@@ -10,141 +10,151 @@ class BackupRepository {
   final AppDatabase _db;
 
   /// Reads everything into a [BackupData] (one consistent snapshot).
-  Future<BackupData> exportAll({required DateTime now}) =>
-      _db.transaction(() async {
-        final muscles = _groupBy(
-          await _db.select(_db.exerciseMuscles).get(),
-          (m) => m.exerciseId,
-        );
-        final exercises = [
-          for (final e in await (_db.select(
-            _db.exercises,
-          )..orderBy([(e) => OrderingTerm.asc(e.id)])).get())
-            BackupExercise(
-              id: e.id,
-              seedKey: e.seedKey,
-              name: e.name,
-              description: e.description,
-              equipment: e.equipment,
-              isCustom: e.isCustom,
-              isArchived: e.isArchived,
-              videoUrl: e.videoUrl,
-              muscles: {
-                for (final m in muscles[e.id] ?? const <ExerciseMuscleRow>[])
-                  m.muscleId: m.role,
-              },
-            ),
-        ];
-
-        final planExercises = _groupBy(
-          await (_db.select(
-            _db.planExercises,
-          )..orderBy([(e) => OrderingTerm.asc(e.position)])).get(),
-          (e) => e.planDayId,
-        );
-        final days = _groupBy(
-          await (_db.select(
-            _db.planDays,
-          )..orderBy([(d) => OrderingTerm.asc(d.position)])).get(),
-          (d) => d.planId,
-        );
-        final plans = [
-          for (final p in await (_db.select(
-            _db.workoutPlans,
-          )..orderBy([(p) => OrderingTerm.asc(p.id)])).get())
-            BackupPlan(
-              name: p.name,
-              note: p.note,
-              createdAt: p.createdAt,
-              days: [
-                for (final d in days[p.id] ?? const <PlanDayRow>[])
-                  BackupPlanDay(
-                    id: d.id,
-                    name: d.name,
-                    position: d.position,
-                    exercises: [
-                      for (final e
-                          in planExercises[d.id] ?? const <PlanExerciseRow>[])
-                        BackupPlanExercise(
-                          exerciseId: e.exerciseId,
-                          position: e.position,
-                          targetSets: e.targetSets,
-                          targetReps: e.targetReps,
-                          targetWeight: e.targetWeight,
-                          restSeconds: e.restSeconds,
-                        ),
-                    ],
-                  ),
-              ],
-            ),
-        ];
-
-        final scheduled = [
-          for (final s in await (_db.select(
-            _db.scheduledWorkouts,
-          )..orderBy([(s) => OrderingTerm.asc(s.date)])).get())
-            BackupScheduledWorkout(
-              date: s.date,
-              timeOfDayMinutes: s.timeOfDayMinutes,
-              planDayId: s.planDayId,
-              note: s.note,
-            ),
-        ];
-
-        final sets = _groupBy(
-          await (_db.select(_db.setEntries)..orderBy([
-                (s) => OrderingTerm.asc(s.exercisePosition),
-                (s) => OrderingTerm.asc(s.setNumber),
-                (s) => OrderingTerm.asc(s.id),
-              ]))
-              .get(),
-          (s) => s.sessionId,
-        );
-        final sessions = [
-          for (final s in await (_db.select(
-            _db.workoutSessions,
-          )..orderBy([(s) => OrderingTerm.asc(s.startedAt)])).get())
-            BackupSession(
-              date: s.date,
-              startedAt: s.startedAt,
-              endedAt: s.endedAt,
-              planDayId: s.planDayId,
-              note: s.note,
-              sets: [
-                for (final set in sets[s.id] ?? const <SetEntryRow>[])
-                  BackupSet(
-                    exerciseId: set.exerciseId,
-                    exercisePosition: set.exercisePosition,
-                    setNumber: set.setNumber,
-                    reps: set.reps,
-                    weight: set.weight,
-                    rpe: set.rpe,
-                    isWarmup: set.isWarmup,
-                    completedAt: set.completedAt,
-                  ),
-              ],
-            ),
-        ];
-
-        return BackupData(
-          schemaVersion: _db.schemaVersion,
-          exportedAt: now,
-          exercises: exercises,
-          plans: plans,
-          scheduled: scheduled,
-          sessions: sessions,
-          settings: {
-            for (final r in await _db.select(_db.appSettings).get())
-              r.key: r.value,
+  Future<BackupData> exportAll({
+    required DateTime now,
+  }) => _db.transaction(() async {
+    final muscles = _groupBy(
+      await _db.select(_db.exerciseMuscles).get(),
+      (m) => m.exerciseId,
+    );
+    final exercises = [
+      for (final e in await (_db.select(
+        _db.exercises,
+      )..orderBy([(e) => OrderingTerm.asc(e.id)])).get())
+        BackupExercise(
+          id: e.id,
+          seedKey: e.seedKey,
+          name: e.name,
+          description: e.description,
+          equipment: e.equipment,
+          isCustom: e.isCustom,
+          isArchived: e.isArchived,
+          videoUrl: e.videoUrl,
+          muscles: {
+            for (final m in muscles[e.id] ?? const <ExerciseMuscleRow>[])
+              m.muscleId: m.role,
           },
-        );
-      });
+        ),
+    ];
+
+    final planExercises = _groupBy(
+      await (_db.select(
+        _db.planExercises,
+      )..orderBy([(e) => OrderingTerm.asc(e.position)])).get(),
+      (e) => e.planDayId,
+    );
+    final days = _groupBy(
+      await (_db.select(
+        _db.planDays,
+      )..orderBy([(d) => OrderingTerm.asc(d.position)])).get(),
+      (d) => d.planId,
+    );
+    final plans = [
+      for (final p in await (_db.select(
+        _db.workoutPlans,
+      )..orderBy([(p) => OrderingTerm.asc(p.id)])).get())
+        BackupPlan(
+          name: p.name,
+          note: p.note,
+          createdAt: p.createdAt,
+          days: [
+            for (final d in days[p.id] ?? const <PlanDayRow>[])
+              BackupPlanDay(
+                id: d.id,
+                name: d.name,
+                position: d.position,
+                exercises: [
+                  for (final e
+                      in planExercises[d.id] ?? const <PlanExerciseRow>[])
+                    BackupPlanExercise(
+                      exerciseId: e.exerciseId,
+                      position: e.position,
+                      targetSets: e.targetSets,
+                      targetReps: e.targetReps,
+                      targetWeight: e.targetWeight,
+                      restSeconds: e.restSeconds,
+                    ),
+                ],
+              ),
+          ],
+        ),
+    ];
+
+    final scheduled = [
+      for (final s in await (_db.select(
+        _db.scheduledWorkouts,
+      )..orderBy([(s) => OrderingTerm.asc(s.date)])).get())
+        BackupScheduledWorkout(
+          date: s.date,
+          timeOfDayMinutes: s.timeOfDayMinutes,
+          planDayId: s.planDayId,
+          note: s.note,
+        ),
+    ];
+
+    final sets = _groupBy(
+      await (_db.select(_db.setEntries)..orderBy([
+            (s) => OrderingTerm.asc(s.exercisePosition),
+            (s) => OrderingTerm.asc(s.setNumber),
+            (s) => OrderingTerm.asc(s.id),
+          ]))
+          .get(),
+      (s) => s.sessionId,
+    );
+    final sessions = [
+      for (final s in await (_db.select(
+        _db.workoutSessions,
+      )..orderBy([(s) => OrderingTerm.asc(s.startedAt)])).get())
+        BackupSession(
+          date: s.date,
+          startedAt: s.startedAt,
+          endedAt: s.endedAt,
+          planDayId: s.planDayId,
+          note: s.note,
+          sets: [
+            for (final set in sets[s.id] ?? const <SetEntryRow>[])
+              BackupSet(
+                exerciseId: set.exerciseId,
+                exercisePosition: set.exercisePosition,
+                setNumber: set.setNumber,
+                reps: set.reps,
+                weight: set.weight,
+                rpe: set.rpe,
+                isWarmup: set.isWarmup,
+                completedAt: set.completedAt,
+              ),
+          ],
+        ),
+    ];
+
+    return BackupData(
+      schemaVersion: _db.schemaVersion,
+      exportedAt: now,
+      exercises: exercises,
+      plans: plans,
+      scheduled: scheduled,
+      sessions: sessions,
+      settings: {
+        for (final r in await _db.select(_db.appSettings).get()) r.key: r.value,
+      },
+      bodyMeasurements: [
+        for (final m
+            in await (_db.select(_db.bodyMeasurements)..orderBy([
+                  (m) => OrderingTerm.asc(m.date),
+                  (m) => OrderingTerm.asc(m.id),
+                ]))
+                .get())
+          BackupBodyMeasurement(date: m.date, metric: m.metric, value: m.value),
+      ],
+    );
+  });
 
   /// Replaces ALL user data with [data] in one transaction (all or nothing).
   ///
   /// Built-in exercises are matched by `seedKey` and updated (name, muscles,
   /// archived, ...); built-ins missing in the file stay untouched. Custom
-  /// exercises, plans, schedule, sessions and settings are replaced.
+  /// exercises, plans, schedule, sessions, settings and body measurements
+  /// are replaced.
   Future<void> importAll(BackupData data) => _db.transaction(() async {
     // Children first (foreign keys).
     await _db.delete(_db.setEntries).go();
@@ -154,6 +164,7 @@ class BackupRepository {
     await _db.delete(_db.planDays).go();
     await _db.delete(_db.workoutPlans).go();
     await _db.delete(_db.appSettings).go();
+    await _db.delete(_db.bodyMeasurements).go();
     // Muscle links cascade.
     await (_db.delete(_db.exercises)..where((e) => e.seedKey.isNull())).go();
 
@@ -286,6 +297,19 @@ class BackupRepository {
       b.insertAll(_db.appSettings, [
         for (final MapEntry(:key, :value) in data.settings.entries)
           AppSettingsCompanion.insert(key: key, value: value),
+      ]);
+      // A hand-edited file may contain the same day/metric twice: the last
+      // value wins instead of failing on the unique key.
+      final measurements = {
+        for (final m in data.bodyMeasurements) (m.date, m.metric): m,
+      };
+      b.insertAll(_db.bodyMeasurements, [
+        for (final m in measurements.values)
+          BodyMeasurementsCompanion.insert(
+            date: m.date,
+            metric: m.metric,
+            value: m.value,
+          ),
       ]);
     });
   });

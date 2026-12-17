@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
@@ -148,4 +149,22 @@ class AppSettings extends Table {
 
   @override
   Set<Column> get primaryKey => {key};
+}
+
+/// Body measurements (weight, body fat, circumferences): one value per
+/// metric and day. Added in schema v3.
+@DataClassName('BodyMeasurementRow')
+@TableIndex(name: 'idx_body_measurements_date', columns: {#date})
+class BodyMeasurements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Local calendar day (midnight).
+  DateTimeColumn get date => dateTime()();
+  TextColumn get metric => textEnum<BodyMetric>()();
+  RealColumn get value => real()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {date, metric},
+  ];
 }

@@ -434,6 +434,29 @@ touching their phones. The repo will be made PUBLIC.
   shown as "@8"; also in session detail and history). Training note via
   the page menu (`workout_sessions.note`). No schema change was needed.
 
+## Body data (phase 14, lib/features/body/)
+
+- Table `body_measurements` (schema v3): one value per day and metric
+  (unique `date, metric`), `metric` = `BodyMetric.name` (never rename).
+  `BodyRepository.saveDay(day, {metric: value or null})`: value = upsert,
+  null = delete, missing = untouched.
+- Pure logic in `domain/body/body_metrics.dart`: `BodyMetric` (label, unit,
+  plausible range), `parseBodyValue` (comma/dot, 1 decimal, range check),
+  `bodySeries`, `latestPerMetric`, `bodyChange` (vs. last value 30 days
+  before the latest), `movingAverage` (7 days, drawn for weight from 5
+  entries), `bodyEntriesByDay`.
+- UI: third view "Körper" in the progress tab (`ProgressView.body`;
+  segment icons only from `Breakpoints.compact`, otherwise "Pro Übung"
+  wraps): latest value + change, metric chips (weight + metrics with
+  data), range (`ProgressRange`, `BodySelection` keepAlive), `BodyChart`
+  (fl_chart line, x = days), history by day (tap = edit).
+  `showMeasurementSheet` edits all metrics of one day (weight, body fat,
+  circumferences in an expansion tile, "Tag löschen").
+- Backup format v2 (`bodyMeasurements`, v1 files still readable); import
+  replaces them. Progress photos were dropped (user decision 2026-12-17).
+- Widget tests: unfocus text fields before `ensureVisible` on sheet
+  buttons (a focused field scrolls itself back into view).
+
 ## README & screenshots
 
 - `README.md` (German) shows `docs/screenshots/*.png`. They are GENERATED
@@ -468,7 +491,7 @@ Done ✅: 0. Setup · 1. Data model + drift + seed + domain logic ·
 4. Plans · 5. Calendar · 6. Progress charts · 7. Today overview + heatmap ·
 8. Settings, backup, exercise guides · 10. "Enjoyer" analysis ·
 11. Share training as image · 12. Onboarding & templates ·
-13. Training aids.
+13. Training aids · 14. Body data.
 Also done (between phases): PR celebration, statistics dashboard,
 selectable app icons, rest notifications, rest timer switch, README with
 generated screenshots, MIT license.
@@ -485,8 +508,6 @@ generated screenshots, MIT license.
 Proposed next phases (suggestions 2026-12-17, NOT confirmed – agree on
 scope/order with the user before starting):
 
-14. Body data – body weight and measurements with charts (local only),
-    optional progress photos (stay on the device, excluded from sharing).
 15. Recovery & motivation – recovery heatmap (decay 48–72 h: which muscles
     are fresh), weekly goals (trainings/sets per muscle), achievements/badges
     (fits "Enjoyer"), reminders for planned trainings (notifications).

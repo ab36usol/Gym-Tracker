@@ -5,6 +5,7 @@ import 'package:gym_tracker/core/constants/layout.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/features/body/presentation/body_view.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/progress/application/progress_providers.dart';
 import 'package:gym_tracker/features/progress/presentation/dashboard_view.dart';
@@ -37,6 +38,8 @@ class ProgressPage extends ConsumerWidget {
       _ => const Center(child: CircularProgressIndicator()),
     };
 
+    // Three segments with icons only fit from tablet width on.
+    final wide = MediaQuery.sizeOf(context).width >= Breakpoints.compact;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Fortschritt'),
@@ -49,16 +52,29 @@ class ProgressPage extends ConsumerWidget {
               child: SegmentedButton<ProgressView>(
                 key: const Key('progressView'),
                 showSelectedIcon: false,
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: ProgressView.overview,
-                    icon: Icon(Icons.insights_outlined),
-                    label: Text('Übersicht', key: Key('progressView_overview')),
+                    icon: wide ? const Icon(Icons.insights_outlined) : null,
+                    label: const Text(
+                      'Übersicht',
+                      key: Key('progressView_overview'),
+                    ),
                   ),
                   ButtonSegment(
                     value: ProgressView.exercise,
-                    icon: Icon(Icons.show_chart),
-                    label: Text('Pro Übung', key: Key('progressView_exercise')),
+                    icon: wide ? const Icon(Icons.show_chart) : null,
+                    label: const Text(
+                      'Pro Übung',
+                      key: Key('progressView_exercise'),
+                    ),
+                  ),
+                  ButtonSegment(
+                    value: ProgressView.body,
+                    icon: wide
+                        ? const Icon(Icons.monitor_weight_outlined)
+                        : null,
+                    label: const Text('Körper', key: Key('progressView_body')),
                   ),
                 ],
                 selected: {selection.view},
@@ -73,6 +89,7 @@ class ProgressPage extends ConsumerWidget {
       body: switch (selection.view) {
         ProgressView.overview => const DashboardView(),
         ProgressView.exercise => exerciseView,
+        ProgressView.body => const BodyView(),
       },
     );
   }

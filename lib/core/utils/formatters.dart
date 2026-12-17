@@ -86,3 +86,7 @@ String formatHoursMinutes(Duration d) {
   if (m == 0) return '$h h';
   return '$h h ${m.toString().padLeft(2, '0')} min';
 }
+
+/// Body measurement: "82,4 kg", "18,5 %", "86 cm" (max. 1 decimal).
+String formatBodyValue(double value, String unit) =>
+    '${_decimalFormat.format(value)} $unit';

@@ -88,8 +88,8 @@ void main() {
     );
   });
 
-  test('schema version is 2 (v2: settings, video links)', () {
-    expect(db.schemaVersion, 2);
+  test('schema version is 3 (v2: settings, video links; v3: body data)', () {
+    expect(db.schemaVersion, 3);
   });
 
   test('database without seed loader starts with muscles only', () async {

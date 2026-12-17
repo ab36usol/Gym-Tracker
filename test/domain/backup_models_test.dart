@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/domain/backup/backup_models.dart';
+import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
@@ -57,6 +58,13 @@ void main() {
       ),
     ],
     settings: const {'theme_mode': 'dark'},
+    bodyMeasurements: [
+      BackupBodyMeasurement(
+        date: DateTime(2026, 12, 15),
+        metric: BodyMetric.weight,
+        value: 82.4,
+      ),
+    ],
   );
 
   Map<String, dynamic> sampleJson() =>
@@ -91,6 +99,22 @@ void main() {
     expectRejected('kein json', 'keine gültige JSON');
     expectRejected('{"format": "other"}', 'keine Sicherung dieser App');
     expectRejected('[1, 2]', 'keine Sicherung dieser App');
+  });
+
+  test('reads version 1 files (no body measurements yet)', () {
+    final v1 = sampleJson()
+      ..['version'] = 1
+      ..remove('bodyMeasurements');
+    final data = decodeBackup(jsonEncode(v1));
+    expect(data.bodyMeasurements, isEmpty);
+    expect(data.sessions, sample.sessions);
+    expect(BackupCounts.of(sample).bodyMeasurements, 1);
+  });
+
+  test('body measurements are stored with metric name and local date', () {
+    expect(sampleJson()['bodyMeasurements'], [
+      {'date': '2026-12-15T00:00:00.000', 'metric': 'weight', 'value': 82.4},
+    ]);
   });
 
   test('rejects backups of newer app versions', () {
