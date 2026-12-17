@@ -314,6 +314,17 @@ integration_test/
 - History shows every set plainly ("1.  10 × 60 kg", warm-ups "A").
 - Avoid glyphs like "→" in UI text (missing in the bundled fonts).
 
+## Planned for phase 10 (user request 2026-12-17): "Enjoyer" analysis
+
+Plan only – not started. Analyse the favourite muscle and favourite exercise
+(trained most often) and show them as a playful title "<Name> Enjoyer",
+e.g. "Bizeps Enjoyer" for someone who trains a lot of biceps.
+- Data: reuse `setsPerMuscle` / `topExercises` / `watchExerciseUsage`
+  (dashboard, `domain/stats/dashboard.dart`); title logic as pure function
+  in `domain/stats/` with tests (ties, minimum amount of data, period).
+- Placement still open (user: "wahrscheinlich Statistik") – most likely the
+  "Übersicht" view of the Fortschritt tab. Decide with the user first.
+
 ## Performance rules (target: mid-range phone, 60 fps)
 
 - `const` constructors wherever possible; lists only via `ListView.builder`/slivers.
@@ -338,7 +349,8 @@ integration_test/
 0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
 exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans ✅ · 5. Calendar ✅ ·
 6. Progress charts ✅ · 7. Today overview + heatmap ✅ · 8. Settings, backup,
-exercise guides ✅ (real-device profiling moved to phase 9) · 9. Android build, icon, notifications.
+exercise guides ✅ (real-device profiling moved to phase 9) · 9. Android build, icon, notifications · 10. "Enjoyer" analysis
+(favourite muscle/exercise, see above).
 
 Later ideas (keep extensible): recovery heatmap (decay 48–72 h), weekly sets per
 muscle, progressive-overload suggestion, PR celebration, plate calculator,
