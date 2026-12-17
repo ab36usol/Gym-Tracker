@@ -1,4 +1,5 @@
 import 'package:gym_tracker/domain/calculations/strength.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 
 /// Default rest between sets (until plans define their own).
@@ -52,16 +53,67 @@ int nextExercisePosition(Iterable<SessionExerciseGroup> groups) =>
     ? 0
     : groups.map((g) => g.position).reduce((a, b) => a > b ? a : b) + 1;
 
-/// Values for one new set.
-typedef SetValues = ({int reps, double weight});
+/// Default duration of a new timed set without history: holds (plank)
+/// 30 s, cardio 20 min.
+int defaultDurationSeconds(ExerciseTracking tracking) =>
+    tracking == ExerciseTracking.cardio ? 20 * 60 : 30;
+
+/// Values for one new set. Timed exercises use [durationSeconds] (and
+/// [distanceMeters]); their reps and weight stay 0.
+class SetValues {
+  const SetValues({
+    this.reps = 0,
+    this.weight = 0,
+    this.durationSeconds,
+    this.distanceMeters,
+  });
+
+  /// Copies the values of a logged set.
+  SetValues.of(SetEntry s)
+    : reps = s.reps,
+      weight = s.weight,
+      durationSeconds = s.durationSeconds,
+      distanceMeters = s.distanceMeters;
+
+  /// Default for an exercise that was never trained.
+  factory SetValues.initial(ExerciseTracking tracking) => tracking.isTimed
+      ? SetValues(durationSeconds: defaultDurationSeconds(tracking))
+      : const SetValues(reps: kDefaultReps);
+
+  final int reps;
+
+  /// kg
+  final double weight;
+  final int? durationSeconds;
+  final int? distanceMeters;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SetValues &&
+      other.reps == reps &&
+      other.weight == weight &&
+      other.durationSeconds == durationSeconds &&
+      other.distanceMeters == distanceMeters;
+
+  @override
+  int get hashCode =>
+      Object.hash(reps, weight, durationSeconds, distanceMeters);
+
+  @override
+  String toString() =>
+      'SetValues($reps x $weight, ${durationSeconds}s, ${distanceMeters}m)';
+}
 
 /// Sets to create when an exercise is added: a copy of last time's working
 /// sets, or one default set if the exercise was never trained.
-List<SetValues> initialSetsFor(List<SetEntry> lastPerformance) {
+List<SetValues> initialSetsFor(
+  List<SetEntry> lastPerformance, {
+  ExerciseTracking tracking = ExerciseTracking.weightReps,
+}) {
   final working = lastPerformance.where((s) => !s.isWarmup).toList();
   final source = working.isNotEmpty ? working : lastPerformance;
-  if (source.isEmpty) return const [(reps: kDefaultReps, weight: 0)];
-  return [for (final s in source) (reps: s.reps, weight: s.weight)];
+  if (source.isEmpty) return [SetValues.initial(tracking)];
+  return [for (final s in source) _valuesFor(s, tracking)];
 }
 
 /// Values for the next set of an exercise already in the session:
@@ -69,18 +121,24 @@ List<SetValues> initialSetsFor(List<SetEntry> lastPerformance) {
 /// copy of the current last set.
 SetValues nextSetValues(
   List<SetEntry> currentSets,
-  List<SetEntry> lastPerformance,
-) {
+  List<SetEntry> lastPerformance, {
+  ExerciseTracking tracking = ExerciseTracking.weightReps,
+}) {
   final index = currentSets.length; // 0-based index of the new set
   if (index < lastPerformance.length) {
-    final s = lastPerformance[index];
-    return (reps: s.reps, weight: s.weight);
+    return _valuesFor(lastPerformance[index], tracking);
   }
-  if (currentSets.isNotEmpty) {
-    final s = currentSets.last;
-    return (reps: s.reps, weight: s.weight);
-  }
-  return initialSetsFor(lastPerformance).first;
+  if (currentSets.isNotEmpty) return _valuesFor(currentSets.last, tracking);
+  return initialSetsFor(lastPerformance, tracking: tracking).first;
+}
+
+/// Copy of [s]; a timed set always gets a duration.
+SetValues _valuesFor(SetEntry s, ExerciseTracking tracking) {
+  if (!tracking.isTimed) return SetValues.of(s);
+  return SetValues(
+    durationSeconds: s.durationSeconds ?? defaultDurationSeconds(tracking),
+    distanceMeters: tracking.hasDistance ? s.distanceMeters : null,
+  );
 }
 
 /// Totals shown while training and in the finish dialog.
@@ -162,4 +220,20 @@ DateTime? restNotificationTime(
 }) {
   if (!enabled || timer == null || timer.isFinished(now)) return null;
   return timer.endsAt;
+}
+
+/// Stopwatch running for one timed set (plank, cardio). Defined by its start
+/// time, like [RestTimer], so it survives rebuilds and the app being in the
+/// background.
+class SetStopwatch {
+  const SetStopwatch({required this.setId, required this.startedAt});
+
+  final int setId;
+  final DateTime startedAt;
+
+  /// Whole seconds since the start (never negative).
+  int elapsedSeconds(DateTime now) {
+    final s = now.difference(startedAt).inSeconds;
+    return s < 0 ? 0 : s;
+  }
 }

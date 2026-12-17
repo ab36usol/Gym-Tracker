@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/core/utils/number_input.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/plans/plan_logic.dart';
 import 'package:gym_tracker/domain/plans/plan_models.dart';
 import 'package:gym_tracker/domain/training/training_aids.dart';
@@ -40,10 +42,13 @@ class WorkoutExerciseCard extends ConsumerWidget {
         .watch(lastPerformanceProvider(group.exerciseId, sessionId))
         .value;
     final equipment = exercise?.equipment ?? Equipment.other;
-    final weighted = weightStepFor(equipment) > 0;
+    final tracking = exercise?.tracking ?? ExerciseTracking.weightReps;
+    final timed = tracking.isTimed;
+    final weighted = !timed && weightStepFor(equipment) > 0;
     final usesBar =
-        equipment == Equipment.barbell || equipment == Equipment.ezBar;
-    final suggestion = last == null
+        !timed &&
+        (equipment == Equipment.barbell || equipment == Equipment.ezBar);
+    final suggestion = last == null || timed
         ? null
         : suggestProgression(
             lastSets: last,
@@ -111,7 +116,7 @@ class WorkoutExerciseCard extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 2, right: 8),
                 child: Text(
-                  'Ziel: ${describeTarget(t, formatWeight: formatWeight)}',
+                  'Ziel: ${describeTarget(t, formatWeight: formatWeight, tracking: tracking)}',
                   key: Key('target_${group.exerciseId}'),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.primary,
@@ -123,7 +128,7 @@ class WorkoutExerciseCard extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 4, right: 8),
                 child: Text(
                   'Letztes Mal: '
-                  '${last.map((s) => formatSet(s.reps, s.weight)).join(' · ')}',
+                  '${last.map(formatSetEntry).join(' · ')}',
                   style: theme.textTheme.bodySmall,
                 ),
               ),
@@ -139,13 +144,21 @@ class WorkoutExerciseCard extends ConsumerWidget {
                 onApply: () =>
                     unawaited(actions.applySuggestion(group, suggestion)),
               ),
-            const _SetHeader(),
+            _SetHeader(tracking: tracking),
             for (final (i, set) in group.sets.indexed)
-              SetRow(
-                key: ValueKey(set.id),
-                set: set,
-                label: set.isWarmup ? 'A' : '${_workingIndex(i) + 1}',
-              ),
+              if (timed)
+                TimedSetRow(
+                  key: ValueKey(set.id),
+                  set: set,
+                  tracking: tracking,
+                  label: set.isWarmup ? 'A' : '${_workingIndex(i) + 1}',
+                )
+              else
+                SetRow(
+                  key: ValueKey(set.id),
+                  set: set,
+                  label: set.isWarmup ? 'A' : '${_workingIndex(i) + 1}',
+                ),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
@@ -270,19 +283,34 @@ class _SuggestionLine extends StatelessWidget {
 }
 
 class _SetHeader extends StatelessWidget {
-  const _SetHeader();
+  const _SetHeader({required this.tracking});
+
+  final ExerciseTracking tracking;
 
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.labelSmall;
+    final (first, second) = switch (tracking) {
+      ExerciseTracking.weightReps => ('kg', 'Wdh.'),
+      ExerciseTracking.duration => ('Dauer (min:s)', null),
+      ExerciseTracking.cardio => ('Dauer (min:s)', 'km'),
+    };
     return Padding(
       padding: const EdgeInsets.only(right: 4),
       child: Row(
         children: [
           SizedBox(width: 44, child: Text('Satz', style: style)),
-          Expanded(child: Text('kg', style: style)),
-          const SizedBox(width: 8),
-          Expanded(child: Text('Wdh.', style: style)),
+          Expanded(
+            flex: tracking.isTimed ? 3 : 1,
+            child: Text(first, style: style),
+          ),
+          if (second != null) ...[
+            const SizedBox(width: 8),
+            Expanded(
+              flex: tracking.isTimed ? 2 : 1,
+              child: Text(second, style: style),
+            ),
+          ],
           const SizedBox(width: 48),
         ],
       ),
@@ -290,7 +318,8 @@ class _SetHeader extends StatelessWidget {
   }
 }
 
-/// One editable set. Values are written to the DB on every change.
+/// One editable weight × reps set. Values are written to the DB on every
+/// change.
 class SetRow extends ConsumerStatefulWidget {
   const SetRow({required this.set, required this.label, super.key});
 
@@ -333,21 +362,286 @@ class _SetRowState extends ConsumerState<SetRow> {
     super.dispose();
   }
 
-  Future<void> _editRpe() async {
-    final rpe = await showRpeSheet(
-      context,
-      setLabel: widget.label,
-      current: widget.set.rpe,
+  @override
+  Widget build(BuildContext context) {
+    final set = widget.set;
+    final actions = ref.read(workoutActionsProvider);
+    return _SetRowFrame(
+      set: set,
+      label: widget.label,
+      fields: [
+        Expanded(
+          child: _NumberField(
+            key: Key('weight_${set.id}'),
+            controller: _weight,
+            focusNode: _weightFocus,
+            decimal: true,
+            onChanged: (text) {
+              final v = parseDecimalInput(text);
+              if (v != null && v != set.weight) {
+                unawaited(actions.updateValues(set.id, weight: v));
+              }
+            },
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _NumberField(
+            key: Key('reps_${set.id}'),
+            controller: _reps,
+            focusNode: _repsFocus,
+            decimal: false,
+            onChanged: (text) {
+              final v = parseIntInput(text);
+              if (v != null && v != set.reps) {
+                unawaited(actions.updateValues(set.id, reps: v));
+              }
+            },
+          ),
+        ),
+      ],
     );
-    if (rpe == null) return;
-    await ref
-        .read(workoutActionsProvider)
-        .setRpe(widget.set.id, rpe < 0 ? null : rpe);
+  }
+}
+
+/// One editable timed set (plank, cardio): duration with a stopwatch and,
+/// for cardio, the distance in km.
+class TimedSetRow extends ConsumerStatefulWidget {
+  const TimedSetRow({
+    required this.set,
+    required this.tracking,
+    required this.label,
+    super.key,
+  });
+
+  final SetEntry set;
+  final ExerciseTracking tracking;
+  final String label;
+
+  @override
+  ConsumerState<TimedSetRow> createState() => _TimedSetRowState();
+}
+
+class _TimedSetRowState extends ConsumerState<TimedSetRow> {
+  late final TextEditingController _duration = TextEditingController(
+    text: formatDurationInput(widget.set.durationSeconds ?? 0),
+  );
+  late final TextEditingController _distance = TextEditingController(
+    text: _distanceText(widget.set.distanceMeters),
+  );
+  final _durationFocus = FocusNode();
+  final _distanceFocus = FocusNode();
+
+  static String _distanceText(int? meters) =>
+      meters == null ? '' : formatDistanceInput(meters);
+
+  int? _parseDuration(String text) =>
+      parseDurationInput(text, plainUnit: plainDurationUnit(widget.tracking));
+
+  @override
+  void initState() {
+    super.initState();
+    // Leaving a field shows how the input was understood ("30" -> "30:00").
+    _durationFocus.addListener(() {
+      if (_durationFocus.hasFocus) return;
+      final seconds = _parseDuration(_duration.text);
+      _duration.text = formatDurationInput(
+        seconds ?? widget.set.durationSeconds ?? 0,
+      );
+    });
+    _distanceFocus.addListener(() {
+      if (_distanceFocus.hasFocus) return;
+      final text = _distance.text;
+      _distance.text = text.trim().isEmpty
+          ? ''
+          : _distanceText(
+              parseDistanceInput(text) ?? widget.set.distanceMeters,
+            );
+    });
+  }
+
+  @override
+  void didUpdateWidget(TimedSetRow old) {
+    super.didUpdateWidget(old);
+    final set = widget.set;
+    if (!_durationFocus.hasFocus &&
+        _parseDuration(_duration.text) != set.durationSeconds) {
+      _duration.text = formatDurationInput(set.durationSeconds ?? 0);
+    }
+    if (!_distanceFocus.hasFocus &&
+        parseDistanceInput(_distance.text) != set.distanceMeters) {
+      _distance.text = _distanceText(set.distanceMeters);
+    }
+  }
+
+  @override
+  void dispose() {
+    _duration.dispose();
+    _distance.dispose();
+    _durationFocus.dispose();
+    _distanceFocus.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final set = widget.set;
+    final actions = ref.read(workoutActionsProvider);
+    final stopwatch = ref.watch(setStopwatchControllerProvider);
+    final running = stopwatch?.setId == set.id;
+    final now = running
+        ? ref.watch(clockTickProvider).value ?? ref.read(clockProvider).now()
+        : null;
+    final scheme = Theme.of(context).colorScheme;
+
+    return _SetRowFrame(
+      set: set,
+      label: widget.label,
+      // While the stopwatch runs, ticking the set stops it (and saves).
+      onCheck: running ? () => unawaited(actions.stopStopwatch(set)) : null,
+      fields: [
+        Expanded(
+          flex: 3,
+          child: running
+              ? _StopwatchDisplay(
+                  key: Key('stopwatch_${set.id}'),
+                  text: formatDurationInput(stopwatch!.elapsedSeconds(now!)),
+                  onStop: () => unawaited(actions.stopStopwatch(set)),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: _TextInputField(
+                        key: Key('duration_${set.id}'),
+                        controller: _duration,
+                        focusNode: _durationFocus,
+                        allowed: RegExp('[0-9:]'),
+                        maxLength: 8,
+                        hint: widget.tracking == ExerciseTracking.cardio
+                            ? 'min'
+                            : 's',
+                        onChanged: (text) {
+                          final v = _parseDuration(text);
+                          if (v != null && v != set.durationSeconds) {
+                            unawaited(actions.updateDuration(set.id, v));
+                          }
+                        },
+                      ),
+                    ),
+                    if (!set.isCompleted)
+                      IconButton(
+                        key: Key('startStopwatch_${set.id}'),
+                        tooltip: 'Stoppuhr starten',
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(Icons.timer_outlined, color: scheme.primary),
+                        onPressed: () {
+                          FocusScope.of(context).unfocus();
+                          actions.startStopwatch(set);
+                        },
+                      ),
+                  ],
+                ),
+        ),
+        if (widget.tracking.hasDistance) ...[
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 2,
+            child: _TextInputField(
+              key: Key('distance_${set.id}'),
+              controller: _distance,
+              focusNode: _distanceFocus,
+              allowed: RegExp(r'[0-9.,]'),
+              maxLength: 6,
+              hint: '–',
+              onChanged: (text) {
+                final v = parseDistanceInput(text);
+                if (text.trim().isEmpty || v != null) {
+                  if (v != set.distanceMeters) {
+                    unawaited(actions.updateDistance(set.id, v));
+                  }
+                }
+              },
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Running stopwatch inside a set: live time + stop button.
+class _StopwatchDisplay extends StatelessWidget {
+  const _StopwatchDisplay({
+    required this.text,
+    required this.onStop,
+    super.key,
+  });
+
+  final String text;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.only(left: 12),
+      decoration: BoxDecoration(
+        color: scheme.tertiaryContainer,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.timer, size: 18, color: scheme.onTertiaryContainer),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: scheme.onTertiaryContainer,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          IconButton(
+            key: const Key('stopStopwatch'),
+            tooltip: 'Stoppen und Satz abhaken',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.stop_circle, color: scheme.onTertiaryContainer),
+            onPressed: onStop,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shared frame of a set row: swipe to delete, set label (tap: warm-up,
+/// long press: RPE), the value [fields] and the tick button.
+class _SetRowFrame extends ConsumerWidget {
+  const _SetRowFrame({
+    required this.set,
+    required this.label,
+    required this.fields,
+    this.onCheck,
+  });
+
+  final SetEntry set;
+  final String label;
+  final List<Widget> fields;
+
+  /// Replaces the default tick action (e.g. stop a running stopwatch).
+  final VoidCallback? onCheck;
+
+  Future<void> _editRpe(BuildContext context, WidgetRef ref) async {
+    final rpe = await showRpeSheet(context, setLabel: label, current: set.rpe);
+    if (rpe == null) return;
+    await ref.read(workoutActionsProvider).setRpe(set.id, rpe < 0 ? null : rpe);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final actions = ref.read(workoutActionsProvider);
     final scheme = Theme.of(context).colorScheme;
     final done = set.isCompleted;
@@ -390,11 +684,11 @@ class _SetRowState extends ConsumerState<SetRow> {
                     padding: EdgeInsets.zero,
                   ),
                   onPressed: () => unawaited(actions.toggleWarmup(set)),
-                  onLongPress: () => unawaited(_editRpe()),
+                  onLongPress: () => unawaited(_editRpe(context, ref)),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(widget.label),
+                      Text(label),
                       if (set.rpe case final rpe?)
                         Text(
                           '@${formatRpe(rpe)}',
@@ -406,35 +700,7 @@ class _SetRowState extends ConsumerState<SetRow> {
                 ),
               ),
             ),
-            Expanded(
-              child: _NumberField(
-                key: Key('weight_${set.id}'),
-                controller: _weight,
-                focusNode: _weightFocus,
-                decimal: true,
-                onChanged: (text) {
-                  final v = parseDecimalInput(text);
-                  if (v != null && v != set.weight) {
-                    unawaited(actions.updateValues(set.id, weight: v));
-                  }
-                },
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _NumberField(
-                key: Key('reps_${set.id}'),
-                controller: _reps,
-                focusNode: _repsFocus,
-                decimal: false,
-                onChanged: (text) {
-                  final v = parseIntInput(text);
-                  if (v != null && v != set.reps) {
-                    unawaited(actions.updateValues(set.id, reps: v));
-                  }
-                },
-              ),
-            ),
+            ...fields,
             IconButton(
               key: Key('complete_${set.id}'),
               tooltip: done ? 'Satz wieder öffnen' : 'Satz abhaken',
@@ -444,7 +710,11 @@ class _SetRowState extends ConsumerState<SetRow> {
               color: done ? scheme.primary : null,
               onPressed: () {
                 FocusScope.of(context).unfocus();
-                unawaited(actions.setCompleted(set, completed: !done));
+                if (onCheck case final check?) {
+                  check();
+                } else {
+                  unawaited(actions.setCompleted(set, completed: !done));
+                }
               },
             ),
           ],
@@ -489,6 +759,50 @@ class _NumberField extends StatelessWidget {
       isDense: true,
       contentPadding: EdgeInsets.symmetric(vertical: 10),
       border: OutlineInputBorder(),
+    ),
+  );
+}
+
+/// Free text input (duration "1:30", distance "5,2").
+class _TextInputField extends StatelessWidget {
+  const _TextInputField({
+    required this.controller,
+    required this.focusNode,
+    required this.allowed,
+    required this.maxLength,
+    required this.onChanged,
+    this.hint,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final RegExp allowed;
+  final int maxLength;
+  final ValueChanged<String> onChanged;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    focusNode: focusNode,
+    onChanged: onChanged,
+    textAlign: TextAlign.center,
+    // The number pad of many keyboards has no ":" – use the full keyboard.
+    keyboardType: TextInputType.datetime,
+    inputFormatters: [
+      FilteringTextInputFormatter.allow(allowed),
+      LengthLimitingTextInputFormatter(maxLength),
+    ],
+    onTap: () => controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: controller.text.length,
+    ),
+    decoration: InputDecoration(
+      isDense: true,
+      hintText: hint,
+      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+      border: const OutlineInputBorder(),
     ),
   );
 }

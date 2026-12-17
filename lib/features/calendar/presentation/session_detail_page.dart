@@ -7,6 +7,7 @@ import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/calculations/strength.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
@@ -204,6 +205,9 @@ class _ExerciseSetsCard extends StatelessWidget {
     final volume = totalVolume([
       for (final s in working) (reps: s.reps, weight: s.weight),
     ]);
+    final timed = working.any((s) => s.durationSeconds != null);
+    final seconds = working.fold(0, (sum, s) => sum + (s.durationSeconds ?? 0));
+    final meters = working.fold(0, (sum, s) => sum + (s.distanceMeters ?? 0));
     var n = 0;
 
     return Card(
@@ -231,7 +235,7 @@ class _ExerciseSetsCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        formatSet(s.reps, s.weight),
+                        formatSetEntry(s),
                         style: s.isWarmup ? muted : theme.textTheme.bodyLarge,
                       ),
                       if (s.rpe case final rpe?)
@@ -243,8 +247,12 @@ class _ExerciseSetsCard extends StatelessWidget {
             if (working.isNotEmpty) ...[
               const Divider(height: 16),
               Text(
-                '${formatSetCount(working.length)} · '
-                '${formatVolume(volume)} Volumen',
+                timed
+                    ? '${formatSetCount(working.length)} · '
+                          '${formatSetDuration(seconds)}'
+                          '${meters > 0 ? ' · ${formatDistance(meters)}' : ''}'
+                    : '${formatSetCount(working.length)} · '
+                          '${formatVolume(volume)} Volumen',
                 style: muted,
               ),
             ],

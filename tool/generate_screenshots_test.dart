@@ -379,6 +379,70 @@ void main() {
     });
   });
 
+  group('cardio workout', () {
+    setUp(() async {
+      env = await createTestEnv();
+      await _seedDemo(env.db, today: false);
+      final running = await seededExerciseId(env.db, 'running');
+      final plank = await seededExerciseId(env.db, 'plank');
+      final repo = WorkoutRepository(
+        env.db,
+        clock: () => DateTime(2026, 12, 16, 17, 30),
+      );
+      final s = await repo.startSession();
+      await repo.addSet(
+        sessionId: s,
+        exerciseId: running,
+        reps: 0,
+        weight: 0,
+        durationSeconds: 25 * 60,
+        distanceMeters: 5200,
+      );
+      await repo.addSet(
+        sessionId: s,
+        exerciseId: plank,
+        exercisePosition: 1,
+        reps: 0,
+        weight: 0,
+        durationSeconds: 50,
+      );
+      for (var i = 0; i < 2; i++) {
+        await repo.addSet(
+          sessionId: s,
+          exerciseId: plank,
+          exercisePosition: 1,
+          reps: 0,
+          weight: 0,
+          durationSeconds: 50,
+          completed: false,
+        );
+      }
+    });
+
+    testWidgets('stopwatch', (tester) async {
+      await _pumpApp(tester, env);
+      await tester.tap(find.text('Training fortsetzen'));
+      await tester.pumpAndSettle();
+      // Started 37 s before the (fixed) displayed time.
+      final now = env.clock.current;
+      env.clock.current = now.subtract(const Duration(seconds: 37));
+      await tester.tap(
+        find
+            .byWidgetPredicate(
+              (w) =>
+                  w.key is ValueKey<String> &&
+                  (w.key! as ValueKey<String>).value.startsWith(
+                    'startStopwatch_',
+                  ),
+            )
+            .first,
+      );
+      env.clock.current = now;
+      await tester.pumpAndSettle();
+      await _shot(tester, '15_cardio');
+    });
+  });
+
   group('first start', () {
     setUp(() async {
       env = await createTestEnv();

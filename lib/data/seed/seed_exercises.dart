@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:gym_tracker/domain/exercises/equipment.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
 /// Loads the raw seed JSON (asset bundle in the app, file in tests).
@@ -17,6 +18,7 @@ class SeedExercise {
     required this.equipment,
     required this.muscles,
     this.description,
+    this.tracking = ExerciseTracking.weightReps,
   });
 
   final String key;
@@ -24,6 +26,9 @@ class SeedExercise {
   final String? description;
   final Equipment equipment;
   final Map<MuscleId, MuscleRole> muscles;
+
+  /// Optional `"tracking"` in the seed (default: weight × reps).
+  final ExerciseTracking tracking;
 }
 
 /// Parses and validates the seed file. Throws [FormatException] on any
@@ -68,6 +73,14 @@ List<SeedExercise> parseSeedExercises(String source) {
       }
     }
 
+    final trackingName = raw['tracking'] ?? ExerciseTracking.weightReps.name;
+    final tracking = trackingName is String
+        ? ExerciseTracking.tryParse(trackingName)
+        : null;
+    if (tracking == null) {
+      throw FormatException('Seed "$key": unknown tracking $trackingName');
+    }
+
     addMuscles('primary', MuscleRole.primary);
     addMuscles('secondary', MuscleRole.secondary);
     if (!muscles.containsValue(MuscleRole.primary)) {
@@ -81,6 +94,7 @@ List<SeedExercise> parseSeedExercises(String source) {
         description: raw['description'] as String?,
         equipment: equipment,
         muscles: muscles,
+        tracking: tracking,
       ),
     );
   }

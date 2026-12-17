@@ -3,8 +3,29 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/widgets/chart_style.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// Value of [metric] for headlines and tooltips: "82,5 kg", "1.250 kg",
+/// "0:45 min", "5,2 km".
+String formatProgressValue(ProgressMetric metric, double v) =>
+    switch (metric.unit) {
+      ProgressUnit.kg =>
+        metric == ProgressMetric.volume
+            ? formatVolume(v)
+            : formatCalculatedWeight(v),
+      ProgressUnit.seconds => formatSetDuration(v.round()),
+      ProgressUnit.meters => formatDistance(v.round()),
+    };
+
+/// Short axis label of [metric]: kg as plain number, time "0:45",
+/// distance in km "5,2".
+String _axisLabel(ProgressMetric metric, double v) => switch (metric.unit) {
+  ProgressUnit.kg => formatNumber(v, decimals: 0),
+  ProgressUnit.seconds => formatDurationInput(v.round()),
+  ProgressUnit.meters => formatNumber(v / 1000),
+};
 
 /// Weekly line chart of one metric. New records are drawn as larger, amber
 /// dots. Gets at most a few hundred points (one per week).
@@ -14,9 +35,7 @@ class ProgressChart extends StatelessWidget {
   final List<ChartPoint> points;
   final ProgressMetric metric;
 
-  String _value(double v) => metric == ProgressMetric.volume
-      ? formatVolume(v)
-      : formatCalculatedWeight(v);
+  String _value(double v) => formatProgressValue(metric, v);
 
   @override
   Widget build(BuildContext context) {
@@ -27,11 +46,14 @@ class ProgressChart extends StatelessWidget {
     final ys = points.map((p) => p.y);
     final minY = ys.reduce(math.min);
     final maxY = ys.reduce(math.max);
-    // Some headroom; volumes start at 0, weights a bit below the minimum.
+    // Some headroom.
     final span = math.max(maxY - minY, maxY * 0.1);
-    final lower = metric == ProgressMetric.volume
-        ? 0.0
-        : math.max(0, minY - span * 0.25).toDouble();
+    // Sums start at 0, best values a bit below the minimum.
+    final fromZero =
+        metric == ProgressMetric.volume ||
+        metric == ProgressMetric.totalDuration ||
+        metric == ProgressMetric.totalDistance;
+    final lower = fromZero ? 0.0 : math.max(0, minY - span * 0.25).toDouble();
     final upper = maxY + span * 0.15;
     final maxX = points.last.x;
     final xInterval = math.max(1, (maxX / 4).ceilToDouble()).toDouble();
@@ -49,6 +71,7 @@ class ProgressChart extends StatelessWidget {
           titlesData: chartTitles(
             theme,
             leftReservedSize: 44,
+            leftLabel: (v) => _axisLabel(metric, v),
             maxX: maxX,
             xInterval: xInterval,
             dateAt: (x) {

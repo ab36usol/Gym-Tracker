@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/records.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/features/workout/application/workout_providers.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -116,10 +117,13 @@ class _RecordBanner extends StatelessWidget {
   final VoidCallback onTap;
 
   static String _format(SetRecord r) {
-    final value = r.kind == RecordKind.weight
-        ? formatWeight(r.value)
-        : formatCalculatedWeight(r.value);
-    return '${r.kind.label}: $value (+${formatCalculatedWeight(r.improvement)})';
+    String format(double v) => switch (r.kind) {
+      RecordKind.weight => formatWeight(v),
+      RecordKind.oneRepMax => formatCalculatedWeight(v),
+      RecordKind.duration => formatSetDuration(v.round()),
+      RecordKind.distance => formatDistance(v.round()),
+    };
+    return '${r.kind.label}: ${format(r.value)} (+${format(r.improvement)})';
   }
 
   @override

@@ -314,4 +314,52 @@ void main() {
       (pushdown, 2, DateTime(2026, 12, 15, 9, 20)),
     ]);
   });
+
+  test('timed sets: duration/distance aggregates and best values', () async {
+    final running = await seededExerciseId(db, 'running');
+    Future<int> run(DateTime start, List<(int, int?)> sets) async {
+      now = start;
+      final s = await workouts.startSession();
+      for (final (seconds, meters) in sets) {
+        await workouts.addSet(
+          sessionId: s,
+          exerciseId: running,
+          reps: 0,
+          weight: 0,
+          durationSeconds: seconds,
+          distanceMeters: meters,
+        );
+      }
+      return s;
+    }
+
+    await run(DateTime(2026, 12, 14, 18), [(1500, 5000), (600, null)]);
+    final second = await run(DateTime(2026, 12, 16, 18), [(1800, 6000)]);
+
+    final summaries = await progress.watchSessionSummaries(running).first;
+    expect(
+      summaries.map(
+        (s) => (
+          s.maxDurationSeconds,
+          s.totalDurationSeconds,
+          s.maxDistanceMeters,
+          s.totalDistanceMeters,
+          s.volume,
+        ),
+      ),
+      [(1500, 2100, 5000, 5000, 0.0), (1800, 1800, 6000, 6000, 0.0)],
+    );
+    final records = await progress.watchPersonalRecords(running).first;
+    expect(records.longestDuration?.sessionId, second);
+    expect(records.farthestDistance?.sessionId, second);
+
+    final lastSet = (await workouts.getSessionDetails(second))!.sets.single;
+    final before = await progress.bestBefore(running, excludeSetId: lastSet.id);
+    expect(
+      (before!.maxDurationSeconds, before.maxDistanceMeters),
+      (1500, 5000),
+    );
+    final beforeSession = await progress.bestBeforeSession(second);
+    expect(beforeSession[running]!.maxDurationSeconds, 1500);
+  });
 }

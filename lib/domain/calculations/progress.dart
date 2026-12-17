@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:gym_tracker/domain/calculations/strength.dart';
 import 'package:gym_tracker/domain/core/date_utils.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 
 part 'progress.freezed.dart';
 
@@ -16,6 +17,12 @@ abstract class SessionExerciseSummary with _$SessionExerciseSummary {
     required double bestEstimatedOneRepMax,
     required double volume,
     required int workingSets,
+
+    /// Timed exercises (seconds / metres; 0 = none).
+    @Default(0) int maxDurationSeconds,
+    @Default(0) int totalDurationSeconds,
+    @Default(0) int maxDistanceMeters,
+    @Default(0) int totalDistanceMeters,
   }) = _SessionExerciseSummary;
 }
 
@@ -30,6 +37,13 @@ abstract class WeeklyProgress with _$WeeklyProgress {
     required double volume,
     required int sessions,
     required int workingSets,
+
+    /// Timed exercises: longest set / sum (seconds), farthest set / sum
+    /// (metres).
+    @Default(0) int maxDurationSeconds,
+    @Default(0) int totalDurationSeconds,
+    @Default(0) int maxDistanceMeters,
+    @Default(0) int totalDistanceMeters,
   }) = _WeeklyProgress;
 }
 
@@ -75,6 +89,10 @@ List<WeeklyProgress> aggregateWeekly(
             volume: s.volume,
             sessions: 1,
             workingSets: s.workingSets,
+            maxDurationSeconds: s.maxDurationSeconds,
+            totalDurationSeconds: s.totalDurationSeconds,
+            maxDistanceMeters: s.maxDistanceMeters,
+            totalDistanceMeters: s.totalDistanceMeters,
           )
         : current.copyWith(
             maxWeight: math.max(current.maxWeight, s.maxWeight),
@@ -85,6 +103,18 @@ List<WeeklyProgress> aggregateWeekly(
             volume: current.volume + s.volume,
             sessions: current.sessions + 1,
             workingSets: current.workingSets + s.workingSets,
+            maxDurationSeconds: math.max(
+              current.maxDurationSeconds,
+              s.maxDurationSeconds,
+            ),
+            totalDurationSeconds:
+                current.totalDurationSeconds + s.totalDurationSeconds,
+            maxDistanceMeters: math.max(
+              current.maxDistanceMeters,
+              s.maxDistanceMeters,
+            ),
+            totalDistanceMeters:
+                current.totalDistanceMeters + s.totalDistanceMeters,
           );
   }
   return byWeek.values.toList()
@@ -116,20 +146,44 @@ enum ProgressRange {
 
 /// Value shown in the progress chart.
 enum ProgressMetric {
-  oneRepMax('Geschätztes 1RM'),
-  maxWeight('Max. Gewicht'),
-  volume('Volumen');
+  oneRepMax('Geschätztes 1RM', ProgressUnit.kg),
+  maxWeight('Max. Gewicht', ProgressUnit.kg),
+  volume('Volumen', ProgressUnit.kg),
+  longestDuration('Längste Dauer', ProgressUnit.seconds),
+  totalDuration('Gesamtdauer', ProgressUnit.seconds),
+  farthestDistance('Weiteste Distanz', ProgressUnit.meters),
+  totalDistance('Gesamtdistanz', ProgressUnit.meters);
 
-  const ProgressMetric(this.label);
+  const ProgressMetric(this.label, this.unit);
 
   final String label;
+  final ProgressUnit unit;
 
   double of(WeeklyProgress w) => switch (this) {
     oneRepMax => w.bestEstimatedOneRepMax,
     maxWeight => w.maxWeight,
     volume => w.volume,
+    longestDuration => w.maxDurationSeconds.toDouble(),
+    totalDuration => w.totalDurationSeconds.toDouble(),
+    farthestDistance => w.maxDistanceMeters.toDouble(),
+    totalDistance => w.totalDistanceMeters.toDouble(),
   };
+
+  /// Metrics offered for an exercise with [tracking] (first = default).
+  static List<ProgressMetric> forTracking(ExerciseTracking tracking) =>
+      switch (tracking) {
+        ExerciseTracking.weightReps => const [oneRepMax, maxWeight, volume],
+        ExerciseTracking.duration => const [longestDuration, totalDuration],
+        ExerciseTracking.cardio => const [
+          totalDuration,
+          farthestDistance,
+          totalDistance,
+        ],
+      };
 }
+
+/// Unit of a [ProgressMetric] value.
+enum ProgressUnit { kg, seconds, meters }
 
 /// One point of the progress chart.
 class ChartPoint {
@@ -204,6 +258,10 @@ abstract class PersonalRecords with _$PersonalRecords {
     SessionExerciseSummary? heaviestWeight,
     SessionExerciseSummary? bestEstimatedOneRepMax,
     SessionExerciseSummary? highestVolume,
+
+    /// Timed exercises.
+    SessionExerciseSummary? longestDuration,
+    SessionExerciseSummary? farthestDistance,
   }) = _PersonalRecords;
 }
 
@@ -224,5 +282,7 @@ PersonalRecords personalRecords(Iterable<SessionExerciseSummary> summaries) {
     heaviestWeight: best((s) => s.maxWeight),
     bestEstimatedOneRepMax: best((s) => s.bestEstimatedOneRepMax),
     highestVolume: best((s) => s.volume),
+    longestDuration: best((s) => s.maxDurationSeconds.toDouble()),
+    farthestDistance: best((s) => s.maxDistanceMeters.toDouble()),
   );
 }

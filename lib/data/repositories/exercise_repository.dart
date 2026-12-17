@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/exercises/video_link.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
@@ -36,6 +37,7 @@ class ExerciseRepository {
     required Map<MuscleId, MuscleRole> muscles,
     String? description,
     String? videoUrl,
+    ExerciseTracking tracking = ExerciseTracking.weightReps,
   }) {
     _validate(name, muscles);
     final url = normalizeVideoUrl(videoUrl);
@@ -49,6 +51,7 @@ class ExerciseRepository {
               equipment: equipment,
               isCustom: const Value(true),
               videoUrl: Value(url),
+              tracking: Value(tracking),
             ),
           );
       await _replaceMuscles(id, muscles);
@@ -58,6 +61,7 @@ class ExerciseRepository {
 
   /// Updates name, description, equipment, video link and muscles of
   /// [exercise]. Throws [FormatException] for an invalid video link.
+  /// The tracking is fixed at creation (logged sets depend on it).
   Future<void> update(Exercise exercise) {
     _validate(exercise.name, exercise.muscles);
     final url = normalizeVideoUrl(exercise.videoUrl);
@@ -119,6 +123,7 @@ class ExerciseRepository {
           isArchived: v.row.isArchived,
           seedKey: v.row.seedKey,
           videoUrl: v.row.videoUrl,
+          tracking: v.row.tracking,
           muscles: Map.unmodifiable(v.m),
         ),
     ];

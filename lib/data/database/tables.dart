@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
 // Row classes are suffixed with "Row" so they never clash with domain models.
@@ -34,6 +35,11 @@ class Exercises extends Table {
 
   /// Own video link (custom exercises), http(s) URL. Added in schema v2.
   TextColumn get videoUrl => text().nullable()();
+
+  /// What is logged per set ([ExerciseTracking.name]). Added in schema v4.
+  TextColumn get tracking => textEnum<ExerciseTracking>().withDefault(
+    Constant(ExerciseTracking.weightReps.name),
+  )();
 }
 
 @DataClassName('ExerciseMuscleRow')
@@ -79,6 +85,9 @@ class PlanExercises extends Table {
   IntColumn get targetReps => integer().nullable()();
   RealColumn get targetWeight => real().nullable()();
   IntColumn get restSeconds => integer().withDefault(const Constant(90))();
+
+  /// Timed exercises: target seconds per set. Added in schema v4.
+  IntColumn get targetDurationSeconds => integer().nullable()();
 }
 
 @DataClassName('ScheduledWorkoutRow')
@@ -137,6 +146,12 @@ class SetEntries extends Table {
 
   /// When the set was ticked off; null = planned/prefilled, not done yet.
   DateTimeColumn get completedAt => dateTime().nullable()();
+
+  /// Timed exercises: duration in seconds. Added in schema v4.
+  IntColumn get durationSeconds => integer().nullable()();
+
+  /// Cardio: distance in metres. Added in schema v4.
+  IntColumn get distanceMeters => integer().nullable()();
 }
 
 /// Simple key/value settings (theme, heatmap threshold, ...). Values are

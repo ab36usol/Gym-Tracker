@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
 part 'exercise.freezed.dart';
@@ -21,6 +22,9 @@ abstract class Exercise with _$Exercise {
 
     /// Own video link (custom exercises), normalized http(s) URL.
     String? videoUrl,
+
+    /// What is logged per set (weight × reps, duration, cardio).
+    @Default(ExerciseTracking.weightReps) ExerciseTracking tracking,
   }) = _Exercise;
 
   const Exercise._();

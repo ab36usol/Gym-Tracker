@@ -5,6 +5,7 @@ import 'package:gym_tracker/core/constants/layout.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/features/body/presentation/body_view.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/progress/application/progress_providers.dart';
@@ -137,6 +138,9 @@ class _ProgressContent extends ConsumerWidget {
   final List<TrainedExercise> trained;
   final int exerciseId;
   final ProgressRange range;
+
+  /// Selected metric; replaced by the exercise's default if it does not
+  /// fit (e.g. 1RM for a plank).
   final ProgressMetric metric;
 
   @override
@@ -148,6 +152,10 @@ class _ProgressContent extends ConsumerWidget {
         e.id: e,
     };
     final selection = ref.read(progressSelectionProvider.notifier);
+    final tracking =
+        exercises[exerciseId]?.tracking ?? ExerciseTracking.weightReps;
+    final metrics = ProgressMetric.forTracking(tracking);
+    final metric = metrics.contains(this.metric) ? this.metric : metrics.first;
 
     final chartSection = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -175,7 +183,7 @@ class _ProgressContent extends ConsumerWidget {
         Wrap(
           spacing: 8,
           children: [
-            for (final m in ProgressMetric.values)
+            for (final m in metrics)
               ChoiceChip(
                 key: Key('metric_${m.name}'),
                 label: Text(m.label),
@@ -190,13 +198,15 @@ class _ProgressContent extends ConsumerWidget {
     );
 
     final details = [
-      Text('Stärke-Einschätzung', style: theme.textTheme.titleMedium),
-      const SizedBox(height: 4),
-      StrengthEstimateCard(exerciseId: exerciseId),
-      const SizedBox(height: 16),
+      if (!tracking.isTimed) ...[
+        Text('Stärke-Einschätzung', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        StrengthEstimateCard(exerciseId: exerciseId),
+        const SizedBox(height: 16),
+      ],
       Text('Persönliche Rekorde', style: theme.textTheme.titleMedium),
       const SizedBox(height: 4),
-      PersonalRecordsCard(exerciseId: exerciseId),
+      PersonalRecordsCard(exerciseId: exerciseId, tracking: tracking),
       const SizedBox(height: 16),
       Text('Letzte Trainings', style: theme.textTheme.titleMedium),
       const SizedBox(height: 4),
@@ -296,9 +306,7 @@ class _ChartCard extends ConsumerWidget {
   final ProgressRange range;
   final ProgressMetric metric;
 
-  String _value(double v) => metric == ProgressMetric.volume
-      ? formatVolume(v)
-      : formatCalculatedWeight(v);
+  String _value(double v) => formatProgressValue(metric, v);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -312,9 +320,9 @@ class _ChartCard extends ConsumerWidget {
     } else if (points.isEmpty) {
       body = Center(
         child: Text(
-          metric == ProgressMetric.volume
-              ? 'Keine Daten in diesem Zeitraum.'
-              : 'Keine Sätze mit Gewicht in diesem Zeitraum.',
+          metric.unit == ProgressUnit.kg && metric != ProgressMetric.volume
+              ? 'Keine Sätze mit Gewicht in diesem Zeitraum.'
+              : 'Keine Daten in diesem Zeitraum.',
           textAlign: TextAlign.center,
         ),
       );
@@ -368,8 +376,14 @@ class _ChartCard extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Ein Punkt pro Woche (bester Wert'
-                    '${metric == ProgressMetric.volume ? ', Volumen summiert' : ''})',
+                    switch (metric) {
+                      ProgressMetric.volume =>
+                        'Ein Punkt pro Woche (Volumen summiert)',
+                      ProgressMetric.totalDuration ||
+                      ProgressMetric.totalDistance =>
+                        'Ein Punkt pro Woche (Summe)',
+                      _ => 'Ein Punkt pro Woche (bester Wert)',
+                    },
                     style: theme.textTheme.labelSmall,
                     textAlign: TextAlign.end,
                   ),

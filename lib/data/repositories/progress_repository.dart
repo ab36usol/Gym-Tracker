@@ -175,7 +175,9 @@ SELECT COUNT(*) AS n,
        MAX(CASE WHEN se.reps > 0 AND se.weight > 0
                 THEN CASE WHEN se.reps = 1 THEN se.weight
                           ELSE se.weight * (1 + se.reps / 30.0) END
-                ELSE 0 END) AS best_e1rm
+                ELSE 0 END) AS best_e1rm,
+       COALESCE(MAX(se.duration_seconds), 0) AS max_duration,
+       COALESCE(MAX(se.distance_meters), 0) AS max_distance
 FROM set_entries se
 WHERE se.exercise_id = ?1
   AND se.id != ?2
@@ -193,6 +195,8 @@ WHERE se.exercise_id = ?1
     return PreviousBest(
       maxWeight: row.read<double>('max_weight'),
       bestOneRepMax: row.read<double>('best_e1rm'),
+      maxDurationSeconds: row.read<int>('max_duration'),
+      maxDistanceMeters: row.read<int>('max_distance'),
     );
   }
 
@@ -208,7 +212,9 @@ SELECT se.exercise_id AS exercise_id,
        MAX(CASE WHEN se.reps > 0 AND se.weight > 0
                 THEN CASE WHEN se.reps = 1 THEN se.weight
                           ELSE se.weight * (1 + se.reps / 30.0) END
-                ELSE 0 END) AS best_e1rm
+                ELSE 0 END) AS best_e1rm,
+       COALESCE(MAX(se.duration_seconds), 0) AS max_duration,
+       COALESCE(MAX(se.distance_meters), 0) AS max_distance
 FROM set_entries se
 JOIN workout_sessions ws ON ws.id = se.session_id
 WHERE se.completed_at IS NOT NULL
@@ -226,6 +232,8 @@ GROUP BY se.exercise_id
         r.read<int>('exercise_id'): PreviousBest(
           maxWeight: r.read<double>('max_weight'),
           bestOneRepMax: r.read<double>('best_e1rm'),
+          maxDurationSeconds: r.read<int>('max_duration'),
+          maxDistanceMeters: r.read<int>('max_distance'),
         ),
     };
   }
@@ -240,7 +248,11 @@ SELECT ws.id AS session_id,
                 ELSE 0 END) AS best_e1rm,
        SUM(CASE WHEN se.reps > 0 AND se.weight > 0
                 THEN se.reps * se.weight ELSE 0 END) AS volume,
-       COUNT(*) AS working_sets
+       COUNT(*) AS working_sets,
+       COALESCE(MAX(se.duration_seconds), 0) AS max_duration,
+       COALESCE(SUM(se.duration_seconds), 0) AS total_duration,
+       COALESCE(MAX(se.distance_meters), 0) AS max_distance,
+       COALESCE(SUM(se.distance_meters), 0) AS total_distance
 FROM set_entries se
 JOIN workout_sessions ws ON ws.id = se.session_id
 WHERE se.exercise_id = ?1
@@ -270,6 +282,10 @@ ORDER BY ws.date ASC, ws.id ASC
         bestEstimatedOneRepMax: r.read<double>('best_e1rm'),
         volume: r.read<double>('volume'),
         workingSets: r.read<int>('working_sets'),
+        maxDurationSeconds: r.read<int>('max_duration'),
+        totalDurationSeconds: r.read<int>('total_duration'),
+        maxDistanceMeters: r.read<int>('max_distance'),
+        totalDistanceMeters: r.read<int>('total_distance'),
       ),
   ];
 }

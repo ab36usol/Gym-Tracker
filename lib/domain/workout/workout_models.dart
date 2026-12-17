@@ -44,6 +44,13 @@ abstract class SetEntry with _$SetEntry {
 
     /// Order of the exercise within the session (0-based).
     @Default(0) int exercisePosition,
+
+    /// Timed exercises (plank, cardio): duration in seconds. Reps and
+    /// weight are 0 for those sets.
+    int? durationSeconds,
+
+    /// Cardio: distance in metres (null = not logged).
+    int? distanceMeters,
   }) = _SetEntry;
 
   const SetEntry._();

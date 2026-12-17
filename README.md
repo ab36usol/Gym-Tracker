@@ -35,9 +35,13 @@ Alle Daten bleiben auf deinem Gerät.
 - **Trainingshilfen:** Steigerungsvorschlag („letztes Mal 8 × 80 kg –
   heute 82,5 kg?“), Aufwärmsätze per Tipp, Scheibenrechner (welche
   Scheiben pro Seite), RPE pro Satz und Notizen zum Training.
+- **Zeit- und Cardio-Übungen:** Plank & Co. mit Stoppuhr direkt im Satz,
+  Laufen, Rad, Rudern oder Crosstrainer mit Dauer und Strecke in km –
+  inklusive Rekorden für längste Dauer und weiteste Distanz.
 - **Pausen-Timer** mit ±15 s, auf dem Handy auch als Benachrichtigung,
   wenn der Bildschirm gesperrt ist.
-- **Rekord-Feier:** Neues Höchstgewicht oder neues geschätztes 1RM?
+- **Rekord-Feier:** Neues Höchstgewicht, neues geschätztes 1RM oder
+  länger durchgehalten?
   Banner, Konfetti und Vibration.
 - **Training teilen:** Nach dem Training ein kompaktes Bild mit Dauer,
   Sätzen, Volumen, Rekorden, Muskelkarte und Übungen erzeugen und direkt
@@ -58,7 +62,7 @@ Alle Daten bleiben auf deinem Gerät.
 
 ### 📈 Fortschritt & Statistik
 - **Diagramme pro Übung:** geschätztes 1RM, Maximalgewicht oder Volumen,
-  Rekorde farbig markiert.
+  bei Zeit-Übungen Dauer und Distanz; Rekorde farbig markiert.
 - **Stärke-Einschätzung:** persönliches 1RM mit nachvollziehbarer Formel
   und passendem Trainingsgewicht.
 - **Übersicht:** Trainingsserie in Wochen, Trainingszeit, Volumen,
@@ -78,7 +82,7 @@ Alle Daten bleiben auf deinem Gerät.
   trainiert wurde und welche Muskeln eine Übung trifft.
 - **Erholung:** Welche Muskeln sind noch müde, welche wieder bereit?
   Geschätzt aus den Sätzen der letzten Tage (groß ca. 72 h, klein ca. 48 h).
-- **66 Übungen** mit Anleitung, Tipps und typischen Fehlern,
+- **75 Übungen** mit Anleitung, Tipps und typischen Fehlern,
   YouTube-Suche nach Videos, eigene Übungen mit eigenem Video-Link.
 
 ### ⚙️ Einstellungen & Daten
@@ -100,6 +104,7 @@ Alle Daten bleiben auf deinem Gerät.
   <img src="docs/screenshots/12_koerper.png" width="200" alt="Körpergewicht mit 7-Tage-Schnitt" />
   <img src="docs/screenshots/13_abzeichen.png" width="200" alt="Abzeichen" />
   <img src="docs/screenshots/14_erholung.png" width="200" alt="Wochenziel und Erholung der Muskeln" />
+  <img src="docs/screenshots/15_cardio.png" width="200" alt="Laufen und Plank mit Stoppuhr" />
 </p>
 
 <p align="center">
@@ -181,12 +186,13 @@ flutter build apk --release      # Android-APK
 - [x] Körpergewicht und Körpermaße
 - [x] Abzeichen (Bronze bis Platin, teils geheim)
 - [x] Erholungs-Karte, Wochenziele, Trainingserinnerungen
+- [x] Zeit- und Cardio-Übungen mit Stoppuhr, Dauer und Distanz
 
 **Als Nächstes**
 - [ ] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
 
 **Ideen für später**
-- [ ] Supersätze, Zeit-Übungen (Plank, Cardio), Einheit lbs
+- [ ] Supersätze, Einheit lbs
 - [ ] CSV-Export, Startbildschirm-Widget, Health Connect, englische Sprache
 
 ## Lizenz

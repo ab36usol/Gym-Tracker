@@ -56,13 +56,15 @@ void main() {
 
     test('initialSetsFor copies last time\'s working sets', () {
       expect(initialSetsFor(last), [
-        (reps: 10, weight: 60.0),
-        (reps: 8, weight: 62.5),
+        const SetValues(reps: 10, weight: 60.0),
+        const SetValues(reps: 8, weight: 62.5),
       ]);
     });
 
     test('initialSetsFor without history gives one default set', () {
-      expect(initialSetsFor(const []), [(reps: kDefaultReps, weight: 0.0)]);
+      expect(initialSetsFor(const []), [
+        const SetValues(reps: kDefaultReps, weight: 0.0),
+      ]);
     });
 
     test('nextSetValues follows last time, then repeats the last set', () {
@@ -71,7 +73,10 @@ void main() {
         _set(10, 10, 1, reps: working[0].reps, weight: working[0].weight),
       ];
       // Second set: last time's set #2 (index 1 of lastPerformance).
-      expect(nextSetValues(current, last), (reps: 10, weight: 60.0));
+      expect(
+        nextSetValues(current, last),
+        const SetValues(reps: 10, weight: 60.0),
+      );
 
       final three = [
         ...current,
@@ -79,11 +84,14 @@ void main() {
         _set(12, 10, 3, reps: 7, weight: 67.5),
       ];
       // Beyond last time's sets: copy the current last set.
-      expect(nextSetValues(three, last), (reps: 7, weight: 67.5));
-      expect(nextSetValues(const [], const []), (
-        reps: kDefaultReps,
-        weight: 0.0,
-      ));
+      expect(
+        nextSetValues(three, last),
+        const SetValues(reps: 7, weight: 67.5),
+      );
+      expect(
+        nextSetValues(const [], const []),
+        const SetValues(reps: kDefaultReps),
+      );
     });
   });
 

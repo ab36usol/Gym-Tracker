@@ -35,7 +35,9 @@ Future<void> fillBackupSample(AppDatabase db) async {
   final plans = PlanRepository(db);
   final plan = await plans.createPlan('PPL', note: 'Notiz');
   final push = await plans.addDay(plan, 'Push');
-  await plans.addDay(plan, 'Pull');
+  final pull = await plans.addDay(plan, 'Pull');
+  final plank = await seededExerciseId(db, 'plank');
+  final running = await seededExerciseId(db, 'running');
   await plans.addExercise(
     push,
     bench,
@@ -45,6 +47,13 @@ Future<void> fillBackupSample(AppDatabase db) async {
     restSeconds: 120,
   );
   await plans.addExercise(push, custom, targetReps: null);
+  // Timed exercise with a target duration (format v3).
+  await plans.addExercise(
+    pull,
+    plank,
+    targetReps: null,
+    targetDurationSeconds: 45,
+  );
 
   final schedule = ScheduleRepository(db);
   await schedule.add(
@@ -82,6 +91,24 @@ Future<void> fillBackupSample(AppDatabase db) async {
     exercisePosition: 1,
     reps: 12,
     weight: 30,
+  );
+  // Timed sets (format v3): hold and cardio with distance.
+  await workouts.addSet(
+    sessionId: session,
+    exerciseId: plank,
+    exercisePosition: 2,
+    reps: 0,
+    weight: 0,
+    durationSeconds: 60,
+  );
+  await workouts.addSet(
+    sessionId: session,
+    exerciseId: running,
+    exercisePosition: 3,
+    reps: 0,
+    weight: 0,
+    durationSeconds: 1500,
+    distanceMeters: 5200,
   );
   await workouts.finishSession(session, endedAt: DateTime(2026, 12, 14, 19, 5));
 

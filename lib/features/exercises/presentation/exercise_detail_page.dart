@@ -151,6 +151,12 @@ class _ExerciseInfo extends ConsumerWidget {
               avatar: Icon(equipmentIcon(exercise.equipment), size: 18),
               label: Text(exercise.equipment.label),
             ),
+            if (exercise.tracking.isTimed)
+              Chip(
+                key: const Key('trackingChip'),
+                avatar: const Icon(Icons.timer_outlined, size: 18),
+                label: Text(exercise.tracking.label),
+              ),
             if (exercise.isCustom) const Chip(label: Text('Eigene Übung')),
             if (exercise.isArchived) const Chip(label: Text('Ausgeblendet')),
           ],
@@ -170,7 +176,9 @@ class _ExerciseInfo extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                'Stärke-Einschätzung',
+                exercise.tracking.isTimed
+                    ? 'Fortschritt'
+                    : 'Stärke-Einschätzung',
                 style: theme.textTheme.titleMedium,
               ),
             ),
@@ -188,11 +196,16 @@ class _ExerciseInfo extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 4),
-        StrengthEstimateCard(exerciseId: exercise.id),
-        const SizedBox(height: 24),
-        Text('Bestwerte', style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        PersonalRecordsCard(exerciseId: exercise.id),
+        if (!exercise.tracking.isTimed) ...[
+          StrengthEstimateCard(exerciseId: exercise.id),
+          const SizedBox(height: 24),
+          Text('Bestwerte', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+        ],
+        PersonalRecordsCard(
+          exerciseId: exercise.id,
+          tracking: exercise.tracking,
+        ),
         const SizedBox(height: 24),
         Text('Verlauf', style: theme.textTheme.titleMedium),
         const SizedBox(height: 4),

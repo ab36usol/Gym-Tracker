@@ -44,5 +44,9 @@ abstract class PlanExercise with _$PlanExercise {
     /// kg; null = take last time's weight.
     double? targetWeight,
     @Default(90) int restSeconds,
+
+    /// Timed exercises: target duration per set in seconds (null = take
+    /// last time's duration).
+    int? targetDurationSeconds,
   }) = _PlanExercise;
 }

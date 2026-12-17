@@ -16,14 +16,16 @@ FlGridData chartGrid(ColorScheme scheme) => FlGridData(
   ),
 );
 
-/// Whole numbers on the left (not at the very top/bottom), dates below.
-/// [dateAt] maps an x value to its day; x outside 0…[maxX] stays empty.
+/// Whole numbers (or [leftLabel]) on the left (not at the very
+/// top/bottom), dates below. [dateAt] maps an x value to its day; x outside
+/// 0…[maxX] stays empty.
 FlTitlesData chartTitles(
   ThemeData theme, {
   required double leftReservedSize,
   required double maxX,
   required double xInterval,
   required DateTime Function(double x) dateAt,
+  String Function(double value)? leftLabel,
 }) {
   final labelStyle = theme.textTheme.labelSmall!.copyWith(
     color: theme.colorScheme.onSurfaceVariant,
@@ -40,7 +42,7 @@ FlTitlesData chartTitles(
             : SideTitleWidget(
                 meta: meta,
                 child: Text(
-                  formatNumber(value, decimals: 0),
+                  leftLabel?.call(value) ?? formatNumber(value, decimals: 0),
                   style: labelStyle,
                 ),
               ),

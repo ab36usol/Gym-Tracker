@@ -1,3 +1,5 @@
+import 'package:gym_tracker/domain/exercises/tracking.dart';
+import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:intl/intl.dart';
 
 final NumberFormat _weightFormat = NumberFormat('#,##0.##', 'de_DE');
@@ -12,6 +14,17 @@ String formatVolume(double kg) => '${_decimalFormat.format(kg)} kg';
 /// "10 × 62,5 kg", bodyweight: "10 Wdh."
 String formatSet(int reps, double weightKg) =>
     weightKg > 0 ? '$reps × ${formatWeight(weightKg)}' : '$reps Wdh.';
+
+/// Any logged set: "10 × 62,5 kg", "10 Wdh.", timed "0:45 min",
+/// cardio "25:00 min · 5,2 km".
+String formatSetEntry(SetEntry s) {
+  final duration = s.durationSeconds;
+  if (duration == null) return formatSet(s.reps, s.weight);
+  final distance = s.distanceMeters;
+  return distance == null || distance <= 0
+      ? formatSetDuration(duration)
+      : '${formatSetDuration(duration)} · ${formatDistance(distance)}';
+}
 
 /// "Mi., 16.12.2026"
 String formatDate(DateTime date) =>

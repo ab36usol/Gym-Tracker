@@ -6,6 +6,7 @@ import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/exercises/video_link.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/muscles/muscle_selection.dart';
@@ -35,6 +36,7 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
   final _description = TextEditingController();
   final _videoUrl = TextEditingController();
   Equipment _equipment = Equipment.barbell;
+  ExerciseTracking _tracking = ExerciseTracking.weightReps;
   Map<MuscleId, MuscleRole> _muscles = const {};
   MuscleId? _lastTapped;
   Exercise? _original;
@@ -124,6 +126,7 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
           equipment: _equipment,
           muscles: _muscles,
           videoUrl: _videoUrl.text,
+          tracking: _tracking,
         );
         if (mounted) context.go(AppRoutes.exerciseDetail(id));
       } else {
@@ -279,6 +282,31 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
           ),
       ],
     ),
+    // Fixed after creation: logged sets depend on it.
+    if (_original == null) ...[
+      const SizedBox(height: 16),
+      Text('Erfassung', style: Theme.of(context).textTheme.titleSmall),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final t in ExerciseTracking.values)
+            ChoiceChip(
+              key: Key('tracking_${t.name}'),
+              label: Text(t.label),
+              selected: _tracking == t,
+              onSelected: (_) => setState(() => _tracking = t),
+            ),
+        ],
+      ),
+      const SizedBox(height: 4),
+      Text(
+        'Dauer: z. B. Plank (mit Stoppuhr). Dauer + Distanz: z. B. Laufen. '
+        'Kann später nicht mehr geändert werden.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ],
   ];
 
   List<Widget> _buildMusclePicker(BuildContext context) {

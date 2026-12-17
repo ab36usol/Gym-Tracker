@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
 part 'backup_models.freezed.dart';
@@ -14,7 +15,9 @@ const String kBackupFormat = 'gym_tracker_backup';
 /// Version of the backup FILE format (independent of the drift schema).
 /// Bump when the structure changes; keep reading older versions.
 /// v2: body measurements.
-const int kBackupFormatVersion = 2;
+/// v3: timed exercises (exercise tracking, set duration/distance, plan
+/// target duration).
+const int kBackupFormatVersion = 3;
 
 // All ids in a backup are the ids of the exporting database. They are only
 // used to link records inside the file and are remapped on import.
@@ -55,6 +58,9 @@ abstract class BackupExercise with _$BackupExercise {
     @Default(false) bool isArchived,
     String? videoUrl,
     @Default({}) Map<MuscleId, MuscleRole> muscles,
+
+    /// Since format v3 (missing = weight × reps).
+    @Default(ExerciseTracking.weightReps) ExerciseTracking tracking,
   }) = _BackupExercise;
 
   factory BackupExercise.fromJson(Map<String, dynamic> json) =>
@@ -96,6 +102,9 @@ abstract class BackupPlanExercise with _$BackupPlanExercise {
     int? targetReps,
     double? targetWeight,
     required int restSeconds,
+
+    /// Since format v3.
+    int? targetDurationSeconds,
   }) = _BackupPlanExercise;
 
   factory BackupPlanExercise.fromJson(Map<String, dynamic> json) =>
@@ -141,6 +150,10 @@ abstract class BackupSet with _$BackupSet {
     double? rpe,
     @Default(false) bool isWarmup,
     DateTime? completedAt,
+
+    /// Since format v3.
+    int? durationSeconds,
+    int? distanceMeters,
   }) = _BackupSet;
 
   factory BackupSet.fromJson(Map<String, dynamic> json) =>

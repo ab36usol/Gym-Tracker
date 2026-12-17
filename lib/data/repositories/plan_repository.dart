@@ -186,6 +186,7 @@ class PlanRepository {
     int? targetReps = 10,
     double? targetWeight,
     int restSeconds = 90,
+    int? targetDurationSeconds,
   }) => _db.transaction(() async {
     final position = await _nextPosition(
       _db.planExercises,
@@ -203,11 +204,12 @@ class PlanRepository {
             targetReps: Value(targetReps),
             targetWeight: Value(targetWeight),
             restSeconds: Value(restSeconds),
+            targetDurationSeconds: Value(targetDurationSeconds),
           ),
         );
   });
 
-  /// Updates targets (sets/reps/weight/rest) of a plan exercise.
+  /// Updates targets (sets/reps/weight/rest/duration) of a plan exercise.
   Future<void> updateTargets(PlanExercise e) {
     if (e.targetSets < 1) {
       throw ArgumentError.value(e.targetSets, 'targetSets', 'must be >= 1');
@@ -220,6 +222,7 @@ class PlanRepository {
         targetReps: Value(e.targetReps),
         targetWeight: Value(e.targetWeight),
         restSeconds: Value(e.restSeconds),
+        targetDurationSeconds: Value(e.targetDurationSeconds),
       ),
     );
   }
@@ -286,6 +289,7 @@ class PlanRepository {
                 targetReps: e.targetReps,
                 targetWeight: e.targetWeight,
                 restSeconds: e.restSeconds,
+                targetDurationSeconds: e.targetDurationSeconds,
               ),
           ],
         ),

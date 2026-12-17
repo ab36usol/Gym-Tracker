@@ -131,6 +131,9 @@ void main() {
       200,
       scrollable: pageScrollable(),
     );
+    // Scroll it away from the bottom edge (save bar).
+    await tester.drag(pageScrollable(), const Offset(0, -200));
+    await tester.pumpAndSettle();
     await tester.tap(listPicker);
     await tester.pumpAndSettle();
 

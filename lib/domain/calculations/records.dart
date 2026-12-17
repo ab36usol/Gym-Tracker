@@ -3,7 +3,9 @@ import 'package:gym_tracker/domain/calculations/strength.dart';
 /// Kinds of personal records celebrated during a workout.
 enum RecordKind {
   weight('Höchstes Gewicht'),
-  oneRepMax('Geschätztes 1RM');
+  oneRepMax('Geschätztes 1RM'),
+  duration('Längste Dauer'),
+  distance('Weiteste Distanz');
 
   const RecordKind(this.label);
 
@@ -12,10 +14,19 @@ enum RecordKind {
 
 /// Best working-set values of an exercise BEFORE the set in question.
 class PreviousBest {
-  const PreviousBest({required this.maxWeight, required this.bestOneRepMax});
+  const PreviousBest({
+    required this.maxWeight,
+    required this.bestOneRepMax,
+    this.maxDurationSeconds = 0,
+    this.maxDistanceMeters = 0,
+  });
 
   final double maxWeight;
   final double bestOneRepMax;
+
+  /// Timed exercises: longest set and farthest distance.
+  final int maxDurationSeconds;
+  final int maxDistanceMeters;
 }
 
 /// A record beaten by one set: [value] replaces [previous].
@@ -27,6 +38,9 @@ class SetRecord {
   });
 
   final RecordKind kind;
+
+  /// kg ([RecordKind.weight], [RecordKind.oneRepMax]), seconds
+  /// ([RecordKind.duration]) or metres ([RecordKind.distance]).
   final double value;
   final double previous;
 
@@ -85,4 +99,32 @@ List<SetRecord> newRecords({
     );
   }
   return records;
+}
+
+/// Records of a completed timed set (longest duration, farthest distance).
+/// Same rules as [newRecords]: nothing on the first set, ties are no record,
+/// a value of 0 before (never logged) is no record either.
+List<SetRecord> newTimedRecords({
+  required int? durationSeconds,
+  required int? distanceMeters,
+  required PreviousBest? previous,
+}) {
+  if (previous == null) return const [];
+  final duration = durationSeconds ?? 0;
+  final distance = distanceMeters ?? 0;
+  return [
+    if (previous.maxDurationSeconds > 0 &&
+        duration > previous.maxDurationSeconds)
+      SetRecord(
+        kind: RecordKind.duration,
+        value: duration.toDouble(),
+        previous: previous.maxDurationSeconds.toDouble(),
+      ),
+    if (previous.maxDistanceMeters > 0 && distance > previous.maxDistanceMeters)
+      SetRecord(
+        kind: RecordKind.distance,
+        value: distance.toDouble(),
+        previous: previous.maxDistanceMeters.toDouble(),
+      ),
+  ];
 }

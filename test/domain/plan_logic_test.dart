@@ -63,7 +63,7 @@ void main() {
       final sets = planPrefill(_target(sets: 3, reps: 8, weight: 80), [
         _last(1, 10, 60),
       ]);
-      expect(sets, List.filled(3, (reps: 8, weight: 80.0)));
+      expect(sets, List.filled(3, const SetValues(reps: 8, weight: 80.0)));
     });
 
     test('falls back to last time per set, then last set', () {
@@ -73,21 +73,24 @@ void main() {
         _last(3, 8, 62.5),
       ]);
       expect(sets, [
-        (reps: 10, weight: 60.0),
-        (reps: 8, weight: 62.5),
-        (reps: 8, weight: 62.5),
+        const SetValues(reps: 10, weight: 60.0),
+        const SetValues(reps: 8, weight: 62.5),
+        const SetValues(reps: 8, weight: 62.5),
       ]);
     });
 
     test('mixes target reps with last weights', () {
       final sets = planPrefill(_target(sets: 2, reps: 12), [_last(1, 10, 40)]);
-      expect(sets, [(reps: 12, weight: 40.0), (reps: 12, weight: 40.0)]);
+      expect(sets, [
+        const SetValues(reps: 12, weight: 40.0),
+        const SetValues(reps: 12, weight: 40.0),
+      ]);
     });
 
     test('no history and no targets -> defaults', () {
       expect(planPrefill(_target(sets: 2), const []), [
-        (reps: kDefaultReps, weight: 0.0),
-        (reps: kDefaultReps, weight: 0.0),
+        const SetValues(reps: kDefaultReps, weight: 0.0),
+        const SetValues(reps: kDefaultReps, weight: 0.0),
       ]);
     });
   });

@@ -981,7 +981,7 @@
    ],
    "tips": [
     "Lieber kürzer und perfekt (z. B. 3 × 30 s) als lange mit durchhängender Hüfte.",
-    "Als Wiederholungen kannst du die Sekunden eintragen."
+    "Starte die Stoppuhr im Satz und tippe auf Stopp, wenn die Spannung nachlässt."
    ],
    "mistakes": [
     "Hüfte hängt durch.",
@@ -1083,6 +1083,152 @@
    "mistakes": [
     "Hohlkreuz – Hüfte sinkt durch.",
     "Zu weit rollen, ohne zurückzukommen."
+   ]
+  },
+  "hollow_hold": {
+   "steps": [
+    "Auf den Rücken legen, Arme über den Kopf strecken.",
+    "Lendenwirbelsäule fest in den Boden drücken.",
+    "Schultern und gestreckte Beine knapp vom Boden abheben.",
+    "Position halten und ruhig atmen."
+   ],
+   "tips": [
+    "Zu schwer? Knie anwinkeln oder Arme neben den Körper legen.",
+    "Der untere Rücken bleibt die ganze Zeit am Boden."
+   ],
+   "mistakes": [
+    "Hohlkreuz – der untere Rücken hebt ab.",
+    "Kinn auf die Brust ziehen statt den Blick nach oben."
+   ]
+  },
+  "wall_sit": {
+   "steps": [
+    "Mit dem Rücken an eine Wand lehnen.",
+    "Füße etwa zwei Fußlängen vor der Wand, hüftbreit.",
+    "An der Wand nach unten gleiten, bis die Knie im rechten Winkel sind.",
+    "Position halten, Gewicht auf den Fersen."
+   ],
+   "tips": [
+    "Knie über den Fußgelenken, nicht davor.",
+    "Für mehr Schwierigkeit eine Hantelscheibe auf die Oberschenkel legen."
+   ],
+   "mistakes": [
+    "Hände auf die Oberschenkel stützen.",
+    "Zu hoch sitzen (Knie kaum gebeugt)."
+   ]
+  },
+  "dead_hang": {
+   "steps": [
+    "Stange schulterbreit im Obergriff greifen.",
+    "Füße vom Boden lösen, Arme ganz strecken.",
+    "Schultern leicht aktiv nach unten ziehen.",
+    "Hängen bleiben, bis der Griff nachlässt."
+   ],
+   "tips": [
+    "Gut für Griffkraft und Schultermobilität.",
+    "Kreide hilft bei schwitzigen Händen."
+   ],
+   "mistakes": [
+    "Schwingen mit den Beinen.",
+    "Völlig passiv in die Schultern sacken."
+   ]
+  },
+  "running": {
+   "steps": [
+    "Locker 5 Minuten einlaufen.",
+    "Aufrecht laufen, Blick nach vorne, Arme locker mitschwingen.",
+    "Kurze, schnelle Schritte, Fuß landet unter dem Körper.",
+    "Zum Schluss einige Minuten auslaufen."
+   ],
+   "tips": [
+    "Grundlagentempo: Du kannst dich noch unterhalten.",
+    "Wochenumfang langsam steigern (etwa 10 % pro Woche).",
+    "Distanz ist optional – Dauer allein reicht."
+   ],
+   "mistakes": [
+    "Zu schnell starten.",
+    "Lange Schritte mit Landung auf der Ferse weit vor dem Körper."
+   ]
+  },
+  "cycling": {
+   "steps": [
+    "Sattelhöhe einstellen: Bein unten fast gestreckt.",
+    "Locker mit niedrigem Widerstand einfahren.",
+    "Gleichmäßig treten, Oberkörper ruhig.",
+    "Widerstand oder Trittfrequenz je nach Ziel anpassen."
+   ],
+   "tips": [
+    "80–90 Umdrehungen pro Minute sind für die meisten angenehm.",
+    "Die Strecke zeigt das Display des Ergometers."
+   ],
+   "mistakes": [
+    "Sattel zu niedrig (Knie schmerzen).",
+    "Mit dem Oberkörper hin- und herwippen."
+   ]
+  },
+  "rowing_machine": {
+   "steps": [
+    "Füße festschnallen, Griff mit gestreckten Armen halten.",
+    "Zug beginnt mit den Beinen, dann Oberkörper leicht nach hinten.",
+    "Zum Schluss den Griff zum unteren Brustkorb ziehen.",
+    "Rückweg umgekehrt: Arme, Oberkörper, dann Beine beugen."
+   ],
+   "tips": [
+    "Etwa 60 % Kraft aus den Beinen, 20 % Rumpf, 20 % Arme.",
+    "Ruhige Schlagzahl (20–26 pro Minute) mit kräftigem Zug."
+   ],
+   "mistakes": [
+    "Rundrücken.",
+    "Nur aus den Armen ziehen.",
+    "Knie beugen, bevor die Arme vorne sind."
+   ]
+  },
+  "elliptical": {
+   "steps": [
+    "Auf die Pedale stellen, Griffe locker halten.",
+    "Gleichmäßige Bewegung starten, Widerstand niedrig.",
+    "Arme aktiv mitarbeiten lassen.",
+    "Widerstand oder Tempo nach Gefühl steigern."
+   ],
+   "tips": [
+    "Sehr gelenkschonend – gut für Aufwärmen und Erholungstage.",
+    "Rückwärts treten betont die Beinrückseite."
+   ],
+   "mistakes": [
+    "Sich auf die Griffe stützen.",
+    "Zehenspitzenstand statt ganzer Fuß auf dem Pedal."
+   ]
+  },
+  "stair_climber": {
+   "steps": [
+    "Auf die Stufen stellen, Griffe nur leicht berühren.",
+    "Tempo niedrig starten.",
+    "Ganzen Fuß aufsetzen und aus Gesäß und Oberschenkel drücken.",
+    "Aufrecht bleiben."
+   ],
+   "tips": [
+    "Langsam und kontrolliert ist anstrengender als schnell.",
+    "Distanz bzw. Stockwerke zeigt das Display."
+   ],
+   "mistakes": [
+    "Mit dem Oberkörper auf die Griffe lehnen.",
+    "Nur auf den Zehenspitzen steigen."
+   ]
+  },
+  "jump_rope": {
+   "steps": [
+    "Seil hinter den Fersen, Griffe auf Hüfthöhe.",
+    "Seil aus den Handgelenken drehen, Ellbogen nah am Körper.",
+    "Mit kleinen Sprüngen auf den Fußballen landen.",
+    "Gleichmäßigen Rhythmus finden."
+   ],
+   "tips": [
+    "Intervalle wie 30 s springen / 30 s Pause funktionieren gut.",
+    "Seillänge: Griffe reichen stehend bis unter die Achseln."
+   ],
+   "mistakes": [
+    "Zu hoch springen.",
+    "Seil aus den Schultern drehen."
    ]
   }
  }

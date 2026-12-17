@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:gym_tracker/core/utils/number_input.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/plans/plan_models.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ Future<PlanExercise?> showPlanTargetSheet(
   BuildContext context, {
   required PlanExercise target,
   required String exerciseName,
+  ExerciseTracking tracking = ExerciseTracking.weightReps,
 }) => showModalBottomSheet<PlanExercise>(
   context: context,
   isScrollControlled: true,
@@ -17,15 +19,24 @@ Future<PlanExercise?> showPlanTargetSheet(
   showDragHandle: true,
   builder: (context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: _PlanTargetForm(target: target, exerciseName: exerciseName),
+    child: _PlanTargetForm(
+      target: target,
+      exerciseName: exerciseName,
+      tracking: tracking,
+    ),
   ),
 );
 
 class _PlanTargetForm extends StatefulWidget {
-  const _PlanTargetForm({required this.target, required this.exerciseName});
+  const _PlanTargetForm({
+    required this.target,
+    required this.exerciseName,
+    required this.tracking,
+  });
 
   final PlanExercise target;
   final String exerciseName;
+  final ExerciseTracking tracking;
 
   @override
   State<_PlanTargetForm> createState() => _PlanTargetFormState();
@@ -44,10 +55,22 @@ class _PlanTargetFormState extends State<_PlanTargetForm> {
   late final _rest = TextEditingController(
     text: '${widget.target.restSeconds}',
   );
+  late final _duration = TextEditingController(
+    text: widget.target.targetDurationSeconds == null
+        ? ''
+        : formatDurationInput(widget.target.targetDurationSeconds!),
+  );
+
+  bool get _timed => widget.tracking.isTimed;
+
+  int? get _durationValue => parseDurationInput(
+    _duration.text,
+    plainUnit: plainDurationUnit(widget.tracking),
+  );
 
   @override
   void dispose() {
-    for (final c in [_sets, _reps, _weight, _rest]) {
+    for (final c in [_sets, _reps, _weight, _rest, _duration]) {
       c.dispose();
     }
     super.dispose();
@@ -67,7 +90,9 @@ class _PlanTargetFormState extends State<_PlanTargetForm> {
       _setsValue != null &&
       _restValue != null &&
       (_reps.text.trim().isEmpty || parseIntInput(_reps.text) != null) &&
-      (_weight.text.trim().isEmpty || parseDecimalInput(_weight.text) != null);
+      (_weight.text.trim().isEmpty ||
+          parseDecimalInput(_weight.text) != null) &&
+      (_duration.text.trim().isEmpty || (_durationValue ?? 0) > 0);
 
   void _save() {
     if (!_valid) return;
@@ -79,6 +104,7 @@ class _PlanTargetFormState extends State<_PlanTargetForm> {
         targetReps: (reps == null || reps == 0) ? null : reps,
         targetWeight: parseDecimalInput(_weight.text),
         restSeconds: _restValue!,
+        targetDurationSeconds: _timed ? _durationValue : null,
       ),
     );
   }
@@ -89,14 +115,21 @@ class _PlanTargetFormState extends State<_PlanTargetForm> {
     String label, {
     String? hint,
     bool decimal = false,
+    bool time = false,
   }) => TextField(
     key: Key(key),
     controller: c,
     onChanged: (_) => setState(() {}),
-    keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+    keyboardType: time
+        ? TextInputType.datetime
+        : TextInputType.numberWithOptions(decimal: decimal),
     inputFormatters: [
       FilteringTextInputFormatter.allow(
-        decimal ? RegExp(r'[0-9.,]') : RegExp('[0-9]'),
+        time
+            ? RegExp('[0-9:]')
+            : decimal
+            ? RegExp(r'[0-9.,]')
+            : RegExp('[0-9]'),
       ),
     ],
     decoration: InputDecoration(
@@ -123,23 +156,35 @@ class _PlanTargetFormState extends State<_PlanTargetForm> {
               Expanded(child: _field('targetSets', _sets, 'Sätze')),
               const SizedBox(width: 12),
               Expanded(
-                child: _field(
-                  'targetReps',
-                  _reps,
-                  'Wdh.',
-                  hint: 'leer = wie zuletzt',
-                ),
+                child: _timed
+                    ? _field(
+                        'targetDuration',
+                        _duration,
+                        widget.tracking == ExerciseTracking.cardio
+                            ? 'Dauer (min)'
+                            : 'Dauer (s)',
+                        hint: 'z. B. 1:30, leer = wie zuletzt',
+                        time: true,
+                      )
+                    : _field(
+                        'targetReps',
+                        _reps,
+                        'Wdh.',
+                        hint: 'leer = wie zuletzt',
+                      ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          _field(
-            'targetWeight',
-            _weight,
-            'Gewicht (kg)',
-            hint: 'leer = Gewicht vom letzten Mal',
-            decimal: true,
-          ),
+          if (!_timed) ...[
+            const SizedBox(height: 12),
+            _field(
+              'targetWeight',
+              _weight,
+              'Gewicht (kg)',
+              hint: 'leer = Gewicht vom letzten Mal',
+              decimal: true,
+            ),
+          ],
           const SizedBox(height: 16),
           Text('Pause', style: theme.textTheme.titleSmall),
           const SizedBox(height: 8),

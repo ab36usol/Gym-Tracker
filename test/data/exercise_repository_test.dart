@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/repositories/exercise_repository.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
 import 'test_database.dart';
@@ -52,6 +53,29 @@ void main() {
       MuscleId.lats: MuscleRole.primary,
       MuscleId.biceps: MuscleRole.secondary,
     });
+  });
+
+  test('tracking: custom exercises keep theirs, built-ins come from the '
+      'seed, update never changes it', () async {
+    final id = await repo.createCustom(
+      name: 'Rudern draußen',
+      equipment: Equipment.other,
+      muscles: const {MuscleId.lats: MuscleRole.primary},
+      tracking: ExerciseTracking.cardio,
+    );
+    final created = (await repo.getById(id))!;
+    expect(created.tracking, ExerciseTracking.cardio);
+    await repo.update(
+      created.copyWith(name: 'Rudern', tracking: ExerciseTracking.weightReps),
+    );
+    expect((await repo.getById(id))!.tracking, ExerciseTracking.cardio);
+
+    final all = await repo.getAll();
+    ExerciseTracking of(String key) =>
+        all.singleWhere((e) => e.seedKey == key).tracking;
+    expect(of('plank'), ExerciseTracking.duration);
+    expect(of('running'), ExerciseTracking.cardio);
+    expect(of('bench_press'), ExerciseTracking.weightReps);
   });
 
   test('createCustom rejects empty name and missing primary muscle', () {

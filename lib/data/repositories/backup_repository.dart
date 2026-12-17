@@ -30,6 +30,7 @@ class BackupRepository {
           isCustom: e.isCustom,
           isArchived: e.isArchived,
           videoUrl: e.videoUrl,
+          tracking: e.tracking,
           muscles: {
             for (final m in muscles[e.id] ?? const <ExerciseMuscleRow>[])
               m.muscleId: m.role,
@@ -73,6 +74,7 @@ class BackupRepository {
                       targetReps: e.targetReps,
                       targetWeight: e.targetWeight,
                       restSeconds: e.restSeconds,
+                      targetDurationSeconds: e.targetDurationSeconds,
                     ),
                 ],
               ),
@@ -122,6 +124,8 @@ class BackupRepository {
                 rpe: set.rpe,
                 isWarmup: set.isWarmup,
                 completedAt: set.completedAt,
+                durationSeconds: set.durationSeconds,
+                distanceMeters: set.distanceMeters,
               ),
           ],
         ),
@@ -175,6 +179,7 @@ class BackupRepository {
         e.seedKey!: e.id,
     };
 
+    final legacy = data.version < 3;
     final exerciseIds = <int, int>{};
     for (final e in data.exercises) {
       final row = ExercisesCompanion(
@@ -185,6 +190,10 @@ class BackupRepository {
         isCustom: Value(e.isCustom),
         isArchived: Value(e.isArchived),
         videoUrl: Value(_safeVideoUrl(e.videoUrl)),
+        // Files before v3 know no tracking: built-ins keep theirs.
+        tracking: legacy && e.seedKey != null
+            ? const Value.absent()
+            : Value(e.tracking),
       );
       final existing = e.seedKey == null ? null : builtIn[e.seedKey];
       final int id;
@@ -245,6 +254,7 @@ class BackupRepository {
                 targetReps: Value(e.targetReps),
                 targetWeight: Value(e.targetWeight),
                 restSeconds: Value(e.restSeconds),
+                targetDurationSeconds: Value(e.targetDurationSeconds),
               ),
           ]);
         });
@@ -288,6 +298,8 @@ class BackupRepository {
               rpe: Value(set.rpe),
               isWarmup: Value(set.isWarmup),
               completedAt: Value(set.completedAt),
+              durationSeconds: Value(set.durationSeconds),
+              distanceMeters: Value(set.distanceMeters),
             ),
         ]);
       });
@@ -312,6 +324,12 @@ class BackupRepository {
           ),
       ]);
     });
+
+    if (legacy) {
+      // Old files logged timed built-ins (plank) as reps.
+      await _db.syncSeedTracking();
+      await _db.convertLegacyTimedSets();
+    }
   });
 
   static Map<K, List<T>> _groupBy<T, K>(List<T> items, K Function(T) key) {

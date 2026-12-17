@@ -525,6 +525,36 @@ touching their phones. The repo will be made PUBLIC.
   (`trainingReminders`) shadows the field inside the class – import with
   `show` in `preferences.dart`.
 
+## Timed exercises (phase 16, time/cardio only)
+
+- `ExerciseTracking` (`domain/exercises/tracking.dart`, stored by name in
+  `exercises.tracking`, schema v4, never rename): `weightReps` (default),
+  `duration` (plank, wall sit, dead hang …) and `cardio` (running, cycling,
+  rowing, elliptical, stepper: duration + optional km). Seed field
+  `"tracking"`; custom exercises choose it at creation only (fixed
+  afterwards, logged sets depend on it).
+- Timed sets: `set_entries.duration_seconds` / `distance_meters`, reps
+  and weight are 0 (no volume/1RM). A timed set ALWAYS has a duration
+  (`SetValues` prefill: last time ?? plan `targetDurationSeconds` ??
+  `defaultDurationSeconds`: 30 s hold, 20 min cardio).
+  `formatSetEntry` / `formatSetDuration` / `formatDistance` for display,
+  `parseDurationInput` ("1:30", "1:05:00", plain number = s for holds,
+  min for cardio), `parseDistanceInput` (km).
+- Before v4 plank/side plank were logged as "reps = seconds":
+  migration (and import of backup files < v3) runs
+  `AppDatabase.syncSeedTracking` + `convertLegacyTimedSets` (reps and plan
+  target reps move into the duration). Data steps run after ALL schema
+  steps (`from < 4 && to >= 4`).
+- Workout: `TimedSetRow` (duration field + stopwatch, km for cardio);
+  `SetStopwatchController` (keepAlive, one stopwatch, defined by its
+  start time). Start ends a running rest; stop saves the duration and
+  ticks the set (records, rest timer). No progression suggestion, warm-up
+  or plate calculator for timed exercises.
+- Records: `newTimedRecords` (longest duration, farthest distance; same
+  rules as `newRecords`). Progress metrics per tracking
+  (`ProgressMetric.forTracking`), chart axis/tooltip via
+  `formatProgressValue`. Backup format v3.
+
 ## README & screenshots
 
 - `README.md` (German) shows `docs/screenshots/*.png`. They are GENERATED
@@ -550,7 +580,7 @@ touching their phones. The repo will be made PUBLIC.
   default 3, user setting (`heatmapSaturation`, 2–5).
 - 1RM (Epley): `w * (1 + reps / 30)`, but **1 rep → 1RM = weight** (user
   decision). Volume: Σ reps × weight.
-- Units: kg (lbs later).
+- Units: kg (lbs later), durations in seconds, distances in metres.
 
 ## Phases
 
@@ -560,7 +590,8 @@ Done ✅: 0. Setup · 1. Data model + drift + seed + domain logic ·
 8. Settings, backup, exercise guides · 10. "Enjoyer" analysis ·
 11. Share training as image · 12. Onboarding & templates ·
 13. Training aids · 14. Body data · 15. Recovery & motivation
-(achievements, recovery map, weekly goals, reminders).
+(achievements, recovery map, weekly goals, reminders) · 16. Timed and
+cardio exercises (stopwatch, duration, distance).
 Also done (between phases): PR celebration, statistics dashboard,
 selectable app icons, rest notifications, rest timer switch, README with
 generated screenshots, MIT license.
@@ -577,7 +608,7 @@ generated screenshots, MIT license.
 Proposed next phases (suggestions 2026-12-17, NOT confirmed – agree on
 scope/order with the user before starting):
 
-16. More training types – supersets/circuits, time-based exercises (plank,
-    cardio: duration/distance), lbs as unit.
+Later (agreed 2026-12-17): supersets/circuits; lbs as a GLOBAL switch
+(storage stays kg, display/input converted, 45-lb bar, 5-lb steps).
 17. Data & integration – CSV export, home-screen widget (today/streak),
     Health Connect, optional English UI for international friends.

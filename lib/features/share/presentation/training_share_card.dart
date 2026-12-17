@@ -2,6 +2,7 @@ import 'package:gym_tracker/core/theme/app_theme.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/muscle_heatmap.dart';
 import 'package:gym_tracker/domain/calculations/records.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/share/training_share.dart';
 import 'package:gym_tracker/widgets/app_icon/app_icon_painter.dart';
 import 'package:gym_tracker/widgets/muscle_map/muscle_map.dart';
@@ -261,6 +262,8 @@ class _Records extends StatelessWidget {
   static String _shortRecordText(SetRecord r) => switch (r.kind) {
     RecordKind.weight => formatWeight(r.value),
     RecordKind.oneRepMax => '1RM ${formatCalculatedWeight(r.value)}',
+    RecordKind.duration => formatSetDuration(r.value.round()),
+    RecordKind.distance => formatDistance(r.value.round()),
   };
 
   static String _recordText(SetRecord r) => switch (r.kind) {
@@ -269,6 +272,12 @@ class _Records extends StatelessWidget {
     RecordKind.oneRepMax =>
       '1RM ${formatCalculatedWeight(r.value)} '
           '(+${formatCalculatedWeight(r.improvement)})',
+    RecordKind.duration =>
+      '${formatSetDuration(r.value.round())} '
+          '(+${formatSetDuration(r.improvement.round())})',
+    RecordKind.distance =>
+      '${formatDistance(r.value.round())} '
+          '(+${formatDistance(r.improvement.round())})',
   };
 }
 
@@ -315,7 +324,7 @@ class _Exercises extends StatelessWidget {
                     ),
                     Text(
                       '${formatSetCount(e.workingSets)} · '
-                      'Top ${formatSet(e.bestSet.reps, e.bestSet.weight)}',
+                      'Top ${formatSetEntry(e.bestSet)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.labelSmall,

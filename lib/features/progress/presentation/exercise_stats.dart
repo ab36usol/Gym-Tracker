@@ -3,6 +3,7 @@ import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/calculations/strength.dart';
 import 'package:gym_tracker/domain/calculations/strength_estimate.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/progress/application/progress_providers.dart';
@@ -280,9 +281,14 @@ class _FormulaExplanation extends StatelessWidget {
 
 /// All-time records of an exercise; record values are highlighted.
 class PersonalRecordsCard extends ConsumerWidget {
-  const PersonalRecordsCard({required this.exerciseId, super.key});
+  const PersonalRecordsCard({
+    required this.exerciseId,
+    this.tracking = ExerciseTracking.weightReps,
+    super.key,
+  });
 
   final int exerciseId;
+  final ExerciseTracking tracking;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -290,12 +296,28 @@ class PersonalRecordsCard extends ConsumerWidget {
     return Card(
       key: const Key('personalRecords'),
       child: switch (records) {
+        AsyncData(:final value) when tracking.isTimed =>
+          value.longestDuration == null
+              ? const _NoRecords()
+              : Column(
+                  children: [
+                    _RecordTile(
+                      icon: Icons.timer_outlined,
+                      title: 'Längste Dauer',
+                      record: value.longestDuration,
+                      value: (s) => formatSetDuration(s.maxDurationSeconds),
+                    ),
+                    if (tracking.hasDistance)
+                      _RecordTile(
+                        icon: Icons.straighten,
+                        title: 'Weiteste Distanz',
+                        record: value.farthestDistance,
+                        value: (s) => formatDistance(s.maxDistanceMeters),
+                      ),
+                  ],
+                ),
         AsyncData(:final value) when value.heaviestWeight == null =>
-          const ListTile(
-            leading: Icon(Icons.emoji_events_outlined),
-            title: Text('Noch keine Bestwerte'),
-            subtitle: Text('Trainiere diese Übung, um Rekorde zu sammeln.'),
-          ),
+          const _NoRecords(),
         AsyncData(:final value) => Column(
           children: [
             _RecordTile(
@@ -326,6 +348,17 @@ class PersonalRecordsCard extends ConsumerWidget {
       },
     );
   }
+}
+
+class _NoRecords extends StatelessWidget {
+  const _NoRecords();
+
+  @override
+  Widget build(BuildContext context) => const ListTile(
+    leading: Icon(Icons.emoji_events_outlined),
+    title: Text('Noch keine Bestwerte'),
+    subtitle: Text('Trainiere diese Übung, um Rekorde zu sammeln.'),
+  );
 }
 
 class _RecordTile extends StatelessWidget {
@@ -363,7 +396,8 @@ class _RecordTile extends StatelessWidget {
   }
 }
 
-/// Recent sessions of an exercise, every set plainly as "weight × reps".
+/// Recent sessions of an exercise, every set plainly as "weight × reps"
+/// (timed: duration / distance).
 class ExerciseHistoryList extends ConsumerWidget {
   const ExerciseHistoryList({
     required this.exerciseId,
@@ -441,8 +475,8 @@ class _HistoryTile extends StatelessWidget {
                 for (final s in entry.sets)
                   Text(
                     (s.isWarmup
-                            ? 'A  ${formatSet(s.reps, s.weight)}'
-                            : '${++n}.  ${formatSet(s.reps, s.weight)}') +
+                            ? 'A  ${formatSetEntry(s)}'
+                            : '${++n}.  ${formatSetEntry(s)}') +
                         (s.rpe == null ? '' : ' @${formatNumber(s.rpe!)}'),
                     style: s.isWarmup ? muted : theme.textTheme.bodyLarge,
                   ),

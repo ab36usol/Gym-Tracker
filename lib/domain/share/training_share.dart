@@ -23,7 +23,8 @@ class ShareExercise {
   final String name;
   final int workingSets;
 
-  /// Strongest working set (highest e1RM; bodyweight: most reps).
+  /// Strongest working set (highest e1RM; bodyweight: most reps; timed:
+  /// farthest, then longest).
   final SetEntry bestSet;
 }
 
@@ -127,9 +128,19 @@ TrainingShareSummary summarizeTrainingForShare({
 }
 
 /// Strongest set: highest estimated 1RM, ties → heavier weight, then more
-/// reps. Bodyweight sets (0 kg) compare by reps.
+/// reps. Bodyweight sets (0 kg) compare by reps. Timed sets: farthest
+/// distance, then longest duration.
 SetEntry bestSetOf(List<SetEntry> sets) {
   assert(sets.isNotEmpty, 'needs at least one set');
+  if (sets.every((s) => s.durationSeconds != null)) {
+    return sets.reduce((best, s) {
+      final byDistance = (s.distanceMeters ?? 0).compareTo(
+        best.distanceMeters ?? 0,
+      );
+      if (byDistance != 0) return byDistance > 0 ? s : best;
+      return s.durationSeconds! > best.durationSeconds! ? s : best;
+    });
+  }
   double score(SetEntry s) =>
       s.weight > 0 ? estimatedOneRepMax(s.weight, s.reps) : 0;
   return sets.reduce((best, s) {
@@ -148,6 +159,15 @@ List<SetRecord> sessionRecords(
   PreviousBest? previous,
 ) {
   if (previous == null || workingSets.isEmpty) return const [];
+  if (workingSets.any((s) => s.durationSeconds != null)) {
+    int maxOf(int? Function(SetEntry) value) =>
+        workingSets.fold(0, (m, s) => (value(s) ?? 0) > m ? value(s)! : m);
+    return newTimedRecords(
+      durationSeconds: maxOf((s) => s.durationSeconds),
+      distanceMeters: maxOf((s) => s.distanceMeters),
+      previous: previous,
+    );
+  }
   final heaviest = workingSets.reduce((a, b) => b.weight > a.weight ? b : a);
   final strongest = bestSetOf(workingSets);
   return [

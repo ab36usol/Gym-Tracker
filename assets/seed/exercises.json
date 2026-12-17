@@ -65,12 +65,22 @@
     { "key": "close_grip_bench_press", "name": "Enges Bankdrücken", "equipment": "barbell", "primary": ["triceps"], "secondary": ["chest", "frontDelts"], "description": "Bankdrücken mit schulterbreitem Griff, Ellbogen am Körper." },
     { "key": "wrist_curl", "name": "Unterarmcurls", "equipment": "barbell", "primary": ["forearms"], "description": "Unterarme aufgelegt, Handgelenke mit Gewicht beugen." },
 
-    { "key": "plank", "name": "Plank (Unterarmstütz)", "equipment": "bodyweight", "primary": ["abs"], "secondary": ["obliques", "frontDelts"], "description": "Körper gerade auf Unterarmen halten. Wiederholungen = Sekunden." },
-    { "key": "side_plank", "name": "Seitstütz", "equipment": "bodyweight", "primary": ["obliques"], "secondary": ["abs"], "description": "Seitlich auf einem Unterarm stützen, Hüfte oben halten." },
+    { "key": "plank", "name": "Plank (Unterarmstütz)", "equipment": "bodyweight", "tracking": "duration", "primary": ["abs"], "secondary": ["obliques", "frontDelts"], "description": "Körper gerade auf Unterarmen halten, Bauch und Gesäß fest." },
+    { "key": "side_plank", "name": "Seitstütz", "equipment": "bodyweight", "tracking": "duration", "primary": ["obliques"], "secondary": ["abs"], "description": "Seitlich auf einem Unterarm stützen, Hüfte oben halten." },
     { "key": "crunch", "name": "Crunches", "equipment": "bodyweight", "primary": ["abs"], "description": "Oberkörper aus der Rückenlage leicht einrollen." },
     { "key": "cable_crunch", "name": "Kabel-Crunches", "equipment": "cable", "primary": ["abs"], "secondary": ["obliques"], "description": "Kniend am oberen Kabel den Oberkörper einrollen." },
     { "key": "hanging_leg_raise", "name": "Beinheben hängend", "equipment": "bodyweight", "primary": ["abs"], "secondary": ["obliques", "forearms"], "description": "An der Stange hängend Beine nach oben ziehen." },
     { "key": "russian_twist", "name": "Russian Twist", "equipment": "bodyweight", "primary": ["obliques"], "secondary": ["abs"], "description": "Sitzend, Oberkörper zurückgelehnt, von Seite zu Seite drehen." },
-    { "key": "ab_wheel", "name": "Ab Roller", "equipment": "other", "primary": ["abs"], "secondary": ["obliques", "lats"], "description": "Kniend mit dem Bauchroller nach vorne rollen und zurück." }
+    { "key": "ab_wheel", "name": "Ab Roller", "equipment": "other", "primary": ["abs"], "secondary": ["obliques", "lats"], "description": "Kniend mit dem Bauchroller nach vorne rollen und zurück." },
+    { "key": "hollow_hold", "name": "Hollow Hold", "equipment": "bodyweight", "tracking": "duration", "primary": ["abs"], "secondary": ["obliques"], "description": "Rückenlage, Schultern und gestreckte Beine knapp über dem Boden halten." },
+    { "key": "wall_sit", "name": "Wandsitzen", "equipment": "bodyweight", "tracking": "duration", "primary": ["quads"], "secondary": ["glutes", "adductors"], "description": "Mit dem Rücken an der Wand sitzen, Knie im rechten Winkel." },
+    { "key": "dead_hang", "name": "Hängen an der Stange", "equipment": "bodyweight", "tracking": "duration", "primary": ["forearms"], "secondary": ["lats", "traps"], "description": "Mit gestreckten Armen an der Klimmzugstange hängen – trainiert die Griffkraft." },
+
+    { "key": "running", "name": "Laufen", "equipment": "other", "tracking": "cardio", "primary": ["quads", "calves"], "secondary": ["hamstrings", "glutes"], "description": "Draußen oder auf dem Laufband; Dauer und Strecke eintragen." },
+    { "key": "cycling", "name": "Radfahren (Ergometer)", "equipment": "machine", "tracking": "cardio", "primary": ["quads"], "secondary": ["glutes", "hamstrings", "calves"], "description": "Auf dem Ergometer oder draußen mit gleichmäßigem Tritt." },
+    { "key": "rowing_machine", "name": "Rudergerät", "equipment": "machine", "tracking": "cardio", "primary": ["lats", "quads"], "secondary": ["glutes", "hamstrings", "biceps", "lowerBack"], "description": "Ganzkörper-Ausdauer: Beine, Rumpf, Arme – in dieser Reihenfolge." },
+    { "key": "elliptical", "name": "Crosstrainer", "equipment": "machine", "tracking": "cardio", "primary": ["quads", "glutes"], "secondary": ["hamstrings", "calves"], "description": "Gelenkschonendes Ausdauertraining mit Armen und Beinen." },
+    { "key": "stair_climber", "name": "Stepper", "equipment": "machine", "tracking": "cardio", "primary": ["quads", "glutes"], "secondary": ["calves", "hamstrings"], "description": "Treppensteigen an der Maschine, aufrecht bleiben." },
+    { "key": "jump_rope", "name": "Seilspringen", "equipment": "other", "tracking": "duration", "primary": ["calves"], "secondary": ["quads", "forearms"], "description": "Locker auf den Fußballen springen, Seil aus den Handgelenken drehen." }
   ]
 }

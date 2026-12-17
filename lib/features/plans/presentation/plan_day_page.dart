@@ -6,6 +6,7 @@ import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/plans/plan_logic.dart';
 import 'package:gym_tracker/domain/plans/plan_models.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
@@ -52,7 +53,13 @@ class _DayScaffold extends ConsumerWidget {
         (await ref.read(settingsRepositoryProvider).get()).defaultRestSeconds;
     await ref
         .read(planRepositoryProvider)
-        .addExercise(day.id, picked.id, restSeconds: rest);
+        .addExercise(
+          day.id,
+          picked.id,
+          restSeconds: rest,
+          // Timed exercises have no reps.
+          targetReps: picked.tracking.isTimed ? null : 10,
+        );
   }
 
   Future<void> _rename(BuildContext context, WidgetRef ref) async {
@@ -83,11 +90,13 @@ class _DayScaffold extends ConsumerWidget {
     WidgetRef ref,
     PlanExercise target,
     String name,
+    ExerciseTracking tracking,
   ) async {
     final updated = await showPlanTargetSheet(
       context,
       target: target,
       exerciseName: name,
+      tracking: tracking,
     );
     if (updated != null) {
       await ref.read(planRepositoryProvider).updateTargets(updated);
@@ -97,10 +106,10 @@ class _DayScaffold extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.read(planRepositoryProvider);
-    final names = {
+    final exercises = {
       for (final e
           in ref.watch(allExercisesProvider).value ?? const <Exercise>[])
-        e.id: e.name,
+        e.id: e,
     };
     final scheme = Theme.of(context).colorScheme;
 
@@ -167,7 +176,10 @@ class _DayScaffold extends ConsumerWidget {
                     ),
                     itemBuilder: (context, i) {
                       final t = day.exercises[i];
-                      final name = names[t.exerciseId] ?? '…';
+                      final exercise = exercises[t.exerciseId];
+                      final name = exercise?.name ?? '…';
+                      final tracking =
+                          exercise?.tracking ?? ExerciseTracking.weightReps;
                       return Dismissible(
                         key: ValueKey(t.id),
                         direction: DismissDirection.endToStart,
@@ -192,10 +204,15 @@ class _DayScaffold extends ConsumerWidget {
                             ),
                             title: Text(name),
                             subtitle: Text(
-                              describeTarget(t, formatWeight: formatWeight),
+                              describeTarget(
+                                t,
+                                formatWeight: formatWeight,
+                                tracking: tracking,
+                              ),
                             ),
                             trailing: const Icon(Icons.tune),
-                            onTap: () => _editTargets(context, ref, t, name),
+                            onTap: () =>
+                                _editTargets(context, ref, t, name, tracking),
                           ),
                         ),
                       );

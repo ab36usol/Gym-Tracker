@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/domain/calendar/calendar_models.dart';
 import 'package:gym_tracker/domain/core/date_utils.dart';
+import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 
 /// Workout sessions and their sets. Every change is written immediately, so
@@ -124,6 +125,8 @@ class WorkoutRepository {
     double? rpe,
     bool isWarmup = false,
     bool completed = true,
+    int? durationSeconds,
+    int? distanceMeters,
   }) {
     return _db.transaction(() async {
       final maxExpr = _db.setEntries.setNumber.max();
@@ -149,6 +152,8 @@ class WorkoutRepository {
               rpe: Value(rpe),
               isWarmup: Value(isWarmup),
               completedAt: Value(completed ? _now() : null),
+              durationSeconds: Value(durationSeconds),
+              distanceMeters: Value(distanceMeters),
             ),
           );
     });
@@ -160,14 +165,22 @@ class WorkoutRepository {
     double? weight,
     Value<double?> rpe = const Value.absent(),
     bool? isWarmup,
+    int? durationSeconds,
+    Value<int?> distanceMeters = const Value.absent(),
   }) => (_db.update(_db.setEntries)..where((s) => s.id.equals(setId))).write(
     SetEntriesCompanion(
       reps: Value.absentIfNull(reps),
       weight: Value.absentIfNull(weight),
       rpe: rpe,
       isWarmup: Value.absentIfNull(isWarmup),
+      durationSeconds: Value.absentIfNull(durationSeconds),
+      distanceMeters: distanceMeters,
     ),
   );
+
+  /// Sets or clears (null) the distance of a cardio set.
+  Future<void> updateDistance(int setId, int? meters) =>
+      updateSet(setId, distanceMeters: Value(meters));
 
   /// Sets or clears (null) the RPE of a set.
   Future<void> updateRpe(int setId, double? rpe) =>
@@ -221,7 +234,7 @@ class WorkoutRepository {
     required int sessionId,
     required int exerciseId,
     required int exercisePosition,
-    required List<({int reps, double weight})> sets,
+    required List<SetValues> sets,
   }) => _db.transaction(() async {
     for (final s in sets) {
       await addSet(
@@ -230,6 +243,8 @@ class WorkoutRepository {
         exercisePosition: exercisePosition,
         reps: s.reps,
         weight: s.weight,
+        durationSeconds: s.durationSeconds,
+        distanceMeters: s.distanceMeters,
         completed: false,
       );
     }
@@ -410,5 +425,7 @@ class WorkoutRepository {
     isWarmup: r.isWarmup,
     completedAt: r.completedAt,
     exercisePosition: r.exercisePosition,
+    durationSeconds: r.durationSeconds,
+    distanceMeters: r.distanceMeters,
   );
 }

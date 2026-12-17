@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/data/repositories/settings_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
+import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/test_database.dart';
@@ -21,7 +22,7 @@ void main() {
       sessionId: s,
       exerciseId: bench,
       exercisePosition: 0,
-      sets: [(reps: 10, weight: 60.0)],
+      sets: [const SetValues(reps: 10, weight: 60.0)],
     );
   });
   tearDown(() => env.dispose());

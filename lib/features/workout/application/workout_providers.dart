@@ -3,6 +3,7 @@ import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/domain/calculations/records.dart';
+import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/plans/plan_logic.dart';
 import 'package:gym_tracker/domain/training/training_aids.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
@@ -49,6 +50,29 @@ class RestTimerController extends _$RestTimerController {
   void stop() => state = null;
 }
 
+/// The stopwatch of a timed set (at most one runs; null = none).
+@Riverpod(keepAlive: true)
+class SetStopwatchController extends _$SetStopwatchController {
+  @override
+  SetStopwatch? build() => null;
+
+  void start(int setId) => state = SetStopwatch(
+    setId: setId,
+    startedAt: ref.read(clockProvider).now(),
+  );
+
+  /// Stops the stopwatch of [setId] and returns the elapsed seconds (null
+  /// if it was not running for that set).
+  int? stop(int setId) {
+    final current = state;
+    if (current == null || current.setId != setId) return null;
+    state = null;
+    return current.elapsedSeconds(ref.read(clockProvider).now());
+  }
+
+  void cancel() => state = null;
+}
+
 /// All user actions of the active workout. Every action writes to the DB
 /// immediately; the UI updates through the watched streams.
 /// keepAlive: the actions use their [Ref] after awaits; an auto-disposed
@@ -93,6 +117,8 @@ class WorkoutActions {
   PlanRepository get _plans => _ref.read(planRepositoryProvider);
   RestTimerController get _rest =>
       _ref.read(restTimerControllerProvider.notifier);
+  SetStopwatchController get _stopwatch =>
+      _ref.read(setStopwatchControllerProvider.notifier);
 
   /// Returns the running session or starts a new, empty one.
   Future<int> startOrResume() async {
@@ -116,7 +142,11 @@ class WorkoutActions {
         sessionId: sessionId,
         exerciseId: target.exerciseId,
         exercisePosition: i,
-        sets: planPrefill(target, last),
+        sets: planPrefill(
+          target,
+          last,
+          tracking: await _trackingOf(target.exerciseId),
+        ),
       );
     }
     return sessionId;
@@ -138,22 +168,33 @@ class WorkoutActions {
       sessionId: sessionId,
       exerciseId: exerciseId,
       exercisePosition: nextExercisePosition(groups),
-      sets: initialSetsFor(last),
+      sets: initialSetsFor(last, tracking: await _trackingOf(exerciseId)),
     );
   }
+
+  Future<ExerciseTracking> _trackingOf(int exerciseId) async =>
+      (await _ref.read(exerciseRepositoryProvider).getById(exerciseId))
+          ?.tracking ??
+      ExerciseTracking.weightReps;
 
   Future<void> addSet(int sessionId, SessionExerciseGroup group) async {
     final last = await _repo.lastPerformance(
       group.exerciseId,
       excludeSessionId: sessionId,
     );
-    final values = nextSetValues(group.sets, last);
+    final values = nextSetValues(
+      group.sets,
+      last,
+      tracking: await _trackingOf(group.exerciseId),
+    );
     await _repo.addSet(
       sessionId: sessionId,
       exerciseId: group.exerciseId,
       exercisePosition: group.position,
       reps: values.reps,
       weight: values.weight,
+      durationSeconds: values.durationSeconds,
+      distanceMeters: values.distanceMeters,
       completed: false,
     );
   }
@@ -166,13 +207,16 @@ class WorkoutActions {
     await _repo.setCompleted(set.id, completed: completed);
     if (!completed) return;
     if (!set.isWarmup) {
-      final records = newRecords(
-        weight: set.weight,
-        reps: set.reps,
-        previous: await _ref
-            .read(progressRepositoryProvider)
-            .bestBefore(set.exerciseId, excludeSetId: set.id),
-      );
+      final previous = await _ref
+          .read(progressRepositoryProvider)
+          .bestBefore(set.exerciseId, excludeSetId: set.id);
+      final records = set.durationSeconds != null
+          ? newTimedRecords(
+              durationSeconds: set.durationSeconds,
+              distanceMeters: set.distanceMeters,
+              previous: previous,
+            )
+          : newRecords(weight: set.weight, reps: set.reps, previous: previous);
       if (records.isNotEmpty) {
         _ref
             .read(recordCelebrationProvider.notifier)
@@ -192,6 +236,31 @@ class WorkoutActions {
 
   Future<void> updateValues(int setId, {int? reps, double? weight}) =>
       _repo.updateSet(setId, reps: reps, weight: weight);
+
+  /// Duration (seconds) of a timed set.
+  Future<void> updateDuration(int setId, int seconds) =>
+      _repo.updateSet(setId, durationSeconds: seconds);
+
+  /// Starts the stopwatch of an open timed set (a running rest ends: the
+  /// next set has begun).
+  void startStopwatch(SetEntry set) {
+    if (set.isCompleted) return;
+    _rest.stop();
+    _stopwatch.start(set.id);
+  }
+
+  /// Stops the stopwatch of [set]: the measured time becomes the set's
+  /// duration and the set is ticked off (records, rest timer).
+  Future<void> stopStopwatch(SetEntry set) async {
+    final seconds = _stopwatch.stop(set.id);
+    if (seconds == null) return;
+    await _repo.updateSet(set.id, durationSeconds: seconds);
+    await setCompleted(set.copyWith(durationSeconds: seconds), completed: true);
+  }
+
+  /// Distance of a cardio set (null = not logged).
+  Future<void> updateDistance(int setId, int? meters) =>
+      _repo.updateDistance(setId, meters);
 
   /// RPE of a set (null = none).
   Future<void> setRpe(int setId, double? rpe) => _repo.updateRpe(setId, rpe);
@@ -230,7 +299,12 @@ class WorkoutActions {
   Future<void> toggleWarmup(SetEntry set) =>
       _repo.updateSet(set.id, isWarmup: !set.isWarmup);
 
-  Future<void> deleteSet(int setId) => _repo.deleteSet(setId);
+  Future<void> deleteSet(int setId) {
+    if (_ref.read(setStopwatchControllerProvider)?.setId == setId) {
+      _stopwatch.cancel();
+    }
+    return _repo.deleteSet(setId);
+  }
 
   Future<void> removeExercise(int sessionId, int exerciseId) =>
       _repo.removeExerciseFromSession(sessionId, exerciseId);
@@ -239,6 +313,7 @@ class WorkoutActions {
   /// completed set is deleted instead of saved.
   Future<void> finish(int sessionId, {required bool hasCompletedSets}) async {
     _rest.stop();
+    _stopwatch.cancel();
     if (hasCompletedSets) {
       await _repo.finishSession(sessionId);
     } else {
@@ -248,6 +323,7 @@ class WorkoutActions {
 
   Future<void> discard(int sessionId) async {
     _rest.stop();
+    _stopwatch.cancel();
     await _repo.deleteSession(sessionId);
   }
 }
