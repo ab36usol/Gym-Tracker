@@ -125,8 +125,7 @@ Alle Daten bleiben auf deinem Gerät.
 ## Installation
 
 Die App gibt es nicht im Google Play Store. Fertige Android-Versionen
-werden hier unter **[Releases](../../releases)** veröffentlicht
-(die erste Version folgt).
+werden hier unter **[Releases](../../releases)** veröffentlicht.
 
 **Voraussetzungen:** Android 7.0 oder neuer, ein aktuelles Handy
 (64-Bit, ARM – das sind praktisch alle Handys der letzten Jahre).
@@ -243,7 +242,7 @@ flutter build apk --release      # Android-APK
 - [x] Zeit- und Cardio-Übungen mit Stoppuhr, Dauer und Distanz
 
 **Als Nächstes**
-- [ ] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
+- [x] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
 
 **Ideen für später**
 - [ ] Supersätze, Einheit lbs
