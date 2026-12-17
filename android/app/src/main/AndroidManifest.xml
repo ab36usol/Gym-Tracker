@@ -1,4 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Rest timer notifications (RestTimerNotifications.kt). The app is
+         not distributed via Google Play, USE_EXACT_ALARM is granted at
+         install time (API 33+); SCHEDULE_EXACT_ALARM covers API 31-32. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
     <application
         android:label="Gym Tracker"
         android:name="${applicationName}"
@@ -21,6 +29,9 @@
               android:resource="@style/NormalTheme"
               />
         </activity>
+        <receiver
+            android:name=".RestAlarmReceiver"
+            android:exported="false" />
         <!-- Launcher icons: one alias per AppIconStyle, switched at runtime by
              MainActivity.setLauncherIcon. Only the default (progress) is
              enabled here. Names must match AppIconStyle (never rename). -->

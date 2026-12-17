@@ -127,4 +127,22 @@ void main() {
       expect(shortened.total, Duration.zero);
     });
   });
+
+  group('restNotificationTime', () {
+    final now = DateTime(2026, 12, 17, 18);
+    final timer = RestTimer.start(now, const Duration(seconds: 90));
+
+    test('end of a running rest', () {
+      expect(
+        restNotificationTime(timer, now, enabled: true),
+        now.add(const Duration(seconds: 90)),
+      );
+    });
+
+    test('nothing without timer, after the end or when switched off', () {
+      expect(restNotificationTime(null, now, enabled: true), isNull);
+      expect(restNotificationTime(timer, timer.endsAt, enabled: true), isNull);
+      expect(restNotificationTime(timer, now, enabled: false), isNull);
+    });
+  });
 }

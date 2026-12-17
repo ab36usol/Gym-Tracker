@@ -151,3 +151,15 @@ class RestTimer {
     );
   }
 }
+
+/// End time for a background rest notification: the end of a running
+/// [timer], or null (no timer, already over, or notifications [enabled]
+/// switched off).
+DateTime? restNotificationTime(
+  RestTimer? timer,
+  DateTime now, {
+  required bool enabled,
+}) {
+  if (!enabled || timer == null || timer.isFinished(now)) return null;
+  return timer.endsAt;
+}

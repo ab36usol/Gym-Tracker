@@ -270,12 +270,15 @@ class _DaySummaryCard extends ConsumerWidget {
     Widget stat(String key, String value, String label) => Expanded(
       child: Column(
         children: [
-          Text(
-            value,
-            key: Key(key),
-            style: theme.textTheme.titleLarge,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          // Large values (volume) shrink instead of being cut off.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              key: Key(key),
+              style: theme.textTheme.titleLarge,
+              maxLines: 1,
+            ),
           ),
           Text(label, style: theme.textTheme.labelSmall),
         ],
@@ -295,7 +298,11 @@ class _DaySummaryCard extends ConsumerWidget {
                   'Dauer',
                 ),
                 stat('summarySets', '${summary.workingSets}', 'Sätze'),
-                stat('summaryVolume', formatVolume(summary.volume), 'Volumen'),
+                stat(
+                  'summaryVolume',
+                  formatVolume(summary.volume.roundToDouble()),
+                  'Volumen',
+                ),
                 stat('summaryExercises', '$exercises', 'Übungen'),
               ],
             ),

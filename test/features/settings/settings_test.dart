@@ -142,6 +142,22 @@ void main() {
     await unmountApp(tester);
   });
 
+  testWidgets('rest notifications can be switched off and on', (tester) async {
+    await openSettings(tester);
+    SwitchListTile toggle() =>
+        tester.widget(find.byKey(const Key('restNotifications')));
+
+    await tapTile(tester, 'restNotifications');
+    expect(toggle().value, isFalse);
+    expect(env.restNotifications.calls, isEmpty);
+
+    await tapTile(tester, 'restNotifications');
+    expect(toggle().value, isTrue);
+    // Switching on asks for the permission (Android 13+).
+    expect(env.restNotifications.calls, ['permission']);
+    await unmountApp(tester);
+  });
+
   testWidgets('export writes a backup file', (tester) async {
     await openSettings(tester);
     await tapTile(tester, 'exportBackup');

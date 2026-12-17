@@ -1,7 +1,9 @@
 package de.alexander.gym_tracker
 
+import android.Manifest
 import android.content.ComponentName
 import android.content.pm.PackageManager
+import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -24,6 +26,39 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gym_tracker/rest_timer")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "schedule" -> {
+                        val endsAt = call.argument<Number>("endsAt")?.toLong()
+                        if (endsAt == null) {
+                            result.error("bad_args", "endsAt missing", null)
+                        } else {
+                            RestTimerNotifications.schedule(applicationContext, endsAt)
+                            result.success(null)
+                        }
+                    }
+                    "cancel" -> {
+                        RestTimerNotifications.cancel(applicationContext)
+                        result.success(null)
+                    }
+                    "requestPermission" -> {
+                        requestNotificationPermission()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /** Android 13+: ask for POST_NOTIFICATIONS (the system shows the dialog
+     *  at most twice; afterwards only the app settings can change it). */
+    private fun requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
     }
 
     /**
@@ -61,5 +96,6 @@ class MainActivity : FlutterActivity() {
     companion object {
         /** Must match AppIconStyle.defaultStyle and the manifest. */
         const val DEFAULT_ICON = "progress"
+        private const val REQUEST_NOTIFICATIONS = 3001
     }
 }

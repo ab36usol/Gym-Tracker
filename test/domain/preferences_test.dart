@@ -47,4 +47,23 @@ void main() {
     }
     expect(AppIconStyle.selectable, contains(AppIconStyle.defaultStyle));
   });
+
+  test('rest notifications: default on, stored as true/false', () {
+    expect(const UserPreferences().restNotifications, isTrue);
+    expect(
+      UserPreferences.fromStorage(const {'rest_notifications': 'false'})
+          .restNotifications,
+      isFalse,
+    );
+    expect(
+      UserPreferences.fromStorage(const {'rest_notifications': 'kaputt'})
+          .restNotifications,
+      isTrue,
+    );
+    expect(
+      const UserPreferences(restNotifications: false)
+          .toStorage()['rest_notifications'],
+      'false',
+    );
+  });
 }

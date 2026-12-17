@@ -154,6 +154,17 @@ integration_test/
   `recordCelebrationProvider`; `RecordCelebrationOverlay` on the workout
   page shows banner + confetti (own painter, no package) for
   `kCelebrationDuration`, tap dismisses, haptic feedback.
+- Rest notifications (phase 9): `RestNotificationSync` (wraps the router in
+  `app.dart`) hands a running rest to the system while the app is hidden
+  (`AppLifecycleListener` onHide/onShow, `restNotificationTime` in
+  `workout_logic.dart`): `RestNotifications` (`core/platform`, Android
+  channel `gym_tracker/rest_timer`, no-op on Windows). Android
+  (`RestTimerNotifications.kt`): silent countdown notification (system
+  chronometer) + exact alarm → `RestAlarmReceiver` posts "Pause vorbei"
+  (sound + vibration); both removed when the app is visible again.
+  `USE_EXACT_ALARM` is fine because the app is not on Google Play.
+  Permission (Android 13+) is requested at the first rest of an app run;
+  setting `UserPreferences.restNotifications` (default on).
 - Time: `clockProvider` / `clockTickProvider` (1 s ticks). Tests override both
   (`TestEnv.clock`, finite tick stream) – never use `DateTime.now()` in
   features.
@@ -328,6 +339,28 @@ integration_test/
 - Short names: `enjoyerMuscleName` (e.g. Trapez, Schulter),
   `enjoyerExerciseName` drops a trailing "(…)".
 
+## Planned for phase 9: distribution to friends (user decision 2026-12-17)
+
+Plan only, and the signing key comes LAST: only when the app is complete
+or the user says so (user decision 2026-12-17). No Google Play; friends install from GitHub without the user
+touching their phones. The repo will be made PUBLIC.
+- Release signing key (own keystore, NOT in the repo; `key.properties`
+  git-ignored). All versions must use the same key, otherwise updates fail
+  (uninstall = data loss without backup). User must back the key up.
+- Release APK for arm64 only (`--split-per-abi` / `--target-platform
+  android-arm64`, ~20–25 MB instead of 64 MB); version in `pubspec.yaml`.
+- GitHub Releases: tag `vX.Y.Z` → GitHub Actions workflow builds the
+  signed APK (keystore as encrypted secrets) and attaches it to the release.
+- Updates for friends via **Obtainium** (open-source app that watches the
+  GitHub releases and offers updates).
+- No in-app update check for now (app stays offline).
+- Before the first release: check Google's developer-verification rules for
+  sideloaded apps (announced for 2026+).
+- When the time comes, give the user a DETAILED step-by-step guide (German):
+  creating/backing up the keystore, GitHub secrets, making the repo public,
+  publishing a release, and a short guide for friends (download APK, allow
+  unknown sources, Play Protect, Obtainium setup).
+
 ## Planned for phase 11 (user request 2026-12-17): share training as image
 
 Plan only – not started. Share today's (or any finished) training as ONE
@@ -342,8 +375,24 @@ compact image that can be sent directly via messengers (WhatsApp etc.).
 - Sharing behind an interface in `core/platform/` (Android: system share
   sheet; Windows: save file / copy). New package (e.g. share_plus) must
   support Windows AND Android – check first.
-- Entry points still open (probably: after finishing a workout and on the
-  read-only session page). Decide with the user first.
+- Entry points (user decision 2026-12-17): (1) right after "Training
+  beenden" (completion screen/dialog with "Teilen"), (2) on "Heute" once
+  today's training is finished (in the page content, NOT in the bottom
+  navigation bar – it is full). Optional extra: share the overall
+  statistics ("Übersicht" dashboard) as an image, button inside the
+  Fortschritt/statistics view.
+- Phone testing (privacy, user requirement): only check that the Android
+  share sheet opens (adb `dumpsys activity`, no screenshots while the sheet
+  or a messenger is visible), close it with Back; never send anything,
+  never read contacts/chats. The user does the real WhatsApp test.
+
+## README & screenshots
+
+- `README.md` (German) shows `docs/screenshots/*.png`. They are GENERATED
+  from the real app with demo data (never personal data):
+  `flutter test tool/generate_screenshots_test.dart` (390 × 844, 2.5×,
+  Roboto from the Flutter SDK, real shadows). Rerun after visible UI
+  changes; adjust the demo data in `_seedDemo`.
 
 ## Performance rules (target: mid-range phone, 60 fps)
 
@@ -369,8 +418,7 @@ compact image that can be sent directly via messengers (WhatsApp etc.).
 0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
 exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans ✅ · 5. Calendar ✅ ·
 6. Progress charts ✅ · 7. Today overview + heatmap ✅ · 8. Settings, backup,
-exercise guides ✅ (real-device profiling moved to phase 9) · 9. Android build, icon, notifications · 10. "Enjoyer" analysis ✅ · 11. Share training as image
-(favourite muscle/exercise, see above).
+exercise guides ✅ (real-device profiling moved to phase 9) · 9. Android build, icon, notifications · 10. "Enjoyer" analysis ✅ · 11. Share training as image.
 
 Later ideas (keep extensible): recovery heatmap (decay 48–72 h), weekly sets per
 muscle, progressive-overload suggestion, PR celebration, plate calculator,

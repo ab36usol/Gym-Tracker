@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gym_tracker/core/platform/app_icon_switcher.dart';
+import 'package:gym_tracker/core/platform/rest_notifications.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/backup/backup_models.dart';
@@ -88,6 +89,26 @@ class SettingsPage extends ConsumerWidget {
                 keyPrefix: 'rest',
                 onSelected: (v) => save(prefs.copyWith(defaultRestSeconds: v)),
               ),
+              if (ref.watch(restNotificationsProvider).isSupported)
+                SwitchListTile(
+                  key: const Key('restNotifications'),
+                  secondary: const Icon(Icons.notifications_active_outlined),
+                  title: const Text('Benachrichtigung bei Pausenende'),
+                  subtitle: const Text(
+                    'Zeigt die Restzeit an und meldet sich mit Ton und '
+                    'Vibration, wenn das Handy gesperrt ist oder du eine '
+                    'andere App nutzt.',
+                  ),
+                  value: prefs.restNotifications,
+                  onChanged: (v) {
+                    save(prefs.copyWith(restNotifications: v));
+                    if (v) {
+                      unawaited(
+                        ref.read(restNotificationsProvider).requestPermission(),
+                      );
+                    }
+                  },
+                ),
               _ChoiceSetting<int>(
                 title: 'Muskelkarte „Heute“',
                 subtitle:

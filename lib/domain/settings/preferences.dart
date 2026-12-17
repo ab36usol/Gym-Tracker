@@ -30,6 +30,9 @@ abstract class UserPreferences with _$UserPreferences {
     @Default(3) int heatmapSaturation,
     @Default(kDefaultRestSeconds) int defaultRestSeconds,
     @Default(AppIconStyle.defaultStyle) AppIconStyle appIcon,
+
+    /// Notify at the end of a rest while the app is in the background.
+    @Default(true) bool restNotifications,
   }) = _UserPreferences;
 
   const UserPreferences._();
@@ -38,6 +41,7 @@ abstract class UserPreferences with _$UserPreferences {
   static const String heatmapSaturationKey = 'heatmap_saturation';
   static const String defaultRestSecondsKey = 'default_rest_seconds';
   static const String appIconKey = 'app_icon';
+  static const String restNotificationsKey = 'rest_notifications';
 
   /// Parses stored values; anything missing or invalid uses the default.
   factory UserPreferences.fromStorage(Map<String, String> values) {
@@ -50,6 +54,11 @@ abstract class UserPreferences with _$UserPreferences {
     final icon = AppIconStyle.selectable
         .where((s) => s.name == values[appIconKey])
         .firstOrNull;
+    final notify = switch (values[restNotificationsKey]) {
+      'true' => true,
+      'false' => false,
+      _ => defaults.restNotifications,
+    };
     return UserPreferences(
       themeMode: theme ?? defaults.themeMode,
       heatmapSaturation:
@@ -60,6 +69,7 @@ abstract class UserPreferences with _$UserPreferences {
           ? rest
           : defaults.defaultRestSeconds,
       appIcon: icon ?? defaults.appIcon,
+      restNotifications: notify,
     );
   }
 
@@ -68,6 +78,7 @@ abstract class UserPreferences with _$UserPreferences {
     heatmapSaturationKey: '$heatmapSaturation',
     defaultRestSecondsKey: '$defaultRestSeconds',
     appIconKey: appIcon.name,
+    restNotificationsKey: '$restNotifications',
   };
 
   /// Threshold as used by `muscleHeatmapIntensity`.

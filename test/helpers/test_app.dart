@@ -7,6 +7,7 @@ import 'package:gym_tracker/app.dart';
 import 'package:gym_tracker/core/platform/app_icon_switcher.dart';
 import 'package:gym_tracker/core/platform/app_paths.dart';
 import 'package:gym_tracker/core/platform/backup_files.dart';
+import 'package:gym_tracker/core/platform/rest_notifications.dart';
 import 'package:gym_tracker/core/platform/url_opener.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
@@ -40,6 +41,9 @@ class TestEnv {
   /// Records launcher icon changes (behaves like Android).
   final FakeAppIconSwitcher appIcons = FakeAppIconSwitcher();
 
+  /// Records rest notification calls (behaves like Android).
+  final FakeRestNotifications restNotifications = FakeRestNotifications();
+
   /// Temporary app data directory (safety backups land here).
   final Directory dataDir;
 
@@ -53,6 +57,7 @@ class TestEnv {
     urlOpenerProvider.overrideWithValue(urlOpener),
     backupFilesProvider.overrideWithValue(backupFiles),
     appIconSwitcherProvider.overrideWithValue(appIcons),
+    restNotificationsProvider.overrideWithValue(restNotifications),
     appPathsProvider.overrideWithValue(FixedAppPaths(dataDir)),
     clockProvider.overrideWithValue(clock),
     // Finite stream: no periodic timer, so pumpAndSettle can settle.
@@ -82,6 +87,24 @@ class FakeAppIconSwitcher implements AppIconSwitcher {
 
   @override
   Future<void> apply(AppIconStyle style) async => applied.add(style);
+}
+
+class FakeRestNotifications implements RestNotifications {
+  /// Calls in order: `permission`, `schedule <endsAt>`, `cancel`.
+  final List<String> calls = [];
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<void> requestPermission() async => calls.add('permission');
+
+  @override
+  Future<void> schedule(DateTime endsAt) async =>
+      calls.add('schedule ${endsAt.toIso8601String()}');
+
+  @override
+  Future<void> cancel() async => calls.add('cancel');
 }
 
 class FakeBackupFiles implements BackupFiles {
