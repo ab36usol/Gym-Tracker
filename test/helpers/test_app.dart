@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/app.dart';
+import 'package:gym_tracker/core/platform/app_icon_switcher.dart';
 import 'package:gym_tracker/core/platform/app_paths.dart';
 import 'package:gym_tracker/core/platform/backup_files.dart';
 import 'package:gym_tracker/core/platform/url_opener.dart';
@@ -11,6 +12,7 @@ import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/exercises/exercise_guide.dart';
+import 'package:gym_tracker/domain/settings/app_icon_style.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/widgets/muscle_map/body_geometry.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -35,6 +37,9 @@ class TestEnv {
   /// Replaces the save/open file dialogs.
   final FakeBackupFiles backupFiles = FakeBackupFiles();
 
+  /// Records launcher icon changes (behaves like Android).
+  final FakeAppIconSwitcher appIcons = FakeAppIconSwitcher();
+
   /// Temporary app data directory (safety backups land here).
   final Directory dataDir;
 
@@ -47,6 +52,7 @@ class TestEnv {
     exerciseGuidesProvider.overrideWith((ref) async => guides),
     urlOpenerProvider.overrideWithValue(urlOpener),
     backupFilesProvider.overrideWithValue(backupFiles),
+    appIconSwitcherProvider.overrideWithValue(appIcons),
     appPathsProvider.overrideWithValue(FixedAppPaths(dataDir)),
     clockProvider.overrideWithValue(clock),
     // Finite stream: no periodic timer, so pumpAndSettle can settle.
@@ -66,6 +72,16 @@ class FixedAppPaths implements AppPaths {
 
   @override
   Future<Directory> dataDirectory() async => directory;
+}
+
+class FakeAppIconSwitcher implements AppIconSwitcher {
+  final List<AppIconStyle> applied = [];
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<void> apply(AppIconStyle style) async => applied.add(style);
 }
 
 class FakeBackupFiles implements BackupFiles {

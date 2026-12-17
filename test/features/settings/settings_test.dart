@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/data/repositories/backup_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/domain/backup/backup_models.dart';
+import 'package:gym_tracker/domain/settings/app_icon_style.dart';
 import 'package:gym_tracker/features/settings/application/backup_service.dart';
 import 'package:gym_tracker/features/settings/presentation/settings_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -121,6 +122,23 @@ void main() {
     );
     expect(find.text('2:00 min'), findsOneWidget);
     expect(find.text('45 s'), findsOneWidget);
+    await unmountApp(tester);
+  });
+
+  testWidgets('app icon can be changed (muscle icon not offered yet)', (
+    tester,
+  ) async {
+    await openSettings(tester);
+    expect(find.byKey(const Key('appIcon_muscle')), findsNothing);
+    await tester.tap(find.byKey(const Key('appIcon_kettlebell')));
+    await tester.pumpAndSettle();
+    expect(env.appIcons.applied.last, AppIconStyle.kettlebell);
+    expect(
+      find.text(
+        'Das neue Icon erscheint in einigen Sekunden auf dem Startbildschirm.',
+      ),
+      findsOneWidget,
+    );
     await unmountApp(tester);
   });
 

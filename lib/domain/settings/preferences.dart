@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gym_tracker/domain/settings/app_icon_style.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 
 part 'preferences.freezed.dart';
@@ -28,6 +29,7 @@ abstract class UserPreferences with _$UserPreferences {
     @Default(AppThemeMode.system) AppThemeMode themeMode,
     @Default(3) int heatmapSaturation,
     @Default(kDefaultRestSeconds) int defaultRestSeconds,
+    @Default(AppIconStyle.defaultStyle) AppIconStyle appIcon,
   }) = _UserPreferences;
 
   const UserPreferences._();
@@ -35,6 +37,7 @@ abstract class UserPreferences with _$UserPreferences {
   static const String themeModeKey = 'theme_mode';
   static const String heatmapSaturationKey = 'heatmap_saturation';
   static const String defaultRestSecondsKey = 'default_rest_seconds';
+  static const String appIconKey = 'app_icon';
 
   /// Parses stored values; anything missing or invalid uses the default.
   factory UserPreferences.fromStorage(Map<String, String> values) {
@@ -44,6 +47,9 @@ abstract class UserPreferences with _$UserPreferences {
         .firstOrNull;
     final saturation = int.tryParse(values[heatmapSaturationKey] ?? '');
     final rest = int.tryParse(values[defaultRestSecondsKey] ?? '');
+    final icon = AppIconStyle.selectable
+        .where((s) => s.name == values[appIconKey])
+        .firstOrNull;
     return UserPreferences(
       themeMode: theme ?? defaults.themeMode,
       heatmapSaturation:
@@ -53,6 +59,7 @@ abstract class UserPreferences with _$UserPreferences {
       defaultRestSeconds: rest != null && rest >= 15 && rest <= 600
           ? rest
           : defaults.defaultRestSeconds,
+      appIcon: icon ?? defaults.appIcon,
     );
   }
 
@@ -60,6 +67,7 @@ abstract class UserPreferences with _$UserPreferences {
     themeModeKey: themeMode.name,
     heatmapSaturationKey: '$heatmapSaturation',
     defaultRestSecondsKey: '$defaultRestSeconds',
+    appIconKey: appIcon.name,
   };
 
   /// Threshold as used by `muscleHeatmapIntensity`.

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gym_tracker/core/platform/app_icon_switcher.dart';
 import 'package:gym_tracker/core/router/app_router.dart';
 import 'package:gym_tracker/core/theme/app_theme.dart';
 import 'package:gym_tracker/data/providers.dart';
@@ -10,6 +13,13 @@ class GymTrackerApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Launcher icon follows the setting (also after a backup restore).
+    // `apply` is a no-op when the icon is already active.
+    ref.listen(preferencesProvider.select((p) => p.value?.appIcon), (_, icon) {
+      if (icon != null) {
+        unawaited(ref.read(appIconSwitcherProvider).apply(icon));
+      }
+    });
     final themeMode =
         ref.watch(preferencesProvider).value?.themeMode ?? AppThemeMode.system;
     return MaterialApp.router(

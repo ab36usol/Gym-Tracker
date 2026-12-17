@@ -205,8 +205,11 @@ integration_test/
   `flutter build`/`run` while another one is running). The debug
   `gym_tracker.exe` must not be running while integration tests build
   (LNK1168).
-- "C1083 ... cpp_client_wrapper/*.cc: No such file" = broken build cache
-  after interrupted/parallel builds → `flutter clean && flutter pub get`.
+- "C1083 ... cpp_client_wrapper/*.cc: No such file" = `windows/flutter/
+  ephemeral/cpp_client_wrapper` was emptied (parallel/interrupted builds or
+  outside tools) while Flutter still considers it up to date → delete
+  `windows/flutter/ephemeral` and `.dart_tool/flutter_build`, then build
+  again (`flutter clean && flutter pub get` also works, but is slower).
 
 ## Exercise guides & video links
 
@@ -251,6 +254,30 @@ integration_test/
 - Tests: `TestEnv` provides `backupFiles` (fake dialogs), `urlOpener`
   (records links), `dataDir` (temp dir). Real file IO inside `testWidgets`
   needs `tester.runAsync` (see `settings_test.dart`).
+
+## App icons (lib/widgets/app_icon/, phase 9)
+
+- Designs are code: `AppIconPainter` draws each `AppIconStyle`
+  (`domain/settings/app_icon_style.dart`) on the 108 × 108 adaptive-icon
+  grid (foreground inside the central safe zone). The same painter renders
+  the in-app previews (`AppIconPreview`).
+- Launcher files are GENERATED: `flutter test tool/generate_app_icons_test.dart`
+  writes `res/mipmap-*/ic_launcher_<style>[_foreground|_background].png`,
+  `mipmap-anydpi-v26/ic_launcher_<style>.xml` (adaptive + monochrome) and
+  `windows/runner/resources/app_icon.ico` (default style). Never edit them by
+  hand.
+- Switching (Android only): one `<activity-alias android:name=".Icon<Name>">`
+  per style; `MainActivity` has NO launcher intent filter. The channel
+  `gym_tracker/app_icon` (`MainActivity.setLauncherIcon`) enables the wanted
+  alias and disables the others (DONT_KILL_APP). `AppIconSwitcher`
+  (`core/platform`) is a no-op on Windows. The setting is
+  `UserPreferences.appIcon`; `GymTrackerApp` applies it whenever it changes
+  (also after a backup restore).
+- Default = `AppIconStyle.defaultStyle` (progress): must match the enabled
+  alias in the manifest and `DEFAULT_ICON` in Kotlin
+  (`test/widgets/app_icon_test.dart` checks this). Never rename styles.
+  `AppIconStyle.selectable` = icons offered in the settings (muscle: redesign
+  pending user approval).
 
 ## Progress (lib/features/progress/)
 

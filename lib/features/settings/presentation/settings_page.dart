@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gym_tracker/core/platform/app_icon_switcher.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/backup/backup_models.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
 import 'package:gym_tracker/features/settings/application/backup_service.dart';
+import 'package:gym_tracker/widgets/app_icon/app_icon_painter.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Rest time label: "45 s", "1:30 min".
@@ -56,6 +58,25 @@ class SettingsPage extends ConsumerWidget {
                       save(prefs.copyWith(themeMode: s.single)),
                 ),
               ),
+              if (ref.watch(appIconSwitcherProvider).isSupported) ...[
+                const _SectionTitle('App-Icon'),
+                _AppIconPicker(
+                  selected: prefs.appIcon,
+                  onSelected: (icon) {
+                    save(prefs.copyWith(appIcon: icon));
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Das neue Icon erscheint in einigen Sekunden '
+                            'auf dem Startbildschirm.',
+                          ),
+                        ),
+                      );
+                  },
+                ),
+              ],
               const _SectionTitle('Training'),
               _ChoiceSetting<int>(
                 title: 'Standard-Pausenzeit',
@@ -101,6 +122,66 @@ class SettingsPage extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AppIconPicker extends StatelessWidget {
+  const _AppIconPicker({required this.selected, required this.onSelected});
+
+  final AppIconStyle selected;
+  final ValueChanged<AppIconStyle> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 8,
+        children: [
+          for (final icon in AppIconStyle.selectable)
+            InkWell(
+              key: Key('appIcon_${icon.name}'),
+              borderRadius: BorderRadius.circular(16),
+              onTap: icon == selected ? null : () => onSelected(icon),
+              child: Padding(
+                padding: const EdgeInsets.all(6),
+                child: SizedBox(
+                  width: 76,
+                  child: Column(
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            width: 3,
+                            color: icon == selected
+                                ? theme.colorScheme.primary
+                                : Colors.transparent,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(3),
+                          child: AppIconPreview(style: icon, size: 56),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        icon.label,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: icon == selected ? FontWeight.w600 : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
