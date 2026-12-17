@@ -372,8 +372,20 @@ touching their phones. The repo will be made PUBLIC.
 - Updates for friends via **Obtainium** (open-source app that watches the
   GitHub releases and offers updates).
 - No in-app update check for now (app stays offline).
-- Before the first release: check Google's developer-verification rules for
-  sideloaded apps (announced for 2026+).
+- Google developer verification (checked 2026-12-17): rolls out from
+  30.09.2026 in select regions, globally in 2027. Free "limited
+  distribution" account for hobbyists = up to 20 devices, no ID/fee
+  (friends accept an invitation). Revisit before 2027.
+- DONE 2026-12-17: release keystore `C:\Users\Alexa\GymTracker-Schluessel\
+  gym-tracker-release.jks` (alias `gymtracker`, password in LIESMICH.txt
+  there, user backs it up; cert SHA-256 b145e37b…825a). `android/
+  key.properties` (git-ignored) points to it; `build.gradle.kts` signs
+  release builds with it, falls back to the debug key without it.
+  `.github/workflows/release.yml`: tag `vX.Y.Z` (must match pubspec
+  version) -> analyze, test, signed arm64 APK `gym-tracker-vX.Y.Z.apk`
+  attached to the GitHub release; refuses debug-signed APKs. Secrets:
+  ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS.
+  Release = bump `version:` in pubspec, commit, tag, push tag.
 - When the time comes, give the user a DETAILED step-by-step guide (German):
   creating/backing up the keystore, GitHub secrets, making the repo public,
   publishing a release, and a short guide for friends (download APK, allow
