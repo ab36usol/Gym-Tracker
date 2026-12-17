@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
+import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/plans/plan_models.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
@@ -12,6 +13,7 @@ import 'package:gym_tracker/features/exercises/application/exercise_providers.da
 import 'package:gym_tracker/features/plans/application/plan_providers.dart';
 import 'package:gym_tracker/features/workout/application/workout_providers.dart';
 import 'package:gym_tracker/features/workout/presentation/exercise_picker_sheet.dart';
+import 'package:gym_tracker/features/workout/presentation/record_celebration.dart';
 import 'package:gym_tracker/features/workout/presentation/rest_timer_bar.dart';
 import 'package:gym_tracker/features/workout/presentation/workout_exercise_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -144,44 +146,71 @@ class _ActiveWorkout extends ConsumerWidget {
       bottomNavigationBar: const RestTimerBar(),
       body: details.isLoading && details.value == null
           ? const Center(child: CircularProgressIndicator())
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
-              itemCount: groups.length + 1,
-              itemBuilder: (context, i) {
-                if (i == groups.length) {
-                  return Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: [
-                        if (groups.isEmpty) ...[
-                          Text(
-                            'Füge deine erste Übung hinzu.',
-                            style: Theme.of(context).textTheme.bodyLarge,
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                        FilledButton.tonalIcon(
-                          key: const Key('addExercise'),
-                          onPressed: () => unawaited(addExercise()),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Übung hinzufügen'),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-                final group = groups[i];
-                return WorkoutExerciseCard(
-                  key: ValueKey(group.exerciseId),
-                  sessionId: session.id,
-                  group: group,
-                  exercise: byId[group.exerciseId],
-                  target: targets[group.exerciseId],
-                );
-              },
+          : Stack(
+              children: [
+                Positioned.fill(
+                  child: _list(
+                    context,
+                    ref,
+                    groups,
+                    byId,
+                    targets,
+                    addExercise,
+                  ),
+                ),
+                Positioned.fill(
+                  child: RecordCelebrationOverlay(
+                    exerciseNames: {for (final e in exercises) e.id: e.name},
+                  ),
+                ),
+              ],
             ),
     );
   }
+
+  Widget _list(
+    BuildContext context,
+    WidgetRef ref,
+    List<SessionExerciseGroup> groups,
+    Map<int, Exercise> byId,
+    Map<int, PlanExercise> targets,
+    Future<void> Function() addExercise,
+  ) => ListView.builder(
+    padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
+    itemCount: groups.length + 1,
+    itemBuilder: (context, i) {
+      if (i == groups.length) {
+        return Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              if (groups.isEmpty) ...[
+                Text(
+                  'Füge deine erste Übung hinzu.',
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 12),
+              ],
+              FilledButton.tonalIcon(
+                key: const Key('addExercise'),
+                onPressed: () => unawaited(addExercise()),
+                icon: const Icon(Icons.add),
+                label: const Text('Übung hinzufügen'),
+              ),
+            ],
+          ),
+        );
+      }
+      final group = groups[i];
+      return WorkoutExerciseCard(
+        key: ValueKey(group.exerciseId),
+        sessionId: session.id,
+        group: group,
+        exercise: byId[group.exerciseId],
+        target: targets[group.exerciseId],
+      );
+    },
+  );
 
   Future<void> _finish(
     BuildContext context,

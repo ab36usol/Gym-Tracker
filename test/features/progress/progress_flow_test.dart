@@ -10,10 +10,25 @@ void main() {
   setUp(() async => env = await createTestEnv());
   tearDown(() => env.dispose());
 
-  Future<void> openProgress(WidgetTester tester, {Size? size}) async {
+  /// Opens the progress tab; [perExercise] switches from the overview
+  /// (default view) to the per-exercise charts.
+  Future<void> openProgress(
+    WidgetTester tester, {
+    Size? size,
+    bool perExercise = true,
+  }) async {
     await pumpTestApp(tester, env, size: size ?? const Size(400, 2600));
     await tapTab(tester, 'Fortschritt');
+    if (perExercise) {
+      await tester.tap(find.byKey(const Key('progressView_exercise')));
+      await tester.pumpAndSettle();
+    }
   }
+
+  testWidgets('overview without data: explanation', (tester) async {
+    await openProgress(tester, perExercise: false);
+    expect(find.text('Noch keine Trainings'), findsOneWidget);
+  });
 
   testWidgets('without data: explanation instead of charts', (tester) async {
     await openProgress(tester);
@@ -139,6 +154,52 @@ void main() {
       );
       expect(find.byKey(const Key('chartChange')), findsNothing);
       expect(find.text('≈ 116,7 kg'), findsOneWidget);
+    });
+
+    testWidgets('overview: streak, totals, weekly chart, muscles, top '
+        'exercises', (tester) async {
+      await openProgress(tester, perExercise: false);
+
+      expect(find.text('4 Wochen in Folge'), findsOneWidget);
+      String stat(String key) => tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byKey(Key(key)),
+              matching: find.byType(Text),
+            ),
+          )
+          .last
+          .data!;
+      expect(stat('statSessions'), '5');
+      expect(stat('statDuration'), '5 h');
+      expect(stat('statAvgDuration'), '1 h');
+      expect(stat('statSets'), '5'); // warm-up not counted
+      expect(find.byKey(const Key('weeklyChart')), findsOneWidget);
+      expect(find.byKey(const Key('muscleSets_chest')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(Key('topExercise_$bench')),
+          matching: find.text('4 Trainings · 4 Sätze'),
+        ),
+        findsOneWidget,
+      );
+
+      // All time: same five trainings.
+      await tester.tap(find.byKey(const Key('dashboardRange_all')));
+      await tester.pumpAndSettle();
+      expect(stat('statSessions'), '5');
+
+      // Tapping a top exercise opens its chart.
+      await tester.ensureVisible(find.byKey(Key('topExercise_$squat')));
+      await tester.tap(find.byKey(Key('topExercise_$squat')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('progressExercisePicker')),
+          matching: find.text('Kniebeuge'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('recent trainings list every set as "reps × weight"', (

@@ -147,6 +147,13 @@ integration_test/
   (`completed_at = NULL`); ticking a set completes it and starts the rest timer
   (`RestTimer`, defined by its end time; default `kDefaultRestSeconds` = 90).
 - Finishing discards open sets; a session without completed sets is deleted.
+- PR celebration: completing a working set calls
+  `ProgressRepository.bestBefore` (same Epley SQL rule) and
+  `newRecords` (`domain/calculations/records.dart`: weight / e1RM records,
+  never for the first ever set). New records go to
+  `recordCelebrationProvider`; `RecordCelebrationOverlay` on the workout
+  page shows banner + confetti (own painter, no package) for
+  `kCelebrationDuration`, tap dismisses, haptic feedback.
 - Time: `clockProvider` / `clockTickProvider` (1 s ticks). Tests override both
   (`TestEnv.clock`, finite tick stream) – never use `DateTime.now()` in
   features.
@@ -293,6 +300,17 @@ integration_test/
   value), inverse Epley `weightForReps` (12 reps ≈ 71 % 1RM), rounding to
   2,5 kg (`roundToStep`). Shown with formula explanation in
   `StrengthEstimateCard` (also on the exercise detail page).
+- The tab has two views (`ProgressView`, in `ProgressSelection`):
+  "Übersicht" (default, `DashboardView`) and "Pro Übung" (charts).
+  `selectExercise` switches to "Pro Übung". Dashboard: range
+  (`dashboardRangeProvider`), week streak (`weekStreak`: running week does
+  not break it), totals of finished sessions (`summarizeTrainings`),
+  trainings per week (`sessionsPerWeek`, own bars, no fl_chart), sets per
+  muscle (`setsPerMuscle`: primary 1, secondary 0.5) from
+  `ProgressRepository.watchExerciseUsage` (SQL), `topExercises`. Pure
+  functions in `domain/stats/dashboard.dart`.
+- Widget-test screenshots draw elevation shadows as black outlines
+  (`debugDisableShadows`) – not a bug in the app.
 - History shows every set plainly ("1.  10 × 60 kg", warm-ups "A").
 - Avoid glyphs like "→" in UI text (missing in the bundled fonts).
 

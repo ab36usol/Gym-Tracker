@@ -2,12 +2,18 @@ import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/calculations/strength_estimate.dart';
+import 'package:gym_tracker/domain/calendar/calendar_models.dart';
+import 'package:gym_tracker/domain/stats/dashboard.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'progress_providers.g.dart';
 
+/// The two views of the progress tab.
+enum ProgressView { overview, exercise }
+
 typedef ProgressSelectionState = ({
+  ProgressView view,
   int? exerciseId,
   ProgressRange range,
   ProgressMetric metric,
@@ -19,24 +25,36 @@ typedef ProgressSelectionState = ({
 class ProgressSelection extends _$ProgressSelection {
   @override
   ProgressSelectionState build() => (
+    view: ProgressView.overview,
     exerciseId: null,
     range: ProgressRange.threeMonths,
     metric: ProgressMetric.oneRepMax,
   );
 
+  void setView(ProgressView view) => state = (
+    view: view,
+    exerciseId: state.exerciseId,
+    range: state.range,
+    metric: state.metric,
+  );
+
+  /// Selects [exerciseId] and switches to the per-exercise view.
   void selectExercise(int exerciseId) => state = (
+    view: ProgressView.exercise,
     exerciseId: exerciseId,
     range: state.range,
     metric: state.metric,
   );
 
   void setRange(ProgressRange range) => state = (
+    view: state.view,
     exerciseId: state.exerciseId,
     range: range,
     metric: state.metric,
   );
 
   void setMetric(ProgressMetric metric) => state = (
+    view: state.view,
     exerciseId: state.exerciseId,
     range: state.range,
     metric: metric,
@@ -77,3 +95,25 @@ AsyncValue<OneRepMaxEstimate?> oneRepMaxEstimate(Ref ref, int exerciseId) {
         ], now: now),
       );
 }
+
+/// Period of the overview (kept alive like the exercise selection).
+@Riverpod(keepAlive: true)
+class DashboardRange extends _$DashboardRange {
+  @override
+  ProgressRange build() => ProgressRange.fourWeeks;
+
+  void select(ProgressRange range) => state = range;
+}
+
+/// All sessions (one row each, aggregated in SQL) – input for streak and
+/// weekly chart.
+@riverpod
+Stream<List<SessionOverview>> allSessionOverviews(Ref ref) => ref
+    .watch(workoutRepositoryProvider)
+    .watchSessionOverviewsBetween(DateTime(2000), DateTime(2100));
+
+/// Exercise usage (sessions/sets per exercise) in [range].
+@riverpod
+Stream<List<ExerciseUsage>> exerciseUsage(Ref ref, ProgressRange range) => ref
+    .watch(progressRepositoryProvider)
+    .watchExerciseUsage(since: range.since(ref.watch(clockProvider).now()));

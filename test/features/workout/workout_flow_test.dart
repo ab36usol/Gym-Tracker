@@ -168,4 +168,43 @@ void main() {
       expect(find.text('Training starten'), findsOneWidget);
     });
   });
+
+  testWidgets('beating a personal record is celebrated', (tester) async {
+    await pumpTestApp(tester, env);
+    await tester.tap(find.byKey(const Key('startWorkout')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('addExercise')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('exercisePickerSearch')),
+      'bankdrücken',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, 'Bankdrücken'));
+    await tester.pumpAndSettle();
+
+    // Same as last time: no record.
+    await tester.tap(byKeyPrefix('complete_').first);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('recordBanner')), findsNothing);
+    await tester.pumpAndSettle();
+
+    // 8 × 65 kg beats 62,5 kg (weight) and the 1RM.
+    final weightFields = find.descendant(
+      of: byKeyPrefix('weight_'),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(weightFields.at(1), '65');
+    await tester.pumpAndSettle();
+    await tester.tap(byKeyPrefix('complete_').at(1));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Neuer Rekord! Bankdrücken'), findsOneWidget);
+    expect(find.text('Höchstes Gewicht: 65 kg (+2,5 kg)'), findsOneWidget);
+    expect(find.textContaining('Geschätztes 1RM: 82,3 kg'), findsOneWidget);
+
+    // Disappears by itself.
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('recordBanner')), findsNothing);
+    await unmountApp(tester);
+  });
 }

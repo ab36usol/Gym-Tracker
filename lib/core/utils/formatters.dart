@@ -76,3 +76,13 @@ String formatWeekOfYear(DateTime date) {
   final week = (thursday.difference(firstDay).inDays ~/ 7) + 1;
   return 'KW $week';
 }
+
+/// Longer durations: "45 min", "1 h 05 min", "12 h".
+String formatHoursMinutes(Duration d) {
+  final safe = d.isNegative ? Duration.zero : d;
+  final h = safe.inHours;
+  final m = safe.inMinutes.remainder(60);
+  if (h == 0) return '$m min';
+  if (m == 0) return '$h h';
+  return '$h h ${m.toString().padLeft(2, '0')} min';
+}

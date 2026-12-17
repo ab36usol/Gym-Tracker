@@ -2,6 +2,7 @@ import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
+import 'package:gym_tracker/domain/calculations/records.dart';
 import 'package:gym_tracker/domain/plans/plan_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
@@ -51,6 +52,34 @@ class RestTimerController extends _$RestTimerController {
 /// immediately; the UI updates through the watched streams.
 /// keepAlive: the actions use their [Ref] after awaits; an auto-disposed
 /// provider would invalidate it mid-action.
+/// A new personal record to celebrate (shown by the workout page).
+class RecordCelebrationEvent {
+  const RecordCelebrationEvent({
+    required this.id,
+    required this.exerciseId,
+    required this.records,
+  });
+
+  /// Increasing id, so two equal records in a row are both shown.
+  final int id;
+  final int exerciseId;
+  final List<SetRecord> records;
+}
+
+/// Latest record event (null until the first record).
+@Riverpod(keepAlive: true)
+class RecordCelebration extends _$RecordCelebration {
+  @override
+  RecordCelebrationEvent? build() => null;
+
+  void celebrate(int exerciseId, List<SetRecord> records) =>
+      state = RecordCelebrationEvent(
+        id: (state?.id ?? 0) + 1,
+        exerciseId: exerciseId,
+        records: records,
+      );
+}
+
 @Riverpod(keepAlive: true)
 WorkoutActions workoutActions(Ref ref) => WorkoutActions(ref);
 
@@ -128,10 +157,26 @@ class WorkoutActions {
     );
   }
 
-  /// Ticks a set off (starts the rest timer) or un-ticks it.
+  /// Ticks a set off (starts the rest timer) or un-ticks it. A completed
+  /// working set that beats a personal record is announced via
+  /// [recordCelebrationProvider].
   Future<void> setCompleted(SetEntry set, {required bool completed}) async {
     await _repo.setCompleted(set.id, completed: completed);
     if (!completed) return;
+    if (!set.isWarmup) {
+      final records = newRecords(
+        weight: set.weight,
+        reps: set.reps,
+        previous: await _ref
+            .read(progressRepositoryProvider)
+            .bestBefore(set.exerciseId, excludeSetId: set.id),
+      );
+      if (records.isNotEmpty) {
+        _ref
+            .read(recordCelebrationProvider.notifier)
+            .celebrate(set.exerciseId, records);
+      }
+    }
     // Rest from the plan (if the session was started from a plan day).
     final dayId = (await _repo.getSession(set.sessionId))?.planDayId;
     final planRest = dayId == null

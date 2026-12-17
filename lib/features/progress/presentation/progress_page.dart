@@ -7,6 +7,7 @@ import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/progress/application/progress_providers.dart';
+import 'package:gym_tracker/features/progress/presentation/dashboard_view.dart';
 import 'package:gym_tracker/features/progress/presentation/exercise_stats.dart';
 import 'package:gym_tracker/features/progress/presentation/progress_chart.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,21 +22,57 @@ class ProgressPage extends ConsumerWidget {
     final trained = ref.watch(trainedExercisesProvider);
     final selection = ref.watch(progressSelectionProvider);
 
+    final exerciseView = switch (trained) {
+      AsyncData(:final value) when value.isEmpty => const _NoData(),
+      AsyncData(:final value) => _ProgressContent(
+        trained: value,
+        // Preselected exercise if it has data, otherwise the latest one.
+        exerciseId: value.any((t) => t.exerciseId == selection.exerciseId)
+            ? selection.exerciseId!
+            : value.first.exerciseId,
+        range: selection.range,
+        metric: selection.metric,
+      ),
+      AsyncError(:final error) => Center(child: Text('Fehler: $error')),
+      _ => const Center(child: CircularProgressIndicator()),
+    };
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Fortschritt')),
-      body: switch (trained) {
-        AsyncData(:final value) when value.isEmpty => const _NoData(),
-        AsyncData(:final value) => _ProgressContent(
-          trained: value,
-          // Preselected exercise if it has data, otherwise the latest one.
-          exerciseId: value.any((t) => t.exerciseId == selection.exerciseId)
-              ? selection.exerciseId!
-              : value.first.exerciseId,
-          range: selection.range,
-          metric: selection.metric,
+      appBar: AppBar(
+        title: const Text('Fortschritt'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<ProgressView>(
+                key: const Key('progressView'),
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: ProgressView.overview,
+                    icon: Icon(Icons.insights_outlined),
+                    label: Text('Übersicht', key: Key('progressView_overview')),
+                  ),
+                  ButtonSegment(
+                    value: ProgressView.exercise,
+                    icon: Icon(Icons.show_chart),
+                    label: Text('Pro Übung', key: Key('progressView_exercise')),
+                  ),
+                ],
+                selected: {selection.view},
+                onSelectionChanged: (s) => ref
+                    .read(progressSelectionProvider.notifier)
+                    .setView(s.single),
+              ),
+            ),
+          ),
         ),
-        AsyncError(:final error) => Center(child: Text('Fehler: $error')),
-        _ => const Center(child: CircularProgressIndicator()),
+      ),
+      body: switch (selection.view) {
+        ProgressView.overview => const DashboardView(),
+        ProgressView.exercise => exerciseView,
       },
     );
   }

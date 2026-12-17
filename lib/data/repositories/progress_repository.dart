@@ -1,8 +1,10 @@
 import 'package:drift/drift.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
+import 'package:gym_tracker/domain/calculations/records.dart';
 import 'package:gym_tracker/domain/core/date_utils.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/stats/dashboard.dart';
 
 /// Read-only statistics. Aggregation per session happens in SQL; grouping into
 /// weeks happens in the domain (`aggregateWeekly`) on those few rows.
@@ -104,6 +106,71 @@ ORDER BY last_trained DESC, se.exercise_id ASC
 
   // Keep the e1RM expression in sync with domain `estimatedOneRepMax`
   // (Epley) – covered by progress_repository_test.
+  /// Sessions and working sets per exercise since [since] (all time if
+  /// null). Aggregated in SQL.
+  Stream<List<ExerciseUsage>> watchExerciseUsage({DateTime? since}) => _db
+      .customSelect(
+        '''
+SELECT se.exercise_id AS exercise_id,
+       COUNT(DISTINCT ws.id) AS sessions,
+       COUNT(*) AS working_sets
+FROM set_entries se
+JOIN workout_sessions ws ON ws.id = se.session_id
+WHERE se.completed_at IS NOT NULL
+  AND se.is_warmup = 0
+  AND (?1 IS NULL OR ws.date >= ?1)
+GROUP BY se.exercise_id
+''',
+        variables: [Variable<DateTime>(since == null ? null : dateOnly(since))],
+        readsFrom: {_db.setEntries, _db.workoutSessions},
+      )
+      .watch()
+      .map(
+        (rows) => [
+          for (final r in rows)
+            ExerciseUsage(
+              exerciseId: r.read<int>('exercise_id'),
+              sessions: r.read<int>('sessions'),
+              workingSets: r.read<int>('working_sets'),
+            ),
+        ],
+      );
+
+  /// Best working-set values of [exerciseId] without set [excludeSetId];
+  /// null if there are no other working sets (first time).
+  Future<PreviousBest?> bestBefore(
+    int exerciseId, {
+    required int excludeSetId,
+  }) async {
+    final row = await _db
+        .customSelect(
+          '''
+SELECT COUNT(*) AS n,
+       MAX(se.weight) AS max_weight,
+       MAX(CASE WHEN se.reps > 0 AND se.weight > 0
+                THEN CASE WHEN se.reps = 1 THEN se.weight
+                          ELSE se.weight * (1 + se.reps / 30.0) END
+                ELSE 0 END) AS best_e1rm
+FROM set_entries se
+WHERE se.exercise_id = ?1
+  AND se.id != ?2
+  AND se.completed_at IS NOT NULL
+  AND se.is_warmup = 0
+''',
+          variables: [
+            Variable.withInt(exerciseId),
+            Variable.withInt(excludeSetId),
+          ],
+          readsFrom: {_db.setEntries},
+        )
+        .getSingle();
+    if (row.read<int>('n') == 0) return null;
+    return PreviousBest(
+      maxWeight: row.read<double>('max_weight'),
+      bestOneRepMax: row.read<double>('best_e1rm'),
+    );
+  }
+
   static const _summarySql = '''
 SELECT ws.id AS session_id,
        ws.date AS date,

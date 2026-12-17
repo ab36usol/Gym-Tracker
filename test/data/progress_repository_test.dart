@@ -224,4 +224,36 @@ void main() {
     expect(list.last.sessionCount, 2);
     expect(list.last.lastTrained, DateTime(2026, 12, 8, 18));
   });
+
+  test('bestBefore: best working set without the given set', () async {
+    expect(await progress.bestBefore(bench, excludeSetId: -1), isNull);
+
+    await session(DateTime(2026, 12, 10, 18), bench, [
+      (10, 60),
+      (8, 62.5),
+    ], warmupFirst: true);
+    final current = await workouts.startSession();
+    final newSet = await workouts.addSet(
+      sessionId: current,
+      exerciseId: bench,
+      reps: 5,
+      weight: 70,
+    );
+    final open = await workouts.addSet(
+      sessionId: current,
+      exerciseId: bench,
+      reps: 5,
+      weight: 200,
+      completed: false,
+    );
+
+    final best = (await progress.bestBefore(bench, excludeSetId: newSet))!;
+    // Warm-up (first set) and the open set don't count.
+    expect(best.maxWeight, 62.5);
+    expect(best.bestOneRepMax, closeTo(79.17, 0.01));
+    expect(open, isPositive);
+
+    final withNew = (await progress.bestBefore(bench, excludeSetId: open))!;
+    expect(withNew.maxWeight, 70);
+  });
 }
