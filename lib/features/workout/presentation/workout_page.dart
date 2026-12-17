@@ -266,14 +266,49 @@ class _ActiveWorkout extends ConsumerWidget {
         .read(workoutActionsProvider)
         .finish(session.id, hasCompletedSets: hasCompleted);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+    final router = GoRouter.of(context);
+    if (!hasCompleted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Training verworfen')));
+      router.go(AppRoutes.today);
+      return;
+    }
+    // This page switches to "Kein laufendes Training" once the session is
+    // finished: show the dialog on "Heute" (root navigator) instead.
+    router.go(AppRoutes.today);
+    await WidgetsBinding.instance.endOfFrame;
+    final rootContext = router.routerDelegate.navigatorKey.currentContext;
+    if (rootContext == null || !rootContext.mounted) return;
+    final share = await showDialog<bool>(
+      context: rootContext,
+      builder: (context) => AlertDialog(
+        key: const Key('workoutDoneDialog'),
+        icon: const Icon(Icons.emoji_events_outlined, size: 36),
+        title: const Text('Training gespeichert 💪'),
         content: Text(
-          hasCompleted ? 'Training gespeichert 💪' : 'Training verworfen',
+          '${formatDuration(duration)} · '
+          '${formatSetCount(totals.completedSets)} · '
+          '${formatVolume(totals.volume)}\n\n'
+          'Möchtest du dein Training als Bild teilen?',
         ),
+        actions: [
+          TextButton(
+            key: const Key('workoutDoneClose'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Fertig'),
+          ),
+          FilledButton.icon(
+            key: const Key('workoutDoneShare'),
+            onPressed: () => Navigator.pop(context, true),
+            icon: const Icon(Icons.share),
+            label: const Text('Teilen'),
+          ),
+        ],
       ),
     );
-    context.go(AppRoutes.today);
+    if (share ?? false) {
+      unawaited(router.push(AppRoutes.shareSession(session.id)));
+    }
   }
 
   Future<void> _discard(BuildContext context, WidgetRef ref) async {

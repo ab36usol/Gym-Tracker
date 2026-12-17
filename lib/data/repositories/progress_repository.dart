@@ -171,6 +171,40 @@ WHERE se.exercise_id = ?1
     );
   }
 
+  /// Best working-set values per exercise from all sessions that started
+  /// BEFORE session [sessionId] (records of a past training stay records,
+  /// even if they were beaten later). Exercises without history are absent.
+  Future<Map<int, PreviousBest>> bestBeforeSession(int sessionId) async {
+    final rows = await _db
+        .customSelect(
+          '''
+SELECT se.exercise_id AS exercise_id,
+       MAX(se.weight) AS max_weight,
+       MAX(CASE WHEN se.reps > 0 AND se.weight > 0
+                THEN CASE WHEN se.reps = 1 THEN se.weight
+                          ELSE se.weight * (1 + se.reps / 30.0) END
+                ELSE 0 END) AS best_e1rm
+FROM set_entries se
+JOIN workout_sessions ws ON ws.id = se.session_id
+WHERE se.completed_at IS NOT NULL
+  AND se.is_warmup = 0
+  AND ws.id != ?1
+  AND ws.started_at < (SELECT started_at FROM workout_sessions WHERE id = ?1)
+GROUP BY se.exercise_id
+''',
+          variables: [Variable.withInt(sessionId)],
+          readsFrom: {_db.setEntries, _db.workoutSessions},
+        )
+        .get();
+    return {
+      for (final r in rows)
+        r.read<int>('exercise_id'): PreviousBest(
+          maxWeight: r.read<double>('max_weight'),
+          bestOneRepMax: r.read<double>('best_e1rm'),
+        ),
+    };
+  }
+
   static const _summarySql = '''
 SELECT ws.id AS session_id,
        ws.date AS date,

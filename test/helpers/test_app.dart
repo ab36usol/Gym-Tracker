@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -7,6 +8,7 @@ import 'package:gym_tracker/app.dart';
 import 'package:gym_tracker/core/platform/app_icon_switcher.dart';
 import 'package:gym_tracker/core/platform/app_paths.dart';
 import 'package:gym_tracker/core/platform/backup_files.dart';
+import 'package:gym_tracker/core/platform/image_sharer.dart';
 import 'package:gym_tracker/core/platform/rest_notifications.dart';
 import 'package:gym_tracker/core/platform/url_opener.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
@@ -41,6 +43,9 @@ class TestEnv {
   /// Records launcher icon changes (behaves like Android).
   final FakeAppIconSwitcher appIcons = FakeAppIconSwitcher();
 
+  /// Records shared images instead of opening the share sheet (Android).
+  final FakeImageSharer imageSharer = FakeImageSharer();
+
   /// Records rest notification calls (behaves like Android).
   final FakeRestNotifications restNotifications = FakeRestNotifications();
 
@@ -58,6 +63,7 @@ class TestEnv {
     backupFilesProvider.overrideWithValue(backupFiles),
     appIconSwitcherProvider.overrideWithValue(appIcons),
     restNotificationsProvider.overrideWithValue(restNotifications),
+    imageSharerProvider.overrideWithValue(imageSharer),
     appPathsProvider.overrideWithValue(FixedAppPaths(dataDir)),
     clockProvider.overrideWithValue(clock),
     // Finite stream: no periodic timer, so pumpAndSettle can settle.
@@ -87,6 +93,26 @@ class FakeAppIconSwitcher implements AppIconSwitcher {
 
   @override
   Future<void> apply(AppIconStyle style) async => applied.add(style);
+}
+
+class FakeImageSharer implements ImageSharer {
+  /// Shared images: file name → PNG bytes.
+  final Map<String, Uint8List> shared = {};
+  String? lastText;
+
+  @override
+  bool get opensShareSheet => true;
+
+  @override
+  Future<bool> share(
+    Uint8List png, {
+    required String fileName,
+    required String text,
+  }) async {
+    shared[fileName] = png;
+    lastText = text;
+    return true;
+  }
 }
 
 class FakeRestNotifications implements RestNotifications {

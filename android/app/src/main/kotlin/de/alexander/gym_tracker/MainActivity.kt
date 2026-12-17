@@ -26,6 +26,7 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        registerShareChannel(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gym_tracker/rest_timer")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -47,6 +48,28 @@ class MainActivity : FlutterActivity() {
                         result.success(null)
                     }
                     else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun registerShareChannel(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gym_tracker/share")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "shareImage") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val bytes = call.argument<ByteArray>("bytes")
+                val fileName = call.argument<String>("fileName")
+                if (bytes == null || fileName == null) {
+                    result.error("bad_args", "bytes/fileName missing", null)
+                    return@setMethodCallHandler
+                }
+                try {
+                    ImageShare.share(this, bytes, fileName, call.argument<String>("text") ?: "")
+                    result.success(null)
+                } catch (e: Exception) {
+                    result.error("share_failed", e.message, null)
                 }
             }
     }

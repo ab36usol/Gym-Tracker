@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Files the share sheet may read (ImageShare.kt): only the app cache
+     folder "shared", which holds the latest share image. -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+</paths>

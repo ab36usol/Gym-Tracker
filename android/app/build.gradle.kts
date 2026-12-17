@@ -47,3 +47,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // FileProvider for sharing images (ImageShare.kt).
+    implementation("androidx.core:core:1.13.1")
+}

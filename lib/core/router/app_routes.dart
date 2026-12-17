@@ -20,6 +20,9 @@ abstract final class AppRoutes {
   /// A performed workout (read-only detail), opened from the calendar.
   static String session(int sessionId) => '/calendar/sessions/$sessionId';
 
+  /// Share image of a finished workout; full-screen, outside the shell.
+  static String shareSession(int sessionId) => '/share/sessions/$sessionId';
+
   static const String exerciseNew = '/exercises/new';
   static String exerciseDetail(int id) => '/exercises/$id';
   static String exerciseEdit(int id) => '/exercises/$id/edit';

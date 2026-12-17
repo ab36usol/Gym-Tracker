@@ -220,6 +220,23 @@ void main() {
       await _pumpApp(tester, env);
       await _shot(tester, '1_heute');
 
+      // The share image itself (as sent via messenger) + its preview page.
+      await tester.ensureVisible(find.byKey(const Key('shareToday')));
+      await tester.tap(find.byKey(const Key('shareToday')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '9_teilen');
+      await tester.tap(find.byKey(const Key('shareImage')));
+      for (var i = 0; i < 50 && env.imageSharer.shared.isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      File('$_outDir/teilen_bild.png')
+          .writeAsBytesSync(env.imageSharer.shared.values.single);
+      await tester.tap(find.byTooltip('Zurück'));
+      await tester.pumpAndSettle();
+
       await tapTab(tester, 'Fortschritt');
       await _shot(tester, '2_statistik');
 

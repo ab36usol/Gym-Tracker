@@ -364,30 +364,36 @@ touching their phones. The repo will be made PUBLIC.
   publishing a release, and a short guide for friends (download APK, allow
   unknown sources, Play Protect, Obtainium setup).
 
-## Planned for phase 11 (user request 2026-12-17): share training as image
+## Share training as image (phase 11, lib/features/share/)
 
-Plan only – not started. Share today's (or any finished) training as ONE
-compact image that can be sent directly via messengers (WhatsApp etc.).
-- Content: date + duration, total working sets / volume, exercises with
-  their most important sets (e.g. best set per exercise), new records
-  (same rule as the PR celebration, `newRecords`), muscle map of the
-  trained muscles (`MuscleMap` + `muscleHeatmapIntensity` / `roleIntensities`).
-- Rendering: own share-card widget rendered off-screen to PNG
-  (`RepaintBoundary.toImage`, fixed size e.g. 1080 px wide, light theme,
-  app branding); summary data via pure functions in `domain/` with tests.
-- Sharing behind an interface in `core/platform/` (Android: system share
-  sheet; Windows: save file / copy). New package (e.g. share_plus) must
-  support Windows AND Android – check first.
-- Entry points (user decision 2026-12-17): (1) right after "Training
-  beenden" (completion screen/dialog with "Teilen"), (2) on "Heute" once
-  today's training is finished (in the page content, NOT in the bottom
-  navigation bar – it is full). Optional extra: share the overall
-  statistics ("Übersicht" dashboard) as an image, button inside the
-  Fortschritt/statistics view.
+- `summarizeTrainingForShare` (`domain/share/training_share.dart`): title
+  (plan day or "Training"), duration, working sets, volume, exercises with
+  `bestSetOf` (highest e1RM; bodyweight: most reps), records of the session
+  (`sessionRecords`, same rules as `newRecords`, compared with
+  `ProgressRepository.bestBeforeSession` = sessions that STARTED EARLIER),
+  `recordLines` (one line per exercise, max `kShareMaxRecordLines`),
+  max `kShareMaxExercises` exercises ("+ N").
+- `TrainingShareCard`: fixed 360 logical px, always light theme, rendered
+  with `kSharePixelRatio` 3 → 1080 px PNG via `RepaintBoundary.toImage` on
+  `ShareTrainingPage` (`AppRoutes.shareSession(id)`, full-screen preview +
+  "Teilen"). Muscle map is laid out at 300 px (front + back side by side,
+  needs ≥ `kMuscleMapSideBySideMinWidth`) and scaled down with FittedBox.
+- `ImageSharer` (`core/platform`): Android `ImageShare.kt` (channel
+  `gym_tracker/share`) writes `cache/shared/<file>` (only the latest kept)
+  and opens the system share sheet via FileProvider
+  (`${applicationId}.share`, `res/xml/share_paths.xml`, androidx.core);
+  Windows: "Bild speichern" dialog (file_picker). No new pub package.
+- Entry points: dialog "Training gespeichert" after finishing (shown on
+  "Heute" via the root navigator – the workout page switches to "Kein
+  laufendes Training"), button `shareToday` on "Heute" (latest finished
+  training), share icon `shareSession` on the session detail page.
+- Tests: `TestEnv.imageSharer` (`FakeImageSharer`, records PNGs); rendering
+  needs `tester.runAsync` polling (see `test/features/share/share_test.dart`).
 - Phone testing (privacy, user requirement): only check that the Android
   share sheet opens (adb `dumpsys activity`, no screenshots while the sheet
   or a messenger is visible), close it with Back; never send anything,
   never read contacts/chats. The user does the real WhatsApp test.
+- Open (optional): share the statistics overview as an image.
 
 ## README & screenshots
 
@@ -418,12 +424,41 @@ compact image that can be sent directly via messengers (WhatsApp etc.).
 
 ## Phases
 
-0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
-exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans ✅ · 5. Calendar ✅ ·
-6. Progress charts ✅ · 7. Today overview + heatmap ✅ · 8. Settings, backup,
-exercise guides ✅ (real-device profiling moved to phase 9) · 9. Android build, icon, notifications · 10. "Enjoyer" analysis ✅ · 11. Share training as image.
+Done ✅: 0. Setup · 1. Data model + drift + seed + domain logic ·
+2. MuscleMap + SVG + exercise library · 3. Active workout + rest timer ·
+4. Plans · 5. Calendar · 6. Progress charts · 7. Today overview + heatmap ·
+8. Settings, backup, exercise guides · 10. "Enjoyer" analysis ·
+11. Share training as image.
+Also done (between phases): PR celebration, statistics dashboard,
+selectable app icons, rest notifications, rest timer switch, README with
+generated screenshots, MIT license.
 
-Later ideas (keep extensible): recovery heatmap (decay 48–72 h), weekly sets per
-muscle, progressive-overload suggestion, PR celebration, plate calculator,
-supersets, warm-up calculator, body weight/measurements, reminders, home-screen
-widget, Health Connect, optional cloud sync, CSV export, stats dashboard.
+9. Android build, icon, notifications – IN PROGRESS. Still open:
+   - Phone test of rest notifications (user taps "Zulassen") and of the
+     rest timer switch.
+   - Profiling on the Pixel (`flutter run --profile`).
+   - Muscle-map app icon: redesign waits for the user's decision.
+   - Distribution (see "Planned for phase 9: distribution"): signing key,
+     arm64 APK, GitHub Actions release, Obtainium – LAST, only when the app
+     is complete or the user says so.
+   - Optional from phase 11: share the statistics overview as an image.
+
+Proposed next phases (suggestions 2026-12-17, NOT confirmed – agree on
+scope/order with the user before starting):
+
+12. Onboarding & templates – first-start intro (what the app does, data stays
+    local, backup hint), ready-made plans (full body, upper/lower, push/pull/
+    legs) to copy and adapt; important because friends start with an empty
+    app.
+13. Training aids – progressive-overload suggestion ("last time 8 × 80 kg,
+    try 82,5 kg"), warm-up calculator, plate calculator (which plates per
+    side), set notes/RPE in the UI.
+14. Body data – body weight and measurements with charts (local only),
+    optional progress photos (stay on the device, excluded from sharing).
+15. Recovery & motivation – recovery heatmap (decay 48–72 h: which muscles
+    are fresh), weekly goals (trainings/sets per muscle), achievements/badges
+    (fits "Enjoyer"), reminders for planned trainings (notifications).
+16. More training types – supersets/circuits, time-based exercises (plank,
+    cardio: duration/distance), lbs as unit.
+17. Data & integration – CSV export, home-screen widget (today/streak),
+    Health Connect, optional English UI for international friends.

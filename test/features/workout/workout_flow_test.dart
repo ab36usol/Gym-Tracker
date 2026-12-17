@@ -105,6 +105,10 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('confirmFinish')));
     await tester.pumpAndSettle();
+    // "Training gespeichert" offers to share; close it.
+    expect(find.byKey(const Key('workoutDoneDialog')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('workoutDoneClose')));
+    await tester.pumpAndSettle();
 
     // Back on "Heute", no running workout any more.
     expect(find.widgetWithText(AppBar, 'Heute'), findsOneWidget);

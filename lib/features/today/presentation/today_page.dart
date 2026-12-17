@@ -265,6 +265,17 @@ class _DaySummaryCard extends ConsumerWidget {
         ? (ref.watch(clockTickProvider).value ?? ref.watch(clockProvider).now())
         : ref.read(clockProvider).now();
     final summary = summarizeDay(sessions, now: now);
+    // "Training teilen" shares the most recently finished training.
+    final latestFinished = sessions
+        .where((o) => o.session.isFinished)
+        .fold<SessionOverview?>(
+          null,
+          (latest, o) =>
+              latest == null ||
+                  o.session.startedAt.isAfter(latest.session.startedAt)
+              ? o
+              : latest,
+        );
     final exercises = ref.watch(todayTrainedMusclesProvider).value?.length ?? 0;
 
     Widget stat(String key, String value, String label) => Expanded(
@@ -328,6 +339,23 @@ class _DaySummaryCard extends ConsumerWidget {
                 onTap: () => o.session.isFinished
                     ? context.go(AppRoutes.session(o.session.id))
                     : unawaited(context.push(AppRoutes.workout)),
+              ),
+            if (latestFinished != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.tonalIcon(
+                    key: const Key('shareToday'),
+                    onPressed: () => unawaited(
+                      context.push(
+                        AppRoutes.shareSession(latestFinished.session.id),
+                      ),
+                    ),
+                    icon: const Icon(Icons.share),
+                    label: const Text('Training teilen'),
+                  ),
+                ),
               ),
           ],
         ),

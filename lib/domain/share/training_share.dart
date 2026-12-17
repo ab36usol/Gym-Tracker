@@ -1,0 +1,165 @@
+import 'package:gym_tracker/domain/calculations/records.dart';
+import 'package:gym_tracker/domain/calculations/strength.dart';
+import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/workout/workout_logic.dart';
+import 'package:gym_tracker/domain/workout/workout_models.dart';
+
+/// Exercises shown on the share image; the rest is summed up as "+ N".
+const int kShareMaxExercises = 7;
+
+/// Exercises with records shown on the share image (one line each).
+const int kShareMaxRecordLines = 3;
+
+/// One exercise of a shared training.
+class ShareExercise {
+  const ShareExercise({
+    required this.exerciseId,
+    required this.name,
+    required this.workingSets,
+    required this.bestSet,
+  });
+
+  final int exerciseId;
+  final String name;
+  final int workingSets;
+
+  /// Strongest working set (highest e1RM; bodyweight: most reps).
+  final SetEntry bestSet;
+}
+
+/// A personal record set in the shared training.
+class ShareRecord {
+  const ShareRecord({required this.exerciseName, required this.record});
+
+  final String exerciseName;
+  final SetRecord record;
+}
+
+/// Everything the share image shows about one finished training.
+class TrainingShareSummary {
+  const TrainingShareSummary({
+    required this.title,
+    required this.date,
+    required this.duration,
+    required this.workingSets,
+    required this.volume,
+    required this.exercises,
+    required this.records,
+    required this.musclesByExercise,
+  });
+
+  /// Plan day name or "Training".
+  final String title;
+  final DateTime date;
+  final Duration duration;
+  final int workingSets;
+  final double volume;
+
+  /// In session order; only exercises with working sets.
+  final List<ShareExercise> exercises;
+  final List<ShareRecord> records;
+
+  /// Input for `muscleHeatmapIntensity` (trained exercises only).
+  final Map<int, Map<MuscleId, MuscleRole>> musclesByExercise;
+
+  /// Records grouped by exercise (in session order), one line each.
+  List<(String, List<SetRecord>)> get recordLines {
+    final lines = <String, List<SetRecord>>{};
+    for (final r in records) {
+      (lines[r.exerciseName] ??= []).add(r.record);
+    }
+    return [for (final e in lines.entries) (e.key, e.value)];
+  }
+
+  /// Exercises on the image and how many are left out.
+  List<ShareExercise> get shownExercises =>
+      exercises.take(kShareMaxExercises).toList();
+  int get hiddenExercises => exercises.length > kShareMaxExercises
+      ? exercises.length - kShareMaxExercises
+      : 0;
+}
+
+/// Builds the share summary of a finished training.
+///
+/// [previousBest] = best values per exercise from trainings BEFORE this one
+/// (exercises without history: no entry → no records, like the in-workout
+/// celebration). [exerciseNames] / [exerciseMuscles] by exercise id.
+TrainingShareSummary summarizeTrainingForShare({
+  required WorkoutSessionDetails details,
+  required DateTime now,
+  required Map<int, String> exerciseNames,
+  required Map<int, Map<MuscleId, MuscleRole>> exerciseMuscles,
+  required Map<int, PreviousBest> previousBest,
+  String? planDayName,
+}) {
+  final session = details.session;
+  final exercises = <ShareExercise>[];
+  final records = <ShareRecord>[];
+  for (final group in groupSetsByExercise(details.sets)) {
+    final working = group.sets.where((s) => s.isWorkingSet).toList();
+    if (working.isEmpty) continue;
+    final name = exerciseNames[group.exerciseId] ?? 'Übung';
+    exercises.add(
+      ShareExercise(
+        exerciseId: group.exerciseId,
+        name: name,
+        workingSets: working.length,
+        bestSet: bestSetOf(working),
+      ),
+    );
+    for (final r in sessionRecords(working, previousBest[group.exerciseId])) {
+      records.add(ShareRecord(exerciseName: name, record: r));
+    }
+  }
+  final totals = sessionTotals(details.sets);
+  return TrainingShareSummary(
+    title: planDayName ?? 'Training',
+    date: session.date,
+    duration: session.durationAt(now),
+    workingSets: totals.completedSets,
+    volume: totals.volume,
+    exercises: exercises,
+    records: records,
+    musclesByExercise: {
+      for (final e in exercises) e.exerciseId: ?exerciseMuscles[e.exerciseId],
+    },
+  );
+}
+
+/// Strongest set: highest estimated 1RM, ties → heavier weight, then more
+/// reps. Bodyweight sets (0 kg) compare by reps.
+SetEntry bestSetOf(List<SetEntry> sets) {
+  assert(sets.isNotEmpty, 'needs at least one set');
+  double score(SetEntry s) =>
+      s.weight > 0 ? estimatedOneRepMax(s.weight, s.reps) : 0;
+  return sets.reduce((best, s) {
+    final byScore = score(s).compareTo(score(best));
+    if (byScore != 0) return byScore > 0 ? s : best;
+    final byWeight = s.weight.compareTo(best.weight);
+    if (byWeight != 0) return byWeight > 0 ? s : best;
+    return s.reps > best.reps ? s : best;
+  });
+}
+
+/// Records of one exercise in a training: the heaviest set may set a weight
+/// record, the strongest set an e1RM record (same rules as [newRecords]).
+List<SetRecord> sessionRecords(
+  List<SetEntry> workingSets,
+  PreviousBest? previous,
+) {
+  if (previous == null || workingSets.isEmpty) return const [];
+  final heaviest = workingSets.reduce((a, b) => b.weight > a.weight ? b : a);
+  final strongest = bestSetOf(workingSets);
+  return [
+    ...newRecords(
+      weight: heaviest.weight,
+      reps: heaviest.reps,
+      previous: previous,
+    ).where((r) => r.kind == RecordKind.weight),
+    ...newRecords(
+      weight: strongest.weight,
+      reps: strongest.reps,
+      previous: previous,
+    ).where((r) => r.kind == RecordKind.oneRepMax),
+  ];
+}

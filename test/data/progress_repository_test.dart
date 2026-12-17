@@ -256,4 +256,24 @@ void main() {
     final withNew = (await progress.bestBefore(bench, excludeSetId: open))!;
     expect(withNew.maxWeight, 70);
   });
+
+  test('bestBeforeSession: only trainings that started earlier', () async {
+    final first = await session(DateTime(2026, 12, 1, 18), bench, [(8, 60)]);
+    final second = await session(DateTime(2026, 12, 3, 18), bench, [
+      (10, 50),
+      (5, 70),
+    ], warmupFirst: true);
+    final later = await session(DateTime(2026, 12, 5, 18), bench, [(3, 90)]);
+
+    expect(await progress.bestBeforeSession(first), isEmpty);
+
+    final beforeSecond = await progress.bestBeforeSession(second);
+    expect(beforeSecond.keys, [bench]);
+    expect(beforeSecond[bench]!.maxWeight, 60);
+    expect(beforeSecond[bench]!.bestOneRepMax, closeTo(76, 0.01));
+
+    // Later sessions never count: the second training keeps its records.
+    final beforeLater = await progress.bestBeforeSession(later);
+    expect(beforeLater[bench]!.maxWeight, 70);
+  });
 }

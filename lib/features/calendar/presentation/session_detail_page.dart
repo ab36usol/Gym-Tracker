@@ -57,6 +57,14 @@ class SessionDetailPage extends ConsumerWidget {
               : formatDate(details.value!.session.date),
         ),
         actions: [
+          if (details.value?.session.isFinished ?? false)
+            IconButton(
+              key: const Key('shareSession'),
+              tooltip: 'Training teilen',
+              icon: const Icon(Icons.share),
+              onPressed: () =>
+                  unawaited(context.push(AppRoutes.shareSession(sessionId))),
+            ),
           if (details.value != null)
             PopupMenuButton<void>(
               key: const Key('sessionMenu'),

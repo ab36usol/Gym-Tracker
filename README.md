@@ -36,6 +36,9 @@ Alle Daten bleiben auf deinem Gerät.
   wenn der Bildschirm gesperrt ist.
 - **Rekord-Feier:** Neues Höchstgewicht oder neues geschätztes 1RM?
   Banner, Konfetti und Vibration.
+- **Training teilen:** Nach dem Training ein kompaktes Bild mit Dauer,
+  Sätzen, Volumen, Rekorden, Muskelkarte und Übungen erzeugen und direkt
+  per WhatsApp & Co. verschicken.
 - **Absturzsicher:** Jeder Satz wird sofort gespeichert, ein
   unterbrochenes Training lässt sich fortsetzen.
 
@@ -71,6 +74,11 @@ Alle Daten bleiben auf deinem Gerät.
   <img src="docs/screenshots/6_plan.png" width="200" alt="Trainingsplan" />
   <img src="docs/screenshots/7_uebung.png" width="200" alt="Übung mit Muskelkarte" />
   <img src="docs/screenshots/8_einstellungen.png" width="200" alt="Einstellungen und App-Icons" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/teilen_bild.png" width="260" alt="Geteiltes Trainingsbild" />
+  <br/><sub>So sieht ein geteiltes Training aus.</sub>
 </p>
 
 <sub>Die Bilder zeigen Demo-Daten und werden direkt aus der App erzeugt
@@ -136,12 +144,23 @@ flutter build apk --release      # Android-APK
 
 ## Roadmap
 
+**Fertig**
 - [x] Training, Pläne, Kalender, Fortschritt, Muskelkarte
 - [x] Einstellungen, Sicherung, Übungsanleitungen
 - [x] Statistik, Rekord-Feier, „Enjoyer“-Titel
-- [x] Pausen-Benachrichtigung, wählbare App-Icons
-- [ ] Training als Bild teilen (z. B. per WhatsApp)
-- [ ] Erste veröffentlichte Version (GitHub Releases)
+- [x] Pausen-Timer mit Benachrichtigung (abschaltbar), wählbare App-Icons
+- [x] Training als Bild teilen (z. B. per WhatsApp)
+
+**Als Nächstes**
+- [ ] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
+
+**Ideen für später**
+- [ ] Einstieg für neue Nutzer und fertige Trainingspläne zum Übernehmen
+- [ ] Trainingshilfen: Steigerungsvorschlag, Aufwärm- und Scheibenrechner
+- [ ] Körpergewicht und Körpermaße
+- [ ] Erholungs-Heatmap, Wochenziele, Abzeichen, Erinnerungen
+- [ ] Supersätze, Zeit-Übungen (Plank, Cardio), Einheit lbs
+- [ ] CSV-Export, Startbildschirm-Widget, Health Connect, englische Sprache
 
 ## Lizenz
 
