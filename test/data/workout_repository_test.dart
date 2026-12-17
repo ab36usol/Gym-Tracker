@@ -163,7 +163,7 @@ void main() {
     await expectation;
   });
 
-  test('watchSessionsBetween uses local days [from, to)', () async {
+  test('watchSessionOverviewsBetween uses local days [from, to)', () async {
     now = DateTime(2026, 12, 15, 23, 30);
     await repo.startSession();
     now = DateTime(2026, 12, 16, 0, 15);
@@ -172,9 +172,12 @@ void main() {
     await repo.startSession();
 
     final sessions = await repo
-        .watchSessionsBetween(DateTime(2026, 12, 16), DateTime(2026, 12, 17))
+        .watchSessionOverviewsBetween(
+          DateTime(2026, 12, 16),
+          DateTime(2026, 12, 17),
+        )
         .first;
-    expect(sessions.single.startedAt, DateTime(2026, 12, 16, 0, 15));
+    expect(sessions.single.session.startedAt, DateTime(2026, 12, 16, 0, 15));
   });
 
   test('finishSession discards sets that were never ticked off', () async {

@@ -11,6 +11,8 @@ import 'package:gym_tracker/domain/plans/plan_models.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/plans/application/plan_providers.dart';
 import 'package:gym_tracker/features/plans/presentation/start_plan_day.dart';
+import 'package:gym_tracker/widgets/async_detail_page.dart';
+import 'package:gym_tracker/widgets/confirm_dialog.dart';
 import 'package:gym_tracker/widgets/text_prompt_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -23,21 +25,11 @@ class PlanDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final plan = ref.watch(planProvider(planId));
-    return switch (plan) {
-      AsyncData(value: final p?) => _PlanScaffold(plan: p),
-      AsyncData() => Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: Text('Plan nicht gefunden')),
-      ),
-      AsyncError(:final error) => Scaffold(
-        appBar: AppBar(),
-        body: Center(child: Text('Fehler: $error')),
-      ),
-      _ => Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
-    };
+    return asyncDetailPage(
+      plan,
+      notFound: 'Plan nicht gefunden',
+      builder: (p) => _PlanScaffold(plan: p),
+    );
   }
 }
 
@@ -60,27 +52,15 @@ class _PlanScaffold extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('„${plan.name}“ löschen?'),
-        content: const Text(
+    final ok = await showConfirmDialog(
+      context,
+      title: '„${plan.name}“ löschen?',
+      message:
           'Der Plan mit allen Trainingstagen wird gelöscht. '
           'Bereits absolvierte Trainings bleiben erhalten.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Abbrechen'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Löschen'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Löschen',
     );
-    if (ok != true) return;
+    if (!ok) return;
     await ref.read(planRepositoryProvider).deletePlan(plan.id);
     if (context.mounted) context.go(AppRoutes.plans);
   }

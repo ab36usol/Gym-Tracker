@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
-import 'package:intl/intl.dart';
+import 'package:gym_tracker/widgets/chart_style.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Weekly line chart of one metric. New records are drawn as larger, amber
@@ -14,8 +14,6 @@ class ProgressChart extends StatelessWidget {
   final List<ChartPoint> points;
   final ProgressMetric metric;
 
-  static final DateFormat _axisDate = DateFormat('dd.MM.', 'de_DE');
-
   String _value(double v) => metric == ProgressMetric.volume
       ? formatVolume(v)
       : formatCalculatedWeight(v);
@@ -25,9 +23,6 @@ class ProgressChart extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final record = Colors.amber.shade700;
-    final labelStyle = theme.textTheme.labelSmall!.copyWith(
-      color: scheme.onSurfaceVariant,
-    );
 
     final ys = points.map((p) => p.y);
     final minY = ys.reduce(math.min);
@@ -49,87 +44,42 @@ class ProgressChart extends StatelessWidget {
           minY: lower,
           maxY: upper,
           clipData: const FlClipData.all(),
-          gridData: FlGridData(
-            drawVerticalLine: false,
-            getDrawingHorizontalLine: (_) => FlLine(
-              color: scheme.outlineVariant.withValues(alpha: 0.5),
-              strokeWidth: 1,
-            ),
-          ),
+          gridData: chartGrid(scheme),
           borderData: FlBorderData(show: false),
-          titlesData: FlTitlesData(
-            topTitles: const AxisTitles(),
-            rightTitles: const AxisTitles(),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 44,
-                getTitlesWidget: (value, meta) =>
-                    value == meta.min || value == meta.max
-                    ? const SizedBox.shrink()
-                    : SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          formatNumber(value, decimals: 0),
-                          style: labelStyle,
-                        ),
-                      ),
-              ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 26,
-                interval: xInterval,
-                getTitlesWidget: (value, meta) {
-                  if (value < 0 || value > maxX + 0.01) {
-                    return const SizedBox.shrink();
-                  }
-                  final first = points.first.weekStart;
-                  final day = DateTime(
-                    first.year,
-                    first.month,
-                    first.day + (value * 7).round(),
-                  );
-                  return SideTitleWidget(
-                    meta: meta,
-                    child: Text(_axisDate.format(day), style: labelStyle),
-                  );
-                },
-              ),
-            ),
+          titlesData: chartTitles(
+            theme,
+            leftReservedSize: 44,
+            maxX: maxX,
+            xInterval: xInterval,
+            dateAt: (x) {
+              final first = points.first.weekStart;
+              return DateTime(
+                first.year,
+                first.month,
+                first.day + (x * 7).round(),
+              );
+            },
           ),
-          lineTouchData: LineTouchData(
-            touchTooltipData: LineTouchTooltipData(
-              fitInsideHorizontally: true,
-              fitInsideVertically: true,
-              getTooltipColor: (_) => scheme.inverseSurface,
-              getTooltipItems: (spots) => [
-                for (final s in spots)
-                  LineTooltipItem(
-                    '${formatWeekOfYear(points[s.spotIndex].weekStart)} · '
-                    'ab ${formatShortDate(points[s.spotIndex].weekStart)}\n',
-                    theme.textTheme.labelSmall!.copyWith(
-                      color: scheme.onInverseSurface,
-                    ),
-                    children: [
+          lineTouchData: chartTouch(
+            scheme,
+            (spots) => [
+              for (final s in spots)
+                chartTooltip(
+                  theme,
+                  '${formatWeekOfYear(points[s.spotIndex].weekStart)} · '
+                  'ab ${formatShortDate(points[s.spotIndex].weekStart)}',
+                  _value(s.y),
+                  extra: [
+                    if (points[s.spotIndex].isRecord)
                       TextSpan(
-                        text: _value(s.y),
-                        style: theme.textTheme.labelLarge!.copyWith(
-                          color: scheme.onInverseSurface,
+                        text: '  Rekord',
+                        style: theme.textTheme.labelSmall!.copyWith(
+                          color: Colors.amber.shade300,
                         ),
                       ),
-                      if (points[s.spotIndex].isRecord)
-                        TextSpan(
-                          text: '  Rekord',
-                          style: theme.textTheme.labelSmall!.copyWith(
-                            color: Colors.amber.shade300,
-                          ),
-                        ),
-                    ],
-                  ),
-              ],
-            ),
+                  ],
+                ),
+            ],
           ),
           lineBarsData: [
             LineChartBarData(

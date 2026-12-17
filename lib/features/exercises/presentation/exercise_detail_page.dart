@@ -11,6 +11,7 @@ import 'package:gym_tracker/features/exercises/presentation/equipment_icon.dart'
 import 'package:gym_tracker/features/exercises/presentation/exercise_guide_section.dart';
 import 'package:gym_tracker/features/progress/application/progress_providers.dart';
 import 'package:gym_tracker/features/progress/presentation/exercise_stats.dart';
+import 'package:gym_tracker/widgets/async_detail_page.dart';
 import 'package:gym_tracker/widgets/muscle_map/muscle_map.dart';
 import 'package:gym_tracker/widgets/muscle_map/muscle_role_legend.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,21 +27,11 @@ class ExerciseDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final exercise = ref.watch(exerciseByIdProvider(exerciseId));
-    return switch (exercise) {
-      AsyncData(value: final e?) => _DetailScaffold(exercise: e),
-      AsyncData() => Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: Text('Übung nicht gefunden')),
-      ),
-      AsyncError(:final error) => Scaffold(
-        appBar: AppBar(),
-        body: Center(child: Text('Fehler: $error')),
-      ),
-      _ => Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
-    };
+    return asyncDetailPage(
+      exercise,
+      notFound: 'Übung nicht gefunden',
+      builder: (e) => _DetailScaffold(exercise: e),
+    );
   }
 }
 

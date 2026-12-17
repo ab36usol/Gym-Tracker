@@ -573,18 +573,7 @@ class _RecoveryLegend extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 360),
       child: Column(
         children: [
-          Container(
-            height: 10,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: const Color(0xFF8C8C8C)),
-              gradient: LinearGradient(
-                colors: [
-                  for (var i = 0; i <= 6; i++) muscleIntensityColor(i / 6),
-                ],
-              ),
-            ),
-          ),
+          const MuscleColorBar(),
           const SizedBox(height: 4),
           Row(
             children: [

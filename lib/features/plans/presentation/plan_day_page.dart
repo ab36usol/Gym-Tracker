@@ -13,6 +13,8 @@ import 'package:gym_tracker/features/plans/application/plan_providers.dart';
 import 'package:gym_tracker/features/plans/presentation/plan_target_sheet.dart';
 import 'package:gym_tracker/features/plans/presentation/start_plan_day.dart';
 import 'package:gym_tracker/features/workout/presentation/exercise_picker_sheet.dart';
+import 'package:gym_tracker/widgets/async_detail_page.dart';
+import 'package:gym_tracker/widgets/confirm_dialog.dart';
 import 'package:gym_tracker/widgets/text_prompt_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,21 +29,11 @@ class PlanDayPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(planDayProvider(dayId));
-    return switch (day) {
-      AsyncData(value: final d?) => _DayScaffold(day: d),
-      AsyncData() => Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: Text('Trainingstag nicht gefunden')),
-      ),
-      AsyncError(:final error) => Scaffold(
-        appBar: AppBar(),
-        body: Center(child: Text('Fehler: $error')),
-      ),
-      _ => Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
-    };
+    return asyncDetailPage(
+      day,
+      notFound: 'Trainingstag nicht gefunden',
+      builder: (d) => _DayScaffold(day: d),
+    );
   }
 }
 
@@ -76,23 +68,12 @@ class _DayScaffold extends ConsumerWidget {
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('„${day.name}“ löschen?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Abbrechen'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Löschen'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: '„${day.name}“ löschen?',
+      confirmLabel: 'Löschen',
     );
-    if (ok != true) return;
+    if (!ok) return;
     await ref.read(planRepositoryProvider).deleteDay(day.id);
     if (context.mounted) context.go(AppRoutes.plan(day.planId));
   }

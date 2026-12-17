@@ -20,6 +20,7 @@ import 'package:gym_tracker/features/workout/presentation/record_celebration.dar
 import 'package:gym_tracker/features/workout/presentation/rest_timer_bar.dart';
 import 'package:gym_tracker/features/workout/presentation/training_aid_sheets.dart';
 import 'package:gym_tracker/features/workout/presentation/workout_exercise_card.dart';
+import 'package:gym_tracker/widgets/confirm_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Active workout session (full-screen, outside the navigation shell).
@@ -370,24 +371,13 @@ class _ActiveWorkout extends ConsumerWidget {
   }
 
   Future<void> _discard(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Training verwerfen?'),
-        content: const Text('Alle Sätze dieses Trainings werden gelöscht.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Abbrechen'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Verwerfen'),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Training verwerfen?',
+      message: 'Alle Sätze dieses Trainings werden gelöscht.',
+      confirmLabel: 'Verwerfen',
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await ref.read(workoutActionsProvider).discard(session.id);
     if (context.mounted) context.go(AppRoutes.today);
   }

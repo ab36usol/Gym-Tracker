@@ -34,10 +34,9 @@ void main() {
       await repo.add(date: DateTime(2026, 12, 15), timeOfDayMinutes: 7 * 60);
       await repo.add(date: DateTime(2026, 12, 20)); // outside range
 
-      final list = await repo.getBetween(
-        DateTime(2026, 12, 15),
-        DateTime(2026, 12, 20),
-      );
+      final list = await repo
+          .watchBetween(DateTime(2026, 12, 15), DateTime(2026, 12, 20))
+          .first;
       expect(list, hasLength(3));
       expect(list.map((w) => w.date), [
         DateTime(2026, 12, 15),
@@ -56,10 +55,11 @@ void main() {
 
   test('update and delete', () async {
     final id = await repo.add(date: DateTime(2026, 12, 16));
-    final w = (await repo.getBetween(
-      DateTime(2026, 12, 16),
-      DateTime(2026, 12, 17),
-    )).single;
+    final w =
+        (await repo
+                .watchBetween(DateTime(2026, 12, 16), DateTime(2026, 12, 17))
+                .first)
+            .single;
 
     await repo.update(
       w.copyWith(
@@ -68,10 +68,11 @@ void main() {
         planDayId: pushDay,
       ),
     );
-    final moved = (await repo.getBetween(
-      DateTime(2026, 12, 18),
-      DateTime(2026, 12, 19),
-    )).single;
+    final moved =
+        (await repo
+                .watchBetween(DateTime(2026, 12, 18), DateTime(2026, 12, 19))
+                .first)
+            .single;
     expect(moved.id, id);
     expect(moved.date, DateTime(2026, 12, 18));
     expect(moved.planDayName, 'Push');
@@ -82,16 +83,20 @@ void main() {
     );
 
     await repo.delete(id);
-    expect(await repo.getBetween(DateTime(2026), DateTime(2027)), isEmpty);
+    expect(
+      await repo.watchBetween(DateTime(2026), DateTime(2027)).first,
+      isEmpty,
+    );
   });
 
   test('deleting the plan keeps the entry as free training', () async {
     await repo.add(date: DateTime(2026, 12, 16), planDayId: pushDay);
     await plans.deleteDay(pushDay);
-    final w = (await repo.getBetween(
-      DateTime(2026, 12, 16),
-      DateTime(2026, 12, 17),
-    )).single;
+    final w =
+        (await repo
+                .watchBetween(DateTime(2026, 12, 16), DateTime(2026, 12, 17))
+                .first)
+            .single;
     expect(w.planDayId, isNull);
     expect(w.planDayName, isNull);
   });
@@ -134,10 +139,12 @@ void main() {
     now = DateTime(2026, 12, 17, 8);
     final running = await workouts.startSession();
 
-    final list = await workouts.getSessionOverviewsBetween(
-      DateTime(2026, 12, 16),
-      DateTime(2026, 12, 18),
-    );
+    final list = await workouts
+        .watchSessionOverviewsBetween(
+          DateTime(2026, 12, 16),
+          DateTime(2026, 12, 18),
+        )
+        .first;
     expect(list.map((o) => o.session.id), [s1, running]);
     final first = list.first;
     expect(first.planDayName, 'Push');
@@ -153,10 +160,12 @@ void main() {
     expect(second.planDayName, isNull);
 
     expect(
-      await workouts.getSessionOverviewsBetween(
-        DateTime(2026, 12, 17),
-        DateTime(2026, 12, 18),
-      ),
+      await workouts
+          .watchSessionOverviewsBetween(
+            DateTime(2026, 12, 17),
+            DateTime(2026, 12, 18),
+          )
+          .first,
       hasLength(1),
     );
   });

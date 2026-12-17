@@ -118,19 +118,15 @@ integration_test/
   then `dart run tool/generate_muscle_svgs.dart`. Never hand-edit the SVGs.
   Path ids = `MuscleId.name`; `body` = neutral silhouette. A test checks that
   each view contains exactly the muscles of its `BodySide`.
-- Head & neck differ per view (`kHeadStyles`, active `kHeadStyle` = `a3`,
-  user decision 2026-12-17): front = face (brows, eye dots, nose, mouth),
-  hairline, neck muscles; back = hair, neck groove. Optional SVG layers
-  `shade` (darker fill, painter: body/outline mix) and `detail` (strokes).
-  Design comparison: `flutter test tool/head_preview_test.dart` (env
-  `HEAD_PREVIEW`).
-- Hands, feet and contours: `kDetailStyles`, active `kDetailStyle` = `d2`
-  (user decision 2026-12-17): hands with thumb + finger lines, feet with
-  toes (front) / heel + Achilles (back), knee caps, collar bones, ankles,
-  elbows (`detail`, under the muscles) and muscle separations in the
-  `overlay` layer ON TOP of the muscles (six-pack, quads, hamstrings,
-  calves, triceps). Comparison: `flutter test
-  tool/body_detail_preview_test.dart` (env `DETAIL_PREVIEW`).
+- Head & neck differ per view (user decision 2026-12-17, design "A3"):
+  front = face (brows, eye dots, nose, mouth), hairline, neck muscles;
+  back = hair, neck groove. Hands with thumb + finger lines, feet with toes
+  (front) / heel + Achilles (back), knee caps, collar bones, ankles, elbows
+  (design "D2"). Optional SVG layers: `shade` (darker fill, painter mixes
+  body/outline colour), `detail` (strokes under the muscles) and `overlay`
+  (muscle separations ON TOP: six-pack, quads, hamstrings, calves,
+  triceps). Defined in the generator (`frontExtras`, `frontDetail`,
+  `frontOverlay`, …); design drafts were compared as images and removed.
 - `muscleMapGeometryProvider` parses both SVGs once (keepAlive);
   `MuscleMap(intensities: …, onMuscleTap: …)` only recolours.
 - Colours: `muscleIntensityColor` – white (0) → light red (1/3) → strong red (1).
@@ -227,6 +223,11 @@ integration_test/
   calendar).
 
 ## UI gotchas
+
+- Shared helpers in `lib/widgets/`: `showConfirmDialog` (yes/no dialogs),
+  `asyncDetailPage` (loading / error / "nicht gefunden" for detail pages),
+  `showTextPrompt`, chart look `chart_style.dart` (`chartGrid`,
+  `chartTitles`, `chartTouch`, `chartTooltip`), `MuscleColorBar`.
 
 - **Every `FloatingActionButton` needs `heroTag: null`**: all shell tabs stay
   alive in one route and Flutter also collects heroes of nested navigators
@@ -485,9 +486,7 @@ touching their phones. The repo will be made PUBLIC.
   (seed `bench_press`). Secret badges show "???" until unlocked.
 - Badge art is code: `AchievementBadgePainter`
   (`widgets/achievement_badge/`, hexagon + ribbon, tier metal rim, stars);
-  per-key accent/emblems in `kAchievementLooks`. Design sheet:
-  `flutter test tool/achievement_preview_test.dart` (env
-  `ACHIEVEMENT_PREVIEW` = output path).
+  per-key accent/emblems in `kAchievementLooks`.
 - UI: `AchievementsCard` in "Übersicht" (latest 4, "N / M"),
   `AchievementsPage` at `AppRoutes.achievements` (`/progress/achievements`),
   detail sheet per badge. Finishing a workout shows new badges

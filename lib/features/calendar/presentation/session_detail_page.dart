@@ -12,6 +12,7 @@ import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/plans/application/plan_providers.dart';
 import 'package:gym_tracker/features/workout/application/workout_providers.dart';
+import 'package:gym_tracker/widgets/confirm_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Read-only view of a performed workout: all exercises with their sets.
@@ -21,27 +22,14 @@ class SessionDetailPage extends ConsumerWidget {
   final int sessionId;
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Training löschen?'),
-        content: const Text(
-          'Alle Sätze dieses Trainings werden endgültig gelöscht.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Abbrechen'),
-          ),
-          FilledButton(
-            key: const Key('confirmDeleteSession'),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Löschen'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Training löschen?',
+      message: 'Alle Sätze dieses Trainings werden endgültig gelöscht.',
+      confirmLabel: 'Löschen',
+      confirmKey: const Key('confirmDeleteSession'),
     );
-    if (ok != true) return;
+    if (!ok) return;
     await ref.read(workoutRepositoryProvider).deleteSession(sessionId);
     if (context.mounted) context.go(AppRoutes.calendar);
   }

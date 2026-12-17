@@ -35,11 +35,6 @@ class SettingsRepository {
     return session.isNotEmpty;
   }
 
-  /// Raw key/value pairs (for the backup).
-  Future<Map<String, String>> getRaw() async => {
-    for (final r in await _db.select(_db.appSettings).get()) r.key: r.value,
-  };
-
   static UserPreferences _toPreferences(List<AppSettingRow> rows) =>
       UserPreferences.fromStorage({for (final r in rows) r.key: r.value});
 }

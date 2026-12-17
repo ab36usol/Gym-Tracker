@@ -51,30 +51,8 @@ class Line {
 }
 
 // ---------------------------------------------------------------------------
-// Head & neck: differ between front and back, so the views are easy to tell
-// apart. [kHeadStyles] holds the design variants (`--head=<name>`).
-
-class HeadStyle {
-  const HeadStyle({
-    required this.front,
-    required this.back,
-    this.frontShade = const [],
-    this.backShade = const [],
-    this.frontDetail = const [],
-    this.backDetail = const [],
-  });
-
-  final List<Shape> front;
-  final List<Shape> back;
-
-  /// Slightly darker areas (hair, shadow under the chin).
-  final List<Shape> frontShade;
-  final List<Shape> backShade;
-
-  /// Thin contour lines.
-  final List<Line> frontDetail;
-  final List<Line> backDetail;
-}
+// Head & neck: differ between front and back (face vs. hair), so the views
+// are easy to tell apart.
 
 /// One closed, smooth outline from the LEFT half: [half] runs from the top
 /// centre (x = 100) to the bottom centre; the right half is mirrored. Unlike
@@ -174,85 +152,8 @@ const Line _mouth = Line([
 ], mirror: false);
 const Line _neckGroove = Line([(100, 47), (100, 58)], mirror: false);
 final Shape _eyeDot = ellipse(93.6, 29.2, 1.6, 1.15);
-const Line _eyeLid = Line([(91.2, 29.6), (93.6, 28.4), (96, 29.6)]);
 const Line _brow = Line([(90.6, 25.6), (93.6, 24.6), (96.4, 25.4)]);
 const Line _neckMuscle = Line([(90.8, 47.5), (94, 55), (97.6, 62.5)]);
-
-final Shape _chinShadow = symmetric([
-  (100, 51.8),
-  (93.5, 49.8),
-  (91.2, 51.5),
-  (93.5, 54.5),
-  (100, 56),
-]);
-
-/// The plain head before the redesign (ellipse + box neck).
-final HeadStyle _current = HeadStyle(
-  front: [
-    ellipse(100, 30, 16, 20, mirror: false),
-    const Shape([(90, 44), (110, 44), (112, 68), (88, 68)], mirror: false),
-  ],
-  back: [
-    ellipse(100, 30, 16, 20, mirror: false),
-    const Shape([(90, 44), (110, 44), (112, 68), (88, 68)], mirror: false),
-  ],
-);
-
-final Map<String, HeadStyle> kHeadStyles = {
-  'current': _current,
-  // A: face hinted (nose, mouth), neck muscles; back: hair, neck groove.
-  'a': HeadStyle(
-    front: [_headFront, _ear, _neckFront],
-    back: [_headBack, _ear, _neckBack],
-    frontShade: [_hairCap],
-    backShade: [_hairBack],
-    frontDetail: const [_nose, _mouth, _neckMuscle],
-    backDetail: const [
-      Line([(100, 47), (100, 58)], mirror: false),
-    ],
-  ),
-  // A1–A3: A with eyes (dots / lid lines / dots + brows).
-  'a1': HeadStyle(
-    front: [_headFront, _ear, _neckFront],
-    back: [_headBack, _ear, _neckBack],
-    frontShade: [_hairCap, _eyeDot],
-    backShade: [_hairBack],
-    frontDetail: const [_nose, _mouth, _neckMuscle],
-    backDetail: const [_neckGroove],
-  ),
-  'a2': HeadStyle(
-    front: [_headFront, _ear, _neckFront],
-    back: [_headBack, _ear, _neckBack],
-    frontShade: [_hairCap],
-    backShade: [_hairBack],
-    frontDetail: const [_eyeLid, _nose, _mouth, _neckMuscle],
-    backDetail: const [_neckGroove],
-  ),
-  'a3': HeadStyle(
-    front: [_headFront, _ear, _neckFront],
-    back: [_headBack, _ear, _neckBack],
-    frontShade: [_hairCap, _eyeDot],
-    backShade: [_hairBack],
-    frontDetail: const [_brow, _nose, _mouth, _neckMuscle],
-    backDetail: const [_neckGroove],
-  ),
-  // B: no face; the hair (hairline vs. back of the head) tells the side.
-  'b': HeadStyle(
-    front: [_headFront, _ear, _neckFront],
-    back: [_headBack, _ear, _neckBack],
-    frontShade: [_hairCap],
-    backShade: [_hairBack],
-    frontDetail: const [_neckMuscle],
-  ),
-  // C: shading instead of lines: nose + shadow under the chin; hair.
-  'c': HeadStyle(
-    front: [_headFront, _ear, _neckFront],
-    back: [_headBack, _ear, _neckBack],
-    frontShade: [_hairCap, _chinShadow],
-    backShade: [_hairBack],
-    frontDetail: const [_nose],
-  ),
-};
 
 // ---------------------------------------------------------------------------
 // Silhouette below the head (shared by front and back).
@@ -321,37 +222,9 @@ final List<Shape> bodyShapes = [
 ];
 
 // ---------------------------------------------------------------------------
-// Hands, feet and contour details ([kDetailStyles], `--detail=<name>`).
-// `detail` lines lie on the silhouette (under the muscles), `overlay` lines
-// are drawn on top of the muscles (muscle separations).
-
-class DetailStyle {
-  const DetailStyle({
-    required this.front,
-    required this.back,
-    this.frontDetail = const [],
-    this.backDetail = const [],
-    this.frontOverlay = const [],
-    this.backOverlay = const [],
-  });
-
-  /// Extra silhouette shapes (hands, feet).
-  final List<Shape> front;
-  final List<Shape> back;
-  final List<Line> frontDetail;
-  final List<Line> backDetail;
-  final List<Line> frontOverlay;
-  final List<Line> backOverlay;
-}
-
-final Shape _oldHand = ellipse(35, 228, 6.5, 12);
-const Shape _oldFoot = Shape([
-  (77, 390),
-  (70, 404),
-  (74, 410),
-  (90, 410),
-  (90, 390),
-]);
+// Hands, feet and contour details. `detail` lines lie on the silhouette
+// (under the muscles), `overlay` lines are drawn on top of the muscles
+// (muscle separations).
 
 // Hand hanging at the side (palm forward), fingers closed.
 const Shape _hand = Shape([
@@ -424,8 +297,6 @@ const Line _collarBone = Line([(97, 71.2), (86, 71.8), (73.5, 71)]);
 const Line _ankle = Line([(88.6, 385.5), (90.2, 389.5), (88.8, 393)]);
 const Line _achilles = Line([(84, 368), (83.8, 382), (84, 394)]);
 const Line _elbow = Line([(45.5, 151), (48.5, 155), (52, 153)]);
-const Line _palm = Line([(31.8, 229), (35, 231.2), (39.6, 229.6)]);
-const Line _knuckles = Line([(32.4, 234.5), (36, 236), (40, 234.4)]);
 
 const List<Line> _absLines = [
   Line([(89.2, 135.5), (94.5, 137), (100, 136)]),
@@ -444,61 +315,40 @@ const Line _tricepsLine = Line([
   (53.5, 136),
   (55.5, 143),
 ]);
-const Line _bicepsLine = Line([(55.5, 110), (53, 126), (52.5, 140)]);
-const Line _forearmLine = Line([(50.5, 160), (45, 180), (40.5, 200)]);
-const List<Line> _serratus = [
-  Line([(73.5, 118), (79, 121)]),
-  Line([(72.6, 126), (78.5, 129)]),
-  Line([(72, 134), (78, 137)]),
-];
-const Line _gluteLine = Line([(80, 220), (88, 233), (95, 242)]);
-const Line _pecLine = Line([(96.5, 94), (86, 92.5), (74, 90)]);
 
-final Map<String, DetailStyle> kDetailStyles = {
-  'current': DetailStyle(
-    front: [_oldHand, _oldFoot],
-    back: [_oldHand, _oldFoot],
-  ),
-  // D1: new hands/feet, knees, six-pack.
-  'd1': const DetailStyle(
-    front: [_hand, _thumb, _footFront],
-    back: [_hand, _thumb, _footBack],
-    frontDetail: [..._fingers, ..._toes, _kneeCap],
-    backDetail: [..._fingers],
-    frontOverlay: [..._absLines],
-  ),
-  // D2: + collar bones, ankles, Achilles tendon, elbows, main separations.
-  'd2': const DetailStyle(
-    front: [_hand, _thumb, _footFront],
-    back: [_hand, _thumb, _footBack],
-    frontDetail: [..._fingers, ..._toes, _kneeCap, _collarBone, _ankle],
-    backDetail: [..._fingers, _achilles, _elbow],
-    frontOverlay: [..._absLines, ..._quadLines],
-    backOverlay: [_calfSplit, _hamstringSplit, _tricepsLine],
-  ),
-  // D3: + palm/knuckles, biceps, forearm, serratus, glute and pec lines.
-  'd3': const DetailStyle(
-    front: [_hand, _thumb, _footFront],
-    back: [_hand, _thumb, _footBack],
-    frontDetail: [..._fingers, ..._toes, _kneeCap, _collarBone, _ankle, _palm],
-    backDetail: [..._fingers, _achilles, _elbow, _knuckles],
-    frontOverlay: [
-      ..._absLines,
-      ..._quadLines,
-      _bicepsLine,
-      _forearmLine,
-      ..._serratus,
-      _pecLine,
-    ],
-    backOverlay: [
-      _calfSplit,
-      _hamstringSplit,
-      _tricepsLine,
-      _forearmLine,
-      _gluteLine,
-    ],
-  ),
-};
+/// Extra silhouette shapes, darker areas and lines of each view.
+final List<Shape> frontExtras = [
+  _headFront,
+  _ear,
+  _neckFront,
+  _hand,
+  _thumb,
+  _footFront,
+];
+final List<Shape> backExtras = [
+  _headBack,
+  _ear,
+  _neckBack,
+  _hand,
+  _thumb,
+  _footBack,
+];
+final List<Shape> frontShade = [_hairCap, _eyeDot];
+final List<Shape> backShade = [_hairBack];
+const List<Line> frontDetail = [
+  _brow,
+  _nose,
+  _mouth,
+  _neckMuscle,
+  ..._fingers,
+  ..._toes,
+  _kneeCap,
+  _collarBone,
+  _ankle,
+];
+const List<Line> backDetail = [_neckGroove, ..._fingers, _achilles, _elbow];
+const List<Line> frontOverlay = [..._absLines, ..._quadLines];
+const List<Line> backOverlay = [_calfSplit, _hamstringSplit, _tricepsLine];
 
 // ---------------------------------------------------------------------------
 // Muscles – front view.
@@ -734,19 +584,25 @@ String smoothPath(List<Pt> pts) {
   final n = pts.length;
   final b = StringBuffer('M${fmt(pts[0].$1)} ${fmt(pts[0].$2)}');
   for (var i = 0; i < n; i++) {
-    final p0 = pts[(i - 1 + n) % n];
-    final p1 = pts[i];
-    final p2 = pts[(i + 1) % n];
-    final p3 = pts[(i + 2) % n];
-    const t = 6.0; // 6 = standard Catmull-Rom tension
-    final c1 = (p1.$1 + (p2.$1 - p0.$1) / t, p1.$2 + (p2.$2 - p0.$2) / t);
-    final c2 = (p2.$1 - (p3.$1 - p1.$1) / t, p2.$2 - (p3.$2 - p1.$2) / t);
     b.write(
-      'C${fmt(c1.$1)} ${fmt(c1.$2)} ${fmt(c2.$1)} ${fmt(c2.$2)} '
-      '${fmt(p2.$1)} ${fmt(p2.$2)}',
+      _segment(
+        pts[(i - 1 + n) % n],
+        pts[i],
+        pts[(i + 1) % n],
+        pts[(i + 2) % n],
+      ),
     );
   }
   return '${b}Z';
+}
+
+/// Cubic Bézier from [p1] to [p2] of a Catmull-Rom spline (standard tension
+/// 1/6) with the neighbours [p0] and [p3].
+String _segment(Pt p0, Pt p1, Pt p2, Pt p3) {
+  final c1 = (p1.$1 + (p2.$1 - p0.$1) / 6, p1.$2 + (p2.$2 - p0.$2) / 6);
+  final c2 = (p2.$1 - (p3.$1 - p1.$1) / 6, p2.$2 - (p3.$2 - p1.$2) / 6);
+  return 'C${fmt(c1.$1)} ${fmt(c1.$2)} ${fmt(c2.$1)} ${fmt(c2.$2)} '
+      '${fmt(p2.$1)} ${fmt(p2.$2)}';
 }
 
 String polygonPath(List<Pt> pts) =>
@@ -777,13 +633,7 @@ String openPath(List<Pt> pts) {
   final p = [pts.first, ...pts, pts.last];
   final b = StringBuffer('M${fmt(pts[0].$1)} ${fmt(pts[0].$2)}');
   for (var i = 1; i < p.length - 2; i++) {
-    final (p0, p1, p2, p3) = (p[i - 1], p[i], p[i + 1], p[i + 2]);
-    final c1 = (p1.$1 + (p2.$1 - p0.$1) / 6, p1.$2 + (p2.$2 - p0.$2) / 6);
-    final c2 = (p2.$1 - (p3.$1 - p1.$1) / 6, p2.$2 - (p3.$2 - p1.$2) / 6);
-    b.write(
-      'C${fmt(c1.$1)} ${fmt(c1.$2)} ${fmt(c2.$1)} ${fmt(c2.$2)} '
-      '${fmt(p2.$1)} ${fmt(p2.$2)}',
-    );
+    b.write(_segment(p[i - 1], p[i], p[i + 1], p[i + 2]));
   }
   return b.toString();
 }
@@ -799,8 +649,7 @@ String linesToD(List<Line> lines) => [
 String buildSvg(
   String title,
   Map<String, List<Shape>> muscles, {
-  required List<Shape> head,
-  List<Shape> extra = const [],
+  required List<Shape> extra,
   List<Shape> shade = const [],
   List<Line> detail = const [],
   List<Line> overlay = const [],
@@ -816,7 +665,7 @@ String buildSvg(
     )
     ..writeln(
       '  <path id="body" fill="#C4C4C4" '
-      'd="${shapesToD([...head, ...bodyShapes, ...extra])}"/>',
+      'd="${shapesToD([...bodyShapes, ...extra])}"/>',
     );
   if (shade.isNotEmpty) {
     b.writeln('  <path id="shade" fill="#A8A8A8" d="${shapesToD(shade)}"/>');
@@ -843,54 +692,27 @@ String buildSvg(
   return b.toString();
 }
 
-/// Head design used for the app assets.
-const String kHeadStyle = 'a3';
-
-/// Hands/feet/contour design used for the app assets.
-const String kDetailStyle = 'd2';
-
-/// Front and back SVG of a head + detail combination.
-(String, String) buildViews(HeadStyle head, DetailStyle detail) => (
-  buildSvg(
-    'front',
-    frontMuscles,
-    head: head.front,
-    extra: detail.front,
-    shade: head.frontShade,
-    detail: [...head.frontDetail, ...detail.frontDetail],
-    overlay: detail.frontOverlay,
-  ),
-  buildSvg(
-    'back',
-    backMuscles,
-    head: head.back,
-    extra: detail.back,
-    shade: head.backShade,
-    detail: [...head.backDetail, ...detail.backDetail],
-    overlay: detail.backOverlay,
-  ),
-);
-
-/// `--head=<name>` / `--detail=<name>` pick another [kHeadStyles] entry, `--out=<dir>` another
-/// output directory (design previews).
-void main(List<String> args) {
-  String? arg(String name) => args
-      .where((a) => a.startsWith('--$name='))
-      .map((a) => a.substring(name.length + 3))
-      .firstOrNull;
-  final style = kHeadStyles[arg('head') ?? kHeadStyle];
-  final detail = kDetailStyles[arg('detail') ?? kDetailStyle];
-  if (style == null || detail == null) {
-    print(
-      'Unknown style; heads: ${kHeadStyles.keys}, '
-      'details: ${kDetailStyles.keys}',
-    );
-    exit(64);
-  }
-  final out = arg('out') ?? 'assets/muscles';
-  Directory(out).createSync(recursive: true);
-  final (front, back) = buildViews(style, detail);
-  File('$out/front.svg').writeAsStringSync(front);
-  File('$out/back.svg').writeAsStringSync(back);
-  print('Wrote $out/front.svg and back.svg');
+void main() {
+  Directory('assets/muscles').createSync(recursive: true);
+  File('assets/muscles/front.svg').writeAsStringSync(
+    buildSvg(
+      'front',
+      frontMuscles,
+      extra: frontExtras,
+      shade: frontShade,
+      detail: frontDetail,
+      overlay: frontOverlay,
+    ),
+  );
+  File('assets/muscles/back.svg').writeAsStringSync(
+    buildSvg(
+      'back',
+      backMuscles,
+      extra: backExtras,
+      shade: backShade,
+      detail: backDetail,
+      overlay: backOverlay,
+    ),
+  );
+  print('Wrote assets/muscles/front.svg and back.svg');
 }

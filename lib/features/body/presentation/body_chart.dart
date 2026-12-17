@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/body/body_metrics.dart';
-import 'package:intl/intl.dart';
+import 'package:gym_tracker/widgets/chart_style.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Line chart of one body metric: x = days since the first entry (gaps stay
@@ -23,15 +23,10 @@ class BodyChart extends StatelessWidget {
   /// Same length as [series]; null = no average line.
   final List<double>? average;
 
-  static final DateFormat _axisDate = DateFormat('dd.MM.', 'de_DE');
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final labelStyle = theme.textTheme.labelSmall!.copyWith(
-      color: scheme.onSurfaceVariant,
-    );
     final first = series.first.date;
     final xs = [for (final e in series) daysSince(first, e.date)];
     final ys = series.map((e) => e.value);
@@ -51,81 +46,29 @@ class BodyChart extends StatelessWidget {
           minY: minY - pad,
           maxY: maxY + pad,
           clipData: const FlClipData.all(),
-          gridData: FlGridData(
-            drawVerticalLine: false,
-            getDrawingHorizontalLine: (_) => FlLine(
-              color: scheme.outlineVariant.withValues(alpha: 0.5),
-              strokeWidth: 1,
-            ),
-          ),
+          gridData: chartGrid(scheme),
           borderData: FlBorderData(show: false),
-          titlesData: FlTitlesData(
-            topTitles: const AxisTitles(),
-            rightTitles: const AxisTitles(),
-            leftTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 40,
-                getTitlesWidget: (value, meta) =>
-                    value == meta.min || value == meta.max
-                    ? const SizedBox.shrink()
-                    : SideTitleWidget(
-                        meta: meta,
-                        child: Text(
-                          formatNumber(value, decimals: 0),
-                          style: labelStyle,
-                        ),
-                      ),
-              ),
-            ),
-            bottomTitles: AxisTitles(
-              sideTitles: SideTitles(
-                showTitles: true,
-                reservedSize: 26,
-                interval: xInterval,
-                getTitlesWidget: (value, meta) {
-                  if (value < 0 || value > maxX + 0.01) {
-                    return const SizedBox.shrink();
-                  }
-                  final day = DateTime(
-                    first.year,
-                    first.month,
-                    first.day + value.round(),
-                  );
-                  return SideTitleWidget(
-                    meta: meta,
-                    child: Text(_axisDate.format(day), style: labelStyle),
-                  );
-                },
-              ),
-            ),
+          titlesData: chartTitles(
+            theme,
+            leftReservedSize: 40,
+            maxX: maxX,
+            xInterval: xInterval,
+            dateAt: (x) =>
+                DateTime(first.year, first.month, first.day + x.round()),
           ),
-          lineTouchData: LineTouchData(
-            touchTooltipData: LineTouchTooltipData(
-              fitInsideHorizontally: true,
-              fitInsideVertically: true,
-              getTooltipColor: (_) => scheme.inverseSurface,
-              getTooltipItems: (spots) => [
-                for (final s in spots)
-                  // Only the measurement line gets a tooltip.
-                  s.barIndex == (hasAverage ? 1 : 0)
-                      ? LineTooltipItem(
-                          '${formatShortDate(series[s.spotIndex].date)}\n',
-                          theme.textTheme.labelSmall!.copyWith(
-                            color: scheme.onInverseSurface,
-                          ),
-                          children: [
-                            TextSpan(
-                              text: formatBodyValue(s.y, metric.unit),
-                              style: theme.textTheme.labelLarge!.copyWith(
-                                color: scheme.onInverseSurface,
-                              ),
-                            ),
-                          ],
-                        )
-                      : null,
-              ],
-            ),
+          lineTouchData: chartTouch(
+            scheme,
+            (spots) => [
+              for (final s in spots)
+                // Only the measurement line gets a tooltip.
+                s.barIndex == (hasAverage ? 1 : 0)
+                    ? chartTooltip(
+                        theme,
+                        formatShortDate(series[s.spotIndex].date),
+                        formatBodyValue(s.y, metric.unit),
+                      )
+                    : null,
+            ],
           ),
           lineBarsData: [
             if (hasAverage)

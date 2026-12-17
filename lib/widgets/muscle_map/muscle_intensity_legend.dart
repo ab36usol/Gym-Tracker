@@ -20,18 +20,7 @@ class MuscleIntensityLegend extends StatelessWidget {
       constraints: const BoxConstraints(maxWidth: 360),
       child: Column(
         children: [
-          Container(
-            height: 10,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: const Color(0xFF8C8C8C)),
-              gradient: LinearGradient(
-                colors: [
-                  for (var i = 0; i <= 6; i++) muscleIntensityColor(i / 6),
-                ],
-              ),
-            ),
-          ),
+          const MuscleColorBar(),
           const SizedBox(height: 4),
           SizedBox(
             height: 16,
@@ -57,4 +46,21 @@ class MuscleIntensityLegend extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The heatmap colour scale as a bar (white → strong red).
+class MuscleColorBar extends StatelessWidget {
+  const MuscleColorBar({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 10,
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(5),
+      border: Border.all(color: const Color(0xFF8C8C8C)),
+      gradient: LinearGradient(
+        colors: [for (var i = 0; i <= 6; i++) muscleIntensityColor(i / 6)],
+      ),
+    ),
+  );
 }

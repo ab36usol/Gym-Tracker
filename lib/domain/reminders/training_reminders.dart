@@ -54,17 +54,11 @@ List<TrainingReminder> trainingReminders({
   for (final w in scheduled) {
     if (isScheduledDone(w, sessions)) continue;
     final time = w.timeOfDayMinutes;
+    final start = scheduledStart(w);
     final day = w.date;
     final DateTime at;
     final String body;
-    if (time != null) {
-      final start = DateTime(
-        day.year,
-        day.month,
-        day.day,
-        time ~/ 60,
-        time % 60,
-      );
+    if (time != null && start != null) {
       at = start.subtract(Duration(minutes: leadMinutes));
       body = leadMinutes == 0
           ? 'Jetzt geht es los (${_clock(time)} Uhr).'

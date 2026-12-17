@@ -53,7 +53,8 @@ void main() {
       final sets = [(10, 60.0), (8, 65.0), (5, 70.0), (12, 0.0), (1, 90.0)];
       final s = await session(DateTime(2026, 12, 16, 18), bench, sets);
 
-      final summary = (await progress.getSessionSummaries(bench)).single;
+      final summary =
+          (await progress.watchSessionSummaries(bench).first).single;
       final expected = summarizeSession(
         sessionId: s,
         date: DateTime(2026, 12, 16),
@@ -86,7 +87,8 @@ void main() {
         weight: 200,
         completed: false,
       );
-      final summary = (await progress.getSessionSummaries(bench)).single;
+      final summary =
+          (await progress.watchSessionSummaries(bench).first).single;
       expect(summary.maxWeight, 60);
       expect(summary.volume, 600);
       expect(summary.workingSets, 1);
@@ -97,13 +99,12 @@ void main() {
       await session(DateTime(2026, 12, 1, 18), bench, [(10, 55.0)]);
       await session(DateTime(2026, 12, 15, 18), bench, [(10, 60.0)]);
 
-      final all = await progress.getSessionSummaries(bench);
+      final all = await progress.watchSessionSummaries(bench).first;
       expect(all.map((s) => s.maxWeight), [50, 55, 60]);
 
-      final recent = await progress.getSessionSummaries(
-        bench,
-        since: DateTime(2026, 12, 1),
-      );
+      final recent = await progress
+          .watchSessionSummaries(bench, since: DateTime(2026, 12, 1))
+          .first;
       expect(recent.map((s) => s.maxWeight), [55, 60]);
     });
   });

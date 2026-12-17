@@ -23,11 +23,6 @@ class ProgressRepository {
     DateTime? since,
   }) => _summaryQuery(exerciseId, since).watch().map(_mapSummaries);
 
-  Future<List<SessionExerciseSummary>> getSessionSummaries(
-    int exerciseId, {
-    DateTime? since,
-  }) => _summaryQuery(exerciseId, since).get().then(_mapSummaries);
-
   /// Weekly chart data for [exerciseId] in [range].
   Stream<List<WeeklyProgress>> watchWeeklyProgress(
     int exerciseId,

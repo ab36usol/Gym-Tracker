@@ -88,21 +88,6 @@ class WorkoutRepository {
     return row == null ? null : _toSession(row);
   }
 
-  /// Sessions whose day lies in [from, to) (local days).
-  Stream<List<WorkoutSession>> watchSessionsBetween(
-    DateTime from,
-    DateTime to,
-  ) =>
-      (_db.select(_db.workoutSessions)
-            ..where(
-              (s) =>
-                  s.date.isBiggerOrEqualValue(dateOnly(from)) &
-                  s.date.isSmallerThanValue(dateOnly(to)),
-            )
-            ..orderBy([(s) => OrderingTerm.asc(s.startedAt)]))
-          .watch()
-          .map((rows) => rows.map(_toSession).toList());
-
   /// Emits the session with its sets and re-emits whenever the session or
   /// any set changes.
   Stream<WorkoutSessionDetails?> watchSessionDetails(int sessionId) async* {
@@ -363,11 +348,6 @@ class WorkoutRepository {
     DateTime from,
     DateTime to,
   ) => _overviewQuery(from, to).watch().map(_mapOverviews);
-
-  Future<List<SessionOverview>> getSessionOverviewsBetween(
-    DateTime from,
-    DateTime to,
-  ) => _overviewQuery(from, to).get().then(_mapOverviews);
 
   Selectable<QueryRow> _overviewQuery(DateTime from, DateTime to) =>
       _db.customSelect(

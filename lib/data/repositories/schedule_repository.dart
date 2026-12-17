@@ -14,9 +14,6 @@ class ScheduleRepository {
   Stream<List<ScheduledWorkout>> watchBetween(DateTime from, DateTime to) =>
       _query(from, to).watch().map(_map);
 
-  Future<List<ScheduledWorkout>> getBetween(DateTime from, DateTime to) =>
-      _query(from, to).get().then(_map);
-
   /// Entries on a single day.
   Stream<List<ScheduledWorkout>> watchDay(DateTime day) =>
       watchBetween(dateOnly(day), nextDay(day));
