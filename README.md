@@ -240,8 +240,6 @@ flutter build apk --release      # Android-APK
 - [x] Abzeichen (Bronze bis Platin, teils geheim)
 - [x] Erholungs-Karte, Wochenziele, Trainingserinnerungen
 - [x] Zeit- und Cardio-Übungen mit Stoppuhr, Dauer und Distanz
-
-**Als Nächstes**
 - [x] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
 
 **Ideen für später**
