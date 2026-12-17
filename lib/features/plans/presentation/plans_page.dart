@@ -27,7 +27,17 @@ class PlansPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final plans = ref.watch(plansProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Trainingspläne')),
+      appBar: AppBar(
+        title: const Text('Trainingspläne'),
+        actions: [
+          IconButton(
+            key: const Key('planTemplates'),
+            tooltip: 'Vorlagen',
+            icon: const Icon(Icons.auto_awesome_outlined),
+            onPressed: () => context.go(AppRoutes.planTemplates),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         // All shell tabs live in one route: the default shared hero tag would
         // clash ("multiple heroes that share the same tag").
@@ -72,8 +82,15 @@ class _EmptyPlans extends StatelessWidget {
             const SizedBox(height: 8),
             const Text(
               'Lege einen Plan mit Trainingstagen an, z. B. Push, Pull und '
-              'Beine, und starte dein Training direkt daraus.',
+              'Beine, oder übernimm eine fertige Vorlage und passe sie an.',
               textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            FilledButton.tonalIcon(
+              key: const Key('emptyPlansTemplates'),
+              onPressed: () => context.go(AppRoutes.planTemplates),
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: const Text('Vorlage verwenden'),
             ),
           ],
         ),

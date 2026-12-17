@@ -46,6 +46,10 @@ Alle Daten bleiben auf deinem Gerät.
   unterbrochenes Training lässt sich fortsetzen.
 
 ### 📋 Pläne & Kalender
+- **Fertige Planvorlagen** zum Übernehmen und Anpassen: Ganzkörper,
+  Oberkörper / Unterkörper, Push / Pull / Beine.
+- **Einführung beim ersten Start:** was die App kann, dass die Daten auf
+  dem Gerät bleiben, und wie man am besten loslegt.
 - **Trainingspläne** mit Tagen (z. B. Push / Pull / Beine), Zielen für
   Sätze, Wiederholungen, Gewicht und Pausenzeit; per Drag & Drop sortierbar.
 - **Kalender** mit absolvierten, geplanten und verpassten Trainings.
@@ -77,6 +81,11 @@ Alle Daten bleiben auf deinem Gerät.
   <img src="docs/screenshots/6_plan.png" width="200" alt="Trainingsplan" />
   <img src="docs/screenshots/7_uebung.png" width="200" alt="Übung mit Muskelkarte" />
   <img src="docs/screenshots/8_einstellungen.png" width="200" alt="Einstellungen und App-Icons" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/10_willkommen.png" width="200" alt="Einführung beim ersten Start" />
+  <img src="docs/screenshots/11_vorlagen.png" width="200" alt="Fertige Planvorlagen" />
 </p>
 
 <p align="center">
@@ -154,12 +163,12 @@ flutter build apk --release      # Android-APK
 - [x] Pausen-Timer mit Benachrichtigung (abschaltbar), wählbare App-Icons
 - [x] Training als Bild teilen (z. B. per WhatsApp)
 - [x] Trainingshilfen: Steigerungsvorschlag, Aufwärm- und Scheibenrechner, RPE
+- [x] Einführung für neue Nutzer und fertige Planvorlagen
 
 **Als Nächstes**
 - [ ] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
 
 **Ideen für später**
-- [ ] Einstieg für neue Nutzer und fertige Trainingspläne zum Übernehmen
 - [ ] Körpergewicht und Körpermaße
 - [ ] Erholungs-Heatmap, Wochenziele, Abzeichen, Erinnerungen
 - [ ] Supersätze, Zeit-Übungen (Plank, Cardio), Einheit lbs

@@ -18,6 +18,7 @@ import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/schedule_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
+import 'package:gym_tracker/domain/settings/preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/data/test_database.dart';
@@ -332,6 +333,25 @@ void main() {
       await _shot(tester, '4_training');
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('first start', () {
+    setUp(() async {
+      env = await createTestEnv();
+      await (env.db.delete(
+        env.db.appSettings,
+      )..where((s) => s.key.equals(UserPreferences.onboardingDoneKey))).go();
+    });
+
+    testWidgets('welcome and templates', (tester) async {
+      await _pumpApp(tester, env);
+      await _shot(tester, '10_willkommen');
+
+      await _go(tester, AppRoutes.planTemplates);
+      await tester.tap(find.byKey(const Key('templateDetails_full_body')));
+      await tester.pumpAndSettle();
+      await _shot(tester, '11_vorlagen');
     });
   });
 }

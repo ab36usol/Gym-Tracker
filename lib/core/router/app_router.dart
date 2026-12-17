@@ -5,8 +5,10 @@ import 'package:gym_tracker/features/calendar/presentation/session_detail_page.d
 import 'package:gym_tracker/features/exercises/presentation/exercise_detail_page.dart';
 import 'package:gym_tracker/features/exercises/presentation/exercise_edit_page.dart';
 import 'package:gym_tracker/features/exercises/presentation/exercises_page.dart';
+import 'package:gym_tracker/features/onboarding/presentation/welcome_page.dart';
 import 'package:gym_tracker/features/plans/presentation/plan_day_page.dart';
 import 'package:gym_tracker/features/plans/presentation/plan_detail_page.dart';
+import 'package:gym_tracker/features/plans/presentation/plan_templates_page.dart';
 import 'package:gym_tracker/features/plans/presentation/plans_page.dart';
 import 'package:gym_tracker/features/progress/presentation/progress_page.dart';
 import 'package:gym_tracker/features/settings/presentation/settings_page.dart';
@@ -68,6 +70,11 @@ GoRouter appRouter(Ref ref) {
                 path: AppRoutes.plans,
                 builder: (context, state) => const PlansPage(),
                 routes: [
+                  // 'templates' must come before ':planId'.
+                  GoRoute(
+                    path: 'templates',
+                    builder: (context, state) => const PlanTemplatesPage(),
+                  ),
                   GoRoute(
                     path: ':planId',
                     builder: (context, state) =>
@@ -115,6 +122,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.workout,
         builder: (context, state) => const WorkoutPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.welcome,
+        builder: (context, state) => const WelcomePage(),
       ),
       GoRoute(
         path: AppRoutes.settings,

@@ -40,7 +40,7 @@ class AppIconPainter extends CustomPainter {
     const rect = Rect.fromLTWH(0, 0, 108, 108);
     final paint = Paint();
     switch (style) {
-      case AppIconStyle.classic || AppIconStyle.muscle:
+      case AppIconStyle.classic:
         paint.shader = const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -76,8 +76,6 @@ class AppIconPainter extends CustomPainter {
         _plate(canvas);
       case AppIconStyle.kettlebell:
         _kettlebell(canvas);
-      case AppIconStyle.muscle:
-        _torso(canvas);
       case AppIconStyle.progress:
         _progress(canvas);
     }
@@ -180,81 +178,6 @@ class AppIconPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 3,
     );
-  }
-
-  /// Front upper body (V-taper) with the chest highlighted like in the
-  /// muscle map: shoulders, red chest, light-red abs.
-  void _torso(Canvas canvas) {
-    final skin = Paint()..color = _white;
-    // Neck + trapezius.
-    canvas.drawPath(
-      Path()
-        ..moveTo(48, 26)
-        ..lineTo(60, 26)
-        ..lineTo(61, 33)
-        ..quadraticBezierTo(70, 36, 76, 39)
-        ..lineTo(32, 39)
-        ..quadraticBezierTo(38, 36, 47, 33)
-        ..close(),
-      skin,
-    );
-    // Torso: wide shoulders tapering to the waist.
-    final torso = Path()
-      ..moveTo(30, 42)
-      ..quadraticBezierTo(31, 36, 40, 36)
-      ..lineTo(68, 36)
-      ..quadraticBezierTo(77, 36, 78, 42)
-      ..quadraticBezierTo(77, 54, 71, 60)
-      ..quadraticBezierTo(66, 72, 67, 84)
-      ..lineTo(41, 84)
-      ..quadraticBezierTo(42, 72, 37, 60)
-      ..quadraticBezierTo(31, 54, 30, 42)
-      ..close();
-    canvas.drawPath(torso, skin);
-    // Deltoids (light grey caps).
-    final delt = Paint()..color = _white;
-    for (final side in [-1.0, 1.0]) {
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(54 + side * 21, 44),
-          width: 11,
-          height: 14,
-        ),
-        delt,
-      );
-    }
-    // Chest.
-    final chest = Paint()..color = _red;
-    for (final side in [-1.0, 1.0]) {
-      final x = 54 + side * 1.2;
-      final outer = 54 + side * 16;
-      canvas.drawPath(
-        Path()
-          ..moveTo(x, 41)
-          ..lineTo(outer - side * 1, 41)
-          ..quadraticBezierTo(outer + side * 1, 50, outer - side * 4, 55)
-          ..quadraticBezierTo(54 + side * 7, 58, x, 55)
-          ..close(),
-        chest,
-      );
-    }
-    // Abs (2 × 3).
-    final abs = Paint()..color = const Color(0xFFF4A6A6);
-    for (var row = 0; row < 3; row++) {
-      for (final side in [-1.0, 1.0]) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(
-              center: Offset(54 + side * 4.2, 62.5 + row * 6.8),
-              width: 7,
-              height: 5.6,
-            ),
-            const Radius.circular(1.8),
-          ),
-          abs,
-        );
-      }
-    }
   }
 
   /// Rising bars with a trend line.

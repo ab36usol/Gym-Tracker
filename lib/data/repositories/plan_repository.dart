@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/domain/plans/plan_models.dart';
+import 'package:gym_tracker/domain/plans/plan_templates.dart';
 
 /// Workout plans → days → exercises with targets.
 class PlanRepository {
@@ -66,6 +67,51 @@ class PlanRepository {
           WorkoutPlansCompanion.insert(name: name.trim(), note: Value(note)),
         );
   }
+
+  /// Copies [template] into a new plan (days, exercises, targets) in one
+  /// transaction. Exercises are matched by seed key; missing ones (deleted
+  /// built-ins) are skipped. Returns the new plan id.
+  Future<int> createPlanFromTemplate(PlanTemplate template) =>
+      _db.transaction(() async {
+        final keys = {
+          for (final d in template.days)
+            for (final e in d.exercises) e.seedKey,
+        };
+        final rows = await (_db.select(
+          _db.exercises,
+        )..where((e) => e.seedKey.isIn(keys))).get();
+        final idByKey = {for (final r in rows) r.seedKey!: r.id};
+        final planId = await createPlan(template.name, note: template.note);
+        for (final (dayPos, day) in template.days.indexed) {
+          final dayId = await _db
+              .into(_db.planDays)
+              .insert(
+                PlanDaysCompanion.insert(
+                  planId: planId,
+                  name: day.name,
+                  position: dayPos,
+                ),
+              );
+          var position = 0;
+          for (final e in day.exercises) {
+            final exerciseId = idByKey[e.seedKey];
+            if (exerciseId == null) continue;
+            await _db
+                .into(_db.planExercises)
+                .insert(
+                  PlanExercisesCompanion.insert(
+                    planDayId: dayId,
+                    exerciseId: exerciseId,
+                    position: position++,
+                    targetSets: Value(e.sets),
+                    targetReps: Value(e.reps),
+                    restSeconds: Value(e.restSeconds),
+                  ),
+                );
+          }
+        }
+        return planId;
+      });
 
   Future<void> updatePlan(int planId, {required String name, String? note}) {
     _checkName(name);

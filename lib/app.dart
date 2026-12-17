@@ -6,6 +6,7 @@ import 'package:gym_tracker/core/router/app_router.dart';
 import 'package:gym_tracker/core/theme/app_theme.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
+import 'package:gym_tracker/features/onboarding/presentation/onboarding_gate.dart';
 import 'package:gym_tracker/features/workout/presentation/rest_notification_sync.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,8 +38,9 @@ class GymTrackerApp extends ConsumerWidget {
       supportedLocales: const [Locale('de', 'DE')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       routerConfig: ref.watch(appRouterProvider),
-      builder: (context, child) =>
-          RestNotificationSync(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => OnboardingGate(
+        child: RestNotificationSync(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

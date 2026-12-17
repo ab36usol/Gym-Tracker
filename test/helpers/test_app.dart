@@ -16,6 +16,7 @@ import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/exercises/exercise_guide.dart';
 import 'package:gym_tracker/domain/settings/app_icon_style.dart';
+import 'package:gym_tracker/domain/settings/preferences.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/widgets/muscle_map/body_geometry.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -182,6 +183,16 @@ Future<TestEnv> createTestEnv() async {
   await initializeDateFormatting('de_DE');
   final db = createTestDatabase();
   await db.select(db.exercises).get(); // opens + seeds the database now
+  // Existing tests start in the app, not in the welcome intro
+  // (onboarding tests delete this row again).
+  await db
+      .into(db.appSettings)
+      .insert(
+        AppSettingsCompanion.insert(
+          key: UserPreferences.onboardingDoneKey,
+          value: 'true',
+        ),
+      );
   final guides = parseExerciseGuides(
     await File(kExerciseGuideAsset).readAsString(),
   );

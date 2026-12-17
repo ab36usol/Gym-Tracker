@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/platform/app_icon_switcher.dart';
 import 'package:gym_tracker/core/platform/rest_notifications.dart';
+import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/backup/backup_models.dart';
@@ -153,6 +155,12 @@ class SettingsPage extends ConsumerWidget {
                   'Kein Konto, keine Cloud. Sichere deine Daten regelmäßig '
                   'über „Sicherung exportieren“.',
                 ),
+              ),
+              ListTile(
+                key: const Key('showWelcome'),
+                leading: const Icon(Icons.waving_hand_outlined),
+                title: const Text('Einführung ansehen'),
+                onTap: () => context.go(AppRoutes.welcome),
               ),
               ListTile(
                 key: const Key('licenses'),

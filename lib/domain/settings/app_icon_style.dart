@@ -5,7 +5,6 @@ enum AppIconStyle {
   light('Hantel hell'),
   plate('Hantelscheibe'),
   kettlebell('Kettlebell'),
-  muscle('Muskelkarte'),
   progress('Fortschritt');
 
   const AppIconStyle(this.label);
@@ -15,7 +14,7 @@ enum AppIconStyle {
   /// Icon of a fresh install (and of the Windows exe).
   static const AppIconStyle defaultStyle = AppIconStyle.progress;
 
-  /// Offered in the settings. `muscle` waits for its redesign to be approved.
+  /// Offered in the settings, in this order.
   static const List<AppIconStyle> selectable = [
     progress,
     classic,

@@ -297,8 +297,9 @@ integration_test/
 - Default = `AppIconStyle.defaultStyle` (progress): must match the enabled
   alias in the manifest and `DEFAULT_ICON` in Kotlin
   (`test/widgets/app_icon_test.dart` checks this). Never rename styles.
-  `AppIconStyle.selectable` = icons offered in the settings (muscle: redesign
-  pending user approval).
+  `AppIconStyle.selectable` = icons offered in the settings (in order).
+  The muscle-map icon was dropped (user decision 2026-12-17); a stored
+  unknown icon name falls back to the default.
 
 ## Progress (lib/features/progress/)
 
@@ -395,6 +396,27 @@ touching their phones. The repo will be made PUBLIC.
   never read contacts/chats. The user does the real WhatsApp test.
 - Open (optional): share the statistics overview as an image.
 
+## Onboarding & plan templates (phase 12)
+
+- `OnboardingGate` (wraps the router in `app.dart`, outside
+  `RestNotificationSync`) checks once per app run, when the preferences are
+  loaded: `UserPreferences.onboardingDone` false → `router.go(AppRoutes.
+  welcome)`, unless `SettingsRepository.hasUserData()` (plans or sessions:
+  update from an older version, restored backup) → flag set silently.
+- `WelcomePage` (full-screen): 3 pages (features, privacy + backup hint,
+  start choice: template / own plan / "Ohne Plan loslegen"); "Überspringen"
+  and every choice set the flag (`SettingsRepository.update`). Reopened via
+  settings "Einführung ansehen".
+- Templates are static app content: `kPlanTemplates`
+  (`domain/plans/plan_templates.dart`, exercises by seed key; a test checks
+  the keys). `PlanRepository.createPlanFromTemplate` copies days/exercises/
+  targets (no weights) in one transaction, skips missing exercises.
+  `PlanTemplatesPage` at `AppRoutes.planTemplates` (`/plans/templates`,
+  before `:planId`); entry points: plans app bar icon, empty plans page,
+  welcome page.
+- Tests: `createTestEnv` stores `onboarding_done = true`; onboarding tests
+  delete that row in `setUp` (`test/features/onboarding/`).
+
 ## Training aids (phase 13)
 
 - Pure logic in `domain/training/training_aids.dart`: `weightStepFor`
@@ -445,16 +467,16 @@ Done ✅: 0. Setup · 1. Data model + drift + seed + domain logic ·
 2. MuscleMap + SVG + exercise library · 3. Active workout + rest timer ·
 4. Plans · 5. Calendar · 6. Progress charts · 7. Today overview + heatmap ·
 8. Settings, backup, exercise guides · 10. "Enjoyer" analysis ·
-11. Share training as image · 13. Training aids.
+11. Share training as image · 12. Onboarding & templates ·
+13. Training aids.
 Also done (between phases): PR celebration, statistics dashboard,
 selectable app icons, rest notifications, rest timer switch, README with
 generated screenshots, MIT license.
 
 9. Android build, icon, notifications – IN PROGRESS. Still open:
-   - Phone test of rest notifications (user taps "Zulassen") and of the
-     rest timer switch.
-   - Profiling on the Pixel (`flutter run --profile`).
-   - Muscle-map app icon: redesign waits for the user's decision.
+   - Phone test of rest notifications (user taps "Zulassen"). The rest
+     timer switch was tested by the user; performance is fine (user,
+     2026-12-17, no profiling needed); the muscle-map icon was dropped.
    - Distribution (see "Planned for phase 9: distribution"): signing key,
      arm64 APK, GitHub Actions release, Obtainium – LAST, only when the app
      is complete or the user says so.
@@ -463,10 +485,6 @@ generated screenshots, MIT license.
 Proposed next phases (suggestions 2026-12-17, NOT confirmed – agree on
 scope/order with the user before starting):
 
-12. Onboarding & templates – first-start intro (what the app does, data stays
-    local, backup hint), ready-made plans (full body, upper/lower, push/pull/
-    legs) to copy and adapt; important because friends start with an empty
-    app.
 14. Body data – body weight and measurements with charts (local only),
     optional progress photos (stay on the device, excluded from sharing).
 15. Recovery & motivation – recovery heatmap (decay 48–72 h: which muscles

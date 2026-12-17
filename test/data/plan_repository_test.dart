@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
+import 'package:gym_tracker/domain/plans/plan_templates.dart';
 
 import 'test_database.dart';
 
@@ -130,5 +131,46 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     await repo.createPlan('A');
     await expectation;
+  });
+
+  test('createPlanFromTemplate copies days, exercises and targets', () async {
+    final template = kPlanTemplates.firstWhere((t) => t.key == 'full_body');
+    final id = await repo.createPlanFromTemplate(template);
+    final plan = (await repo.getPlan(id))!;
+    expect(plan.name, 'Ganzkörper');
+    expect(plan.note, template.note);
+    expect(plan.days.map((d) => d.name), ['Ganzkörper A', 'Ganzkörper B']);
+    final a = plan.days.first.exercises;
+    expect(a, hasLength(5));
+    expect(a.first.exerciseId, squat);
+    expect(a.first.position, 0);
+    expect(
+      (a.first.targetSets, a.first.targetReps, a.first.targetWeight),
+      (3, 8, null),
+    );
+    expect(a.first.restSeconds, 150);
+    expect(a[1].exerciseId, bench);
+  });
+
+  test('createPlanFromTemplate skips exercises that no longer exist', () async {
+    await (db.delete(db.exercises)..where((e) => e.id.equals(bench))).go();
+    const template = PlanTemplate(
+      key: 'test',
+      name: 'Test',
+      level: 'Einsteiger',
+      frequency: '2× pro Woche',
+      description: 'Beschreibung',
+      days: [
+        TemplateDay('Tag', [
+          TemplateExercise('bench_press', sets: 3, reps: 8, restSeconds: 90),
+          TemplateExercise('barbell_row', sets: 3, reps: 10, restSeconds: 90),
+        ]),
+      ],
+    );
+    final plan = (await repo.getPlan(
+      await repo.createPlanFromTemplate(template),
+    ))!;
+    final exercises = plan.days.single.exercises;
+    expect(exercises.map((e) => (e.exerciseId, e.position)), [(row, 0)]);
   });
 }

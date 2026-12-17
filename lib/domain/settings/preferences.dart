@@ -37,6 +37,9 @@ abstract class UserPreferences with _$UserPreferences {
 
     /// Notify at the end of a rest while the app is in the background.
     @Default(true) bool restNotifications,
+
+    /// The welcome intro was shown (or skipped) once.
+    @Default(false) bool onboardingDone,
   }) = _UserPreferences;
 
   const UserPreferences._();
@@ -47,6 +50,7 @@ abstract class UserPreferences with _$UserPreferences {
   static const String appIconKey = 'app_icon';
   static const String restTimerEnabledKey = 'rest_timer_enabled';
   static const String restNotificationsKey = 'rest_notifications';
+  static const String onboardingDoneKey = 'onboarding_done';
 
   /// Parses stored values; anything missing or invalid uses the default.
   factory UserPreferences.fromStorage(Map<String, String> values) {
@@ -76,6 +80,7 @@ abstract class UserPreferences with _$UserPreferences {
       appIcon: icon ?? defaults.appIcon,
       restTimerEnabled: flag(restTimerEnabledKey, defaults.restTimerEnabled),
       restNotifications: flag(restNotificationsKey, defaults.restNotifications),
+      onboardingDone: flag(onboardingDoneKey, defaults.onboardingDone),
     );
   }
 
@@ -86,6 +91,7 @@ abstract class UserPreferences with _$UserPreferences {
     appIconKey: appIcon.name,
     restTimerEnabledKey: '$restTimerEnabled',
     restNotificationsKey: '$restNotifications',
+    onboardingDoneKey: '$onboardingDone',
   };
 
   /// Threshold as used by `muscleHeatmapIntensity`.

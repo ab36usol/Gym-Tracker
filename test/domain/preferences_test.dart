@@ -80,4 +80,25 @@ void main() {
       'false',
     );
   });
+
+  test('onboarding: default not done, stored as true/false', () {
+    expect(const UserPreferences().onboardingDone, isFalse);
+    expect(
+      UserPreferences.fromStorage(const {'onboarding_done': 'true'})
+          .onboardingDone,
+      isTrue,
+    );
+    expect(
+      const UserPreferences(onboardingDone: true)
+          .toStorage()['onboarding_done'],
+      'true',
+    );
+  });
+
+  test('the removed muscle-map icon falls back to the default', () {
+    expect(
+      UserPreferences.fromStorage(const {'app_icon': 'muscle'}).appIcon,
+      AppIconStyle.defaultStyle,
+    );
+  });
 }

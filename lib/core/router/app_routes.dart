@@ -14,6 +14,12 @@ abstract final class AppRoutes {
   /// Settings incl. backup; full-screen, outside the navigation shell.
   static const String settings = '/settings';
 
+  /// Welcome intro on the first start; full-screen, outside the shell.
+  static const String welcome = '/welcome';
+
+  /// Ready-made plans to copy.
+  static const String planTemplates = '/plans/templates';
+
   static String plan(int planId) => '/plans/$planId';
   static String planDay(int planId, int dayId) => '/plans/$planId/days/$dayId';
 

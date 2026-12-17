@@ -21,6 +21,20 @@ class SettingsRepository {
     ]);
   });
 
+  /// Applies [change] to the currently stored preferences.
+  Future<void> update(
+    UserPreferences Function(UserPreferences current) change,
+  ) async => save(change(await get()));
+
+  /// Whether the user already has plans or trainings (an update from an
+  /// older version or a restored backup): then the welcome intro is skipped.
+  Future<bool> hasUserData() async {
+    final plan = await (_db.select(_db.workoutPlans)..limit(1)).get();
+    if (plan.isNotEmpty) return true;
+    final session = await (_db.select(_db.workoutSessions)..limit(1)).get();
+    return session.isNotEmpty;
+  }
+
   /// Raw key/value pairs (for the backup).
   Future<Map<String, String>> getRaw() async => {
     for (final r in await _db.select(_db.appSettings).get()) r.key: r.value,
