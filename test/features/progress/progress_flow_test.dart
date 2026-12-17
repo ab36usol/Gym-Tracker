@@ -35,6 +35,24 @@ void main() {
     expect(find.text('Noch keine Trainingsdaten'), findsOneWidget);
   });
 
+  group('with little training data', () {
+    setUp(() async {
+      final bench = await seededExerciseId(env.db, 'bench_press');
+      final start = env.clock.now().subtract(const Duration(days: 2));
+      final repo = WorkoutRepository(env.db, clock: () => start);
+      final s = await repo.startSession();
+      await repo.addSet(sessionId: s, exerciseId: bench, reps: 8, weight: 60);
+      await repo.finishSession(s, endedAt: start.add(const Duration(hours: 1)));
+    });
+
+    testWidgets('overview: Enjoyer title needs more trainings', (tester) async {
+      await openProgress(tester, perExercise: false);
+      expect(find.byKey(const Key('enjoyerPending')), findsOneWidget);
+      expect(find.textContaining('Noch 2 Trainings'), findsOneWidget);
+      expect(find.byKey(const Key('enjoyerMuscle')), findsNothing);
+    });
+  });
+
   group('with training data', () {
     late int bench;
     late int squat;
@@ -197,6 +215,43 @@ void main() {
         find.descendant(
           of: find.byKey(const Key('progressExercisePicker')),
           matching: find.text('Kniebeuge'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('overview: Enjoyer titles for favourite muscle and exercise', (
+      tester,
+    ) async {
+      await openProgress(tester, perExercise: false);
+
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('enjoyerMuscle')),
+          matching: find.text('Brust Enjoyer'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('enjoyerExercise')),
+          matching: find.text('Bankdrücken Enjoyer'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Lieblingsübung · 4 Trainings · 4 Sätze'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('enjoyerPending')), findsNothing);
+
+      // Tapping the favourite exercise opens its chart.
+      await tester.tap(find.byKey(const Key('enjoyerExercise')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('progressExercisePicker')),
+          matching: find.text('Bankdrücken'),
         ),
         findsOneWidget,
       );

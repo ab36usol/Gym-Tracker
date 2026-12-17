@@ -314,16 +314,36 @@ integration_test/
 - History shows every set plainly ("1.  10 × 60 kg", warm-ups "A").
 - Avoid glyphs like "→" in UI text (missing in the bundled fonts).
 
-## Planned for phase 10 (user request 2026-12-17): "Enjoyer" analysis
+## "Enjoyer" titles (phase 10)
 
-Plan only – not started. Analyse the favourite muscle and favourite exercise
-(trained most often) and show them as a playful title "<Name> Enjoyer",
-e.g. "Bizeps Enjoyer" for someone who trains a lot of biceps.
-- Data: reuse `setsPerMuscle` / `topExercises` / `watchExerciseUsage`
-  (dashboard, `domain/stats/dashboard.dart`); title logic as pure function
-  in `domain/stats/` with tests (ties, minimum amount of data, period).
-- Placement still open (user: "wahrscheinlich Statistik") – most likely the
-  "Übersicht" view of the Fortschritt tab. Decide with the user first.
+- Card `enjoyerCard` in the "Übersicht" view (below the streak), period =
+  dashboard range. `analyzeEnjoyer` (`domain/stats/enjoyer.dart`) takes the
+  finished sessions in range, `setsPerMuscle` and the exercise usage:
+  favourite muscle = most weighted sets ("Bizeps Enjoyer", share in %),
+  favourite exercise = `topExercises` order (sessions, then sets);
+  tapping it opens its chart.
+- No title below `kEnjoyerMinSessions` (3) finished trainings in the period
+  ("Noch N Trainings …", `enjoyerPending`). Exact ties share the title
+  ("Brust & Bizeps Enjoyer", max `kEnjoyerMaxTied` = 2).
+- Short names: `enjoyerMuscleName` (e.g. Trapez, Schulter),
+  `enjoyerExerciseName` drops a trailing "(…)".
+
+## Planned for phase 11 (user request 2026-12-17): share training as image
+
+Plan only – not started. Share today's (or any finished) training as ONE
+compact image that can be sent directly via messengers (WhatsApp etc.).
+- Content: date + duration, total working sets / volume, exercises with
+  their most important sets (e.g. best set per exercise), new records
+  (same rule as the PR celebration, `newRecords`), muscle map of the
+  trained muscles (`MuscleMap` + `muscleHeatmapIntensity` / `roleIntensities`).
+- Rendering: own share-card widget rendered off-screen to PNG
+  (`RepaintBoundary.toImage`, fixed size e.g. 1080 px wide, light theme,
+  app branding); summary data via pure functions in `domain/` with tests.
+- Sharing behind an interface in `core/platform/` (Android: system share
+  sheet; Windows: save file / copy). New package (e.g. share_plus) must
+  support Windows AND Android – check first.
+- Entry points still open (probably: after finishing a workout and on the
+  read-only session page). Decide with the user first.
 
 ## Performance rules (target: mid-range phone, 60 fps)
 
@@ -349,7 +369,7 @@ e.g. "Bizeps Enjoyer" for someone who trains a lot of biceps.
 0. Setup ✅ · 1. Data model + drift + seed + domain logic ✅ · 2. MuscleMap + SVG +
 exercise library ✅ · 3. Active workout + rest timer ✅ · 4. Plans ✅ · 5. Calendar ✅ ·
 6. Progress charts ✅ · 7. Today overview + heatmap ✅ · 8. Settings, backup,
-exercise guides ✅ (real-device profiling moved to phase 9) · 9. Android build, icon, notifications · 10. "Enjoyer" analysis
+exercise guides ✅ (real-device profiling moved to phase 9) · 9. Android build, icon, notifications · 10. "Enjoyer" analysis ✅ · 11. Share training as image
 (favourite muscle/exercise, see above).
 
 Later ideas (keep extensible): recovery heatmap (decay 48–72 h), weekly sets per

@@ -6,6 +6,7 @@ import 'package:gym_tracker/domain/calendar/calendar_models.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/stats/dashboard.dart';
+import 'package:gym_tracker/domain/stats/enjoyer.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/progress/application/progress_providers.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,6 +60,12 @@ class _DashboardContent extends ConsumerWidget {
       {for (final u in usage) u.exerciseId: u.workingSets},
       {for (final e in exercises.values) e.id: e.muscles},
     );
+    final enjoyer = analyzeEnjoyer(
+      sessions: totals.sessions,
+      muscleSets: muscles,
+      usage: usage,
+      exerciseNames: {for (final e in exercises.values) e.id: e.name},
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -79,6 +86,8 @@ class _DashboardContent extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         _StreakCard(weeks: weekStreak(finishedDays, now)),
+        const SizedBox(height: 12),
+        _EnjoyerCard(analysis: enjoyer),
         const SizedBox(height: 12),
         _TotalsGrid(totals: totals),
         const SizedBox(height: 24),
@@ -187,6 +196,113 @@ class _StreakCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _EnjoyerCard extends ConsumerWidget {
+  const _EnjoyerCard({required this.analysis});
+
+  final EnjoyerAnalysis analysis;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muscle = analysis.muscle;
+    final exercise = analysis.exercise;
+    return Card(
+      key: const Key('enjoyerCard'),
+      color: analysis.hasTitle ? scheme.tertiaryContainer : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!analysis.hasTitle)
+              ListTile(
+                key: const Key('enjoyerPending'),
+                leading: Icon(
+                  Icons.emoji_events_outlined,
+                  size: 32,
+                  color: scheme.outline,
+                ),
+                title: const Text('Dein Enjoyer-Titel'),
+                subtitle: Text(
+                  analysis.missingSessions > 0
+                      ? 'Noch '
+                            '${formatCount(analysis.missingSessions, 'Training', 'Trainings')}'
+                            ' in diesem Zeitraum, dann zeigen wir deinen '
+                            'Lieblingsmuskel und deine Lieblingsübung.'
+                      : 'Keine Sätze in diesem Zeitraum.',
+                ),
+              ),
+            if (muscle != null)
+              _EnjoyerTile(
+                key: const Key('enjoyerMuscle'),
+                icon: Icons.emoji_events,
+                title: muscle.title,
+                subtitle:
+                    'Lieblingsmuskel · ${formatNumber(muscle.sets)} Sätze '
+                    '(${(muscle.share * 100).round()} %)',
+              ),
+            if (exercise != null)
+              _EnjoyerTile(
+                key: const Key('enjoyerExercise'),
+                icon: Icons.favorite,
+                title: exercise.title,
+                subtitle:
+                    'Lieblingsübung · '
+                    '${formatCount(exercise.sessions, 'Training', 'Trainings')}'
+                    ' · ${formatSetCount(exercise.workingSets)}',
+                onTap: exercise.exerciseIds.length == 1
+                    ? () => ref
+                          .read(progressSelectionProvider.notifier)
+                          .selectExercise(exercise.exerciseIds.single)
+                    : null,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EnjoyerTile extends StatelessWidget {
+  const _EnjoyerTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final onContainer = theme.colorScheme.onTertiaryContainer;
+    return ListTile(
+      onTap: onTap,
+      leading: Icon(icon, size: 32, color: theme.colorScheme.tertiary),
+      title: Text(
+        title,
+        style: theme.textTheme.titleMedium?.copyWith(
+          color: onContainer,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: theme.textTheme.bodySmall?.copyWith(color: onContainer),
+      ),
+      trailing: onTap == null
+          ? null
+          : Icon(Icons.show_chart, color: onContainer),
     );
   }
 }
