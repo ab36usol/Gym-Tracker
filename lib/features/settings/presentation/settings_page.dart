@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/platform/app_icon_switcher.dart';
+import 'package:gym_tracker/core/platform/reminder_scheduler.dart';
 import 'package:gym_tracker/core/platform/rest_notifications.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/backup/backup_models.dart';
+import 'package:gym_tracker/domain/goals/weekly_goals.dart';
+import 'package:gym_tracker/domain/reminders/training_reminders.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
 import 'package:gym_tracker/features/settings/application/backup_service.dart';
 import 'package:gym_tracker/features/workout/application/workout_providers.dart';
@@ -145,6 +148,69 @@ class SettingsPage extends ConsumerWidget {
                 keyPrefix: 'saturation',
                 onSelected: (v) => save(prefs.copyWith(heatmapSaturation: v)),
               ),
+              const _SectionTitle('Wochenziele'),
+              _ChoiceSetting<int>(
+                title: 'Trainings pro Woche',
+                subtitle: 'Wird auf „Heute“ mit deinem Fortschritt angezeigt.',
+                options: kWeeklyTrainingGoalOptions,
+                selected: prefs.weeklyTrainingGoal,
+                label: (v) => v == 0 ? 'Aus' : '$v',
+                keyPrefix: 'weeklyTrainingGoal',
+                onSelected: (v) => save(prefs.copyWith(weeklyTrainingGoal: v)),
+              ),
+              _ChoiceSetting<int>(
+                title: 'Sätze pro Muskelgruppe',
+                subtitle:
+                    'Arbeitssätze pro Woche für Brust, Rücken, Schultern, '
+                    'Arme, Beine und Bauch (Nebenmuskel zählt halb).',
+                options: kWeeklySetGoalOptions,
+                selected: prefs.weeklySetGoal,
+                label: (v) => v == 0 ? 'Aus' : '$v',
+                keyPrefix: 'weeklySetGoal',
+                onSelected: (v) => save(prefs.copyWith(weeklySetGoal: v)),
+              ),
+              if (ref.watch(reminderSchedulerProvider).isSupported) ...[
+                const _SectionTitle('Erinnerungen'),
+                SwitchListTile(
+                  key: const Key('trainingReminders'),
+                  secondary: const Icon(Icons.event_available_outlined),
+                  title: const Text('Geplante Trainings'),
+                  subtitle: const Text(
+                    'Benachrichtigung vor Trainings, die du im Kalender '
+                    'geplant hast. Erledigte Trainings werden übersprungen.',
+                  ),
+                  value: prefs.trainingReminders,
+                  onChanged: (v) {
+                    save(prefs.copyWith(trainingReminders: v));
+                    if (v) {
+                      unawaited(
+                        ref.read(reminderSchedulerProvider).requestPermission(),
+                      );
+                    }
+                  },
+                ),
+                if (prefs.trainingReminders) ...[
+                  _ChoiceSetting<int>(
+                    title: 'Zeitpunkt',
+                    subtitle: 'Für Trainings mit Uhrzeit.',
+                    options: kReminderLeadOptions,
+                    selected: prefs.reminderLeadMinutes,
+                    label: formatReminderLead,
+                    keyPrefix: 'reminderLead',
+                    onSelected: (v) =>
+                        save(prefs.copyWith(reminderLeadMinutes: v)),
+                  ),
+                  _ChoiceSetting<int>(
+                    title: 'Tage ohne Uhrzeit',
+                    subtitle: 'Erinnerung am Morgen bzw. zur gewählten Zeit.',
+                    options: kReminderHourOptions,
+                    selected: prefs.reminderHour,
+                    label: (v) => '$v Uhr',
+                    keyPrefix: 'reminderHour',
+                    onSelected: (v) => save(prefs.copyWith(reminderHour: v)),
+                  ),
+                ],
+              ],
               const _SectionTitle('Daten'),
               const _BackupSection(),
               const _SectionTitle('Über'),

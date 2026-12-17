@@ -5,6 +5,7 @@ import 'package:gym_tracker/domain/calculations/records.dart';
 import 'package:gym_tracker/domain/calculations/strength.dart';
 import 'package:gym_tracker/domain/core/date_utils.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/muscles/muscle_groups.dart';
 
 // Achievements are DERIVED from the training history (no table): the
 // history is replayed chronologically, so every tier gets the date it was
@@ -224,22 +225,6 @@ AchievementStatus _status(AchievementDef def, List<AchievementEvent> events) {
 }
 
 // --- Replay helpers ---------------------------------------------------------
-
-/// Muscle groups for "Allrounder" (primary muscles only).
-const Map<String, Set<MuscleId>> kMuscleGroups = {
-  'Brust': {MuscleId.chest},
-  'Rücken': {MuscleId.lats, MuscleId.traps, MuscleId.lowerBack},
-  'Schultern': {MuscleId.frontDelts, MuscleId.sideDelts, MuscleId.rearDelts},
-  'Arme': {MuscleId.biceps, MuscleId.triceps, MuscleId.forearms},
-  'Beine': {
-    MuscleId.quads,
-    MuscleId.hamstrings,
-    MuscleId.glutes,
-    MuscleId.calves,
-    MuscleId.adductors,
-  },
-  'Bauch': {MuscleId.abs, MuscleId.obliques},
-};
 
 /// Leg muscles that make a "leg day".
 const Set<MuscleId> _legDayMuscles = {

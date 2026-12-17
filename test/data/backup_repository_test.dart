@@ -104,6 +104,8 @@ void main() {
       const UserPreferences(
         themeMode: AppThemeMode.dark,
         defaultRestSeconds: 120,
+        weeklySetGoal: 10,
+        reminderLeadMinutes: 30,
       ),
     );
     // Built-in exercises are not duplicated.

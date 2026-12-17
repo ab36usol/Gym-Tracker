@@ -276,4 +276,41 @@ void main() {
     final beforeLater = await progress.bestBeforeSession(later);
     expect(beforeLater[bench]!.maxWeight, 70);
   });
+
+  test('exercise loads since a time: per session and exercise, '
+      'working sets only', () async {
+    // Too old.
+    await session(DateTime(2026, 12, 10, 18), bench, [(10, 60)]);
+    // Two sessions in range; warm-up does not count.
+    await session(DateTime(2026, 12, 14, 18), bench, [
+      (10, 40),
+      (8, 60),
+      (8, 60),
+    ], warmupFirst: true);
+    final s = await session(DateTime(2026, 12, 15, 9), pushdown, [(12, 20)]);
+    now = DateTime(2026, 12, 15, 9, 20);
+    await workouts.addSet(
+      sessionId: s,
+      exerciseId: pushdown,
+      reps: 12,
+      weight: 20,
+    );
+    // Unticked set: no load.
+    await workouts.addSet(
+      sessionId: s,
+      exerciseId: dips,
+      reps: 10,
+      weight: 0,
+      completed: false,
+    );
+
+    final loads = await progress
+        .watchExerciseLoadsSince(DateTime(2026, 12, 13))
+        .first;
+    loads.sort((a, b) => a.at.compareTo(b.at));
+    expect(loads.map((l) => (l.exerciseId, l.sets, l.at)), [
+      (bench, 2, DateTime(2026, 12, 14, 18)),
+      (pushdown, 2, DateTime(2026, 12, 15, 9, 20)),
+    ]);
+  });
 }

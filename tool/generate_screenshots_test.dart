@@ -239,6 +239,24 @@ void main() {
       await _pumpApp(tester, env);
       await _shot(tester, '1_heute');
 
+      // Weekly goal + recovery map further down on "Heute".
+      final goal = find.byKey(const Key('weeklyGoalCard'));
+      await tester.scrollUntilVisible(
+        goal,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await Scrollable.ensureVisible(tester.element(goal));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Erholung'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '14_erholung');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('shareToday')),
+        -300,
+        scrollable: find.byType(Scrollable).first,
+      );
+
       // The share image itself (as sent via messenger) + its preview page.
       await tester.ensureVisible(find.byKey(const Key('shareToday')));
       await tester.tap(find.byKey(const Key('shareToday')));

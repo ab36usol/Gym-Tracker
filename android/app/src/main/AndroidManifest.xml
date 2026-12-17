@@ -7,6 +7,9 @@
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
+    <!-- Training reminders (TrainingReminders.kt) are restored after a
+         reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:label="Gym Tracker"
         android:name="${applicationName}"
@@ -42,6 +45,17 @@
         <receiver
             android:name=".RestAlarmReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".TrainingReminderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".TrainingReminderBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <!-- Launcher icons: one alias per AppIconStyle, switched at runtime by
              MainActivity.setLauncherIcon. Only the default (progress) is
              enabled here. Names must match AppIconStyle (never rename). -->

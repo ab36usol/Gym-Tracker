@@ -90,3 +90,20 @@ String formatHoursMinutes(Duration d) {
 /// Body measurement: "82,4 kg", "18,5 %", "86 cm" (max. 1 decimal).
 String formatBodyValue(double value, String unit) =>
     '${_decimalFormat.format(value)} $unit';
+
+/// When a muscle is ready again, rounded up to the full hour:
+/// "heute 18 Uhr", "morgen 9 Uhr", "Freitag 14 Uhr".
+String formatReadyAt(DateTime readyAt, DateTime now) {
+  final hour = readyAt.minute == 0 && readyAt.second == 0
+      ? readyAt
+      : DateTime(readyAt.year, readyAt.month, readyAt.day, readyAt.hour + 1);
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(hour.year, hour.month, hour.day);
+  final days = (day.difference(today).inHours / 24).round();
+  final dayText = switch (days) {
+    <= 0 => 'heute',
+    1 => 'morgen',
+    _ => DateFormat('EEEE', 'de_DE').format(hour),
+  };
+  return '$dayText ${hour.hour} Uhr';
+}

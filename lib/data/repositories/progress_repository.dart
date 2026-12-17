@@ -4,6 +4,7 @@ import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/calculations/records.dart';
 import 'package:gym_tracker/domain/core/date_utils.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/recovery/recovery.dart';
 import 'package:gym_tracker/domain/stats/dashboard.dart';
 
 /// Read-only statistics. Aggregation per session happens in SQL; grouping into
@@ -101,6 +102,35 @@ ORDER BY last_trained DESC, se.exercise_id ASC
       return result;
     });
   }
+
+  /// Working sets per session and exercise completed since [since]
+  /// (input for the recovery estimate). Counts a running workout live.
+  Stream<List<ExerciseLoad>> watchExerciseLoadsSince(DateTime since) => _db
+      .customSelect(
+        '''
+SELECT se.exercise_id AS exercise_id,
+       MAX(se.completed_at) AS at,
+       COUNT(*) AS sets
+FROM set_entries se
+WHERE se.completed_at IS NOT NULL
+  AND se.is_warmup = 0
+  AND se.completed_at >= ?1
+GROUP BY se.session_id, se.exercise_id
+''',
+        variables: [Variable<DateTime>(since)],
+        readsFrom: {_db.setEntries},
+      )
+      .watch()
+      .map(
+        (rows) => [
+          for (final r in rows)
+            ExerciseLoad(
+              exerciseId: r.read<int>('exercise_id'),
+              at: r.read<DateTime>('at'),
+              sets: r.read<int>('sets'),
+            ),
+        ],
+      );
 
   // ---------------------------------------------------------------------------
 

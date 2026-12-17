@@ -1,4 +1,8 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gym_tracker/domain/goals/weekly_goals.dart'
+    show kWeeklySetGoalOptions, kWeeklyTrainingGoalOptions;
+import 'package:gym_tracker/domain/reminders/training_reminders.dart'
+    show kReminderHourOptions, kReminderLeadOptions;
 import 'package:gym_tracker/domain/settings/app_icon_style.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 
@@ -40,6 +44,21 @@ abstract class UserPreferences with _$UserPreferences {
 
     /// The welcome intro was shown (or skipped) once.
     @Default(false) bool onboardingDone,
+
+    /// Trainings per week shown on "Heute" (0 = no goal).
+    @Default(3) int weeklyTrainingGoal,
+
+    /// Working sets per muscle group and week (0 = no goal).
+    @Default(0) int weeklySetGoal,
+
+    /// Notify before planned trainings (Android).
+    @Default(true) bool trainingReminders,
+
+    /// Minutes before a planned training with a time.
+    @Default(60) int reminderLeadMinutes,
+
+    /// Reminder hour for planned days without a time.
+    @Default(9) int reminderHour,
   }) = _UserPreferences;
 
   const UserPreferences._();
@@ -51,6 +70,11 @@ abstract class UserPreferences with _$UserPreferences {
   static const String restTimerEnabledKey = 'rest_timer_enabled';
   static const String restNotificationsKey = 'rest_notifications';
   static const String onboardingDoneKey = 'onboarding_done';
+  static const String weeklyTrainingGoalKey = 'weekly_training_goal';
+  static const String weeklySetGoalKey = 'weekly_set_goal';
+  static const String trainingRemindersKey = 'training_reminders';
+  static const String reminderLeadMinutesKey = 'reminder_lead_minutes';
+  static const String reminderHourKey = 'reminder_hour';
 
   /// Parses stored values; anything missing or invalid uses the default.
   factory UserPreferences.fromStorage(Map<String, String> values) {
@@ -68,6 +92,11 @@ abstract class UserPreferences with _$UserPreferences {
       'false' => false,
       _ => fallback,
     };
+    int option(String key, List<int> options, int fallback) {
+      final value = int.tryParse(values[key] ?? '');
+      return value != null && options.contains(value) ? value : fallback;
+    }
+
     return UserPreferences(
       themeMode: theme ?? defaults.themeMode,
       heatmapSaturation:
@@ -81,6 +110,27 @@ abstract class UserPreferences with _$UserPreferences {
       restTimerEnabled: flag(restTimerEnabledKey, defaults.restTimerEnabled),
       restNotifications: flag(restNotificationsKey, defaults.restNotifications),
       onboardingDone: flag(onboardingDoneKey, defaults.onboardingDone),
+      weeklyTrainingGoal: option(
+        weeklyTrainingGoalKey,
+        kWeeklyTrainingGoalOptions,
+        defaults.weeklyTrainingGoal,
+      ),
+      weeklySetGoal: option(
+        weeklySetGoalKey,
+        kWeeklySetGoalOptions,
+        defaults.weeklySetGoal,
+      ),
+      trainingReminders: flag(trainingRemindersKey, defaults.trainingReminders),
+      reminderLeadMinutes: option(
+        reminderLeadMinutesKey,
+        kReminderLeadOptions,
+        defaults.reminderLeadMinutes,
+      ),
+      reminderHour: option(
+        reminderHourKey,
+        kReminderHourOptions,
+        defaults.reminderHour,
+      ),
     );
   }
 
@@ -92,6 +142,11 @@ abstract class UserPreferences with _$UserPreferences {
     restTimerEnabledKey: '$restTimerEnabled',
     restNotificationsKey: '$restNotifications',
     onboardingDoneKey: '$onboardingDone',
+    weeklyTrainingGoalKey: '$weeklyTrainingGoal',
+    weeklySetGoalKey: '$weeklySetGoal',
+    trainingRemindersKey: '$trainingReminders',
+    reminderLeadMinutesKey: '$reminderLeadMinutes',
+    reminderHourKey: '$reminderHour',
   };
 
   /// Threshold as used by `muscleHeatmapIntensity`.

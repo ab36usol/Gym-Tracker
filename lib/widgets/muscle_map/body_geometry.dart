@@ -22,12 +22,24 @@ class BodyViewGeometry {
     required this.viewBox,
     required this.body,
     required this.muscles,
+    this.shade,
+    this.detail,
+    this.overlay,
   });
 
   final Rect viewBox;
 
   /// Neutral silhouette.
   final Path body;
+
+  /// Slightly darker areas of the silhouette (hair, shadow under the chin).
+  final Path? shade;
+
+  /// Thin contour lines (nose, ears, neck), drawn as strokes.
+  final Path? detail;
+
+  /// Lines drawn on top of the muscles (muscle separations).
+  final Path? overlay;
 
   /// Muscle paths in paint order (later = on top).
   final Map<MuscleId, Path> muscles;
@@ -70,20 +82,40 @@ BodyViewGeometry parseBodySvg(String svg) {
   final viewBox = Rect.fromLTWH(n[0], n[1], n[2], n[3]);
 
   Path? body;
+  Path? shade;
+  Path? detail;
+  Path? overlay;
   final muscles = <MuscleId, Path>{};
   for (final m in _pathPattern.allMatches(svg)) {
     final id = m.group(1)!;
     final path = parseSvgPathData(m.group(2)!);
-    if (id == 'body') {
-      body = path;
-      continue;
+    switch (id) {
+      case 'body':
+        body = path;
+        continue;
+      case 'shade':
+        shade = path;
+        continue;
+      case 'detail':
+        detail = path;
+        continue;
+      case 'overlay':
+        overlay = path;
+        continue;
     }
     final muscle = MuscleId.tryParse(id);
     if (muscle == null) throw FormatException('Unknown muscle path id "$id"');
     muscles[muscle] = path;
   }
   if (body == null) throw const FormatException('SVG without body path');
-  return BodyViewGeometry(viewBox: viewBox, body: body, muscles: muscles);
+  return BodyViewGeometry(
+    viewBox: viewBox,
+    body: body,
+    muscles: muscles,
+    shade: shade,
+    detail: detail,
+    overlay: overlay,
+  );
 }
 
 /// Loads and parses both SVGs once; kept for the app's lifetime.

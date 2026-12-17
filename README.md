@@ -53,6 +53,8 @@ Alle Daten bleiben auf deinem Gerät.
 - **Trainingspläne** mit Tagen (z. B. Push / Pull / Beine), Zielen für
   Sätze, Wiederholungen, Gewicht und Pausenzeit; per Drag & Drop sortierbar.
 - **Kalender** mit absolvierten, geplanten und verpassten Trainings.
+- **Erinnerungen** an geplante Trainings (Android): zur Startzeit oder
+  bis zu 2 Stunden vorher – erledigte Trainings werden übersprungen.
 
 ### 📈 Fortschritt & Statistik
 - **Diagramme pro Übung:** geschätztes 1RM, Maximalgewicht oder Volumen,
@@ -65,6 +67,8 @@ Alle Daten bleiben auf deinem Gerät.
   z. B. *Bizeps Enjoyer* 💪
 - **Körpermaße:** Körpergewicht mit 7-Tage-Schnitt, Körperfett und
   Umfänge (Brust, Taille, Arme, Beine …) als Diagramm mit Verlauf.
+- **Wochenziele:** Trainings pro Woche und auf Wunsch Sätze pro
+  Muskelgruppe – mit Fortschritt auf der Startseite.
 - **Abzeichen:** 25 Abzeichen mit Bronze bis Platin – Trainingsserien,
   bewegte Tonnen, Rekorde, Bankdrücken 50/75/100 kg, Big Three,
   Muskelvielfalt und ein paar geheime Überraschungen 🏅
@@ -72,6 +76,8 @@ Alle Daten bleiben auf deinem Gerät.
 ### 💪 Muskelkarte & Übungen
 - **Eigene, generierte Muskelkarte** (vorne/hinten): zeigt, was heute
   trainiert wurde und welche Muskeln eine Übung trifft.
+- **Erholung:** Welche Muskeln sind noch müde, welche wieder bereit?
+  Geschätzt aus den Sätzen der letzten Tage (groß ca. 72 h, klein ca. 48 h).
 - **66 Übungen** mit Anleitung, Tipps und typischen Fehlern,
   YouTube-Suche nach Videos, eigene Übungen mit eigenem Video-Link.
 
@@ -93,6 +99,7 @@ Alle Daten bleiben auf deinem Gerät.
   <img src="docs/screenshots/11_vorlagen.png" width="200" alt="Fertige Planvorlagen" />
   <img src="docs/screenshots/12_koerper.png" width="200" alt="Körpergewicht mit 7-Tage-Schnitt" />
   <img src="docs/screenshots/13_abzeichen.png" width="200" alt="Abzeichen" />
+  <img src="docs/screenshots/14_erholung.png" width="200" alt="Wochenziel und Erholung der Muskeln" />
 </p>
 
 <p align="center">
@@ -173,12 +180,12 @@ flutter build apk --release      # Android-APK
 - [x] Einführung für neue Nutzer und fertige Planvorlagen
 - [x] Körpergewicht und Körpermaße
 - [x] Abzeichen (Bronze bis Platin, teils geheim)
+- [x] Erholungs-Karte, Wochenziele, Trainingserinnerungen
 
 **Als Nächstes**
 - [ ] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
 
 **Ideen für später**
-- [ ] Erholungs-Heatmap, Wochenziele, Erinnerungen
 - [ ] Supersätze, Zeit-Übungen (Plank, Cardio), Einheit lbs
 - [ ] CSV-Export, Startbildschirm-Widget, Health Connect, englische Sprache
 

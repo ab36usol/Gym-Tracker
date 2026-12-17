@@ -10,7 +10,10 @@ import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/calculations/muscle_heatmap.dart';
 import 'package:gym_tracker/domain/calendar/calendar_logic.dart';
 import 'package:gym_tracker/domain/calendar/calendar_models.dart';
+import 'package:gym_tracker/domain/goals/weekly_goals.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/recovery/recovery.dart';
+import 'package:gym_tracker/domain/reminders/training_reminders.dart';
 import 'package:gym_tracker/domain/today/today_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:gym_tracker/features/calendar/presentation/start_scheduled.dart';
@@ -35,6 +38,7 @@ class TodayPage extends ConsumerWidget {
         ref.watch(todaySessionsProvider).value ?? const <SessionOverview>[];
     final scheduled =
         ref.watch(todayScheduledProvider).value ?? const <ScheduledWorkout>[];
+    final goals = ref.watch(weeklyGoalsProvider);
 
     final actions = <Widget>[
       _StartCard(running: running),
@@ -52,6 +56,10 @@ class TodayPage extends ConsumerWidget {
         const SizedBox(height: 16),
         const _SectionTitle('Heute absolviert'),
         _DaySummaryCard(sessions: sessions),
+      ],
+      if (goals.hasAnyGoal) ...[
+        const SizedBox(height: 16),
+        _WeeklyGoalCard(goals: goals, today: today),
       ],
     ];
     const heatmap = _HeatmapCard();
@@ -218,11 +226,7 @@ class _PlannedTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
     final time = workout.timeOfDayMinutes;
-    final title = switch ((workout.planName, workout.planDayName)) {
-      (final p?, final d?) => '$p · $d',
-      (_, final d?) => d,
-      _ => 'Freies Training',
-    };
+    final title = scheduledTitle(workout);
     final details = [
       if (time != null) '${formatTimeOfDay(time)} Uhr' else 'ohne Uhrzeit',
       if (done) 'erledigt',
@@ -364,16 +368,66 @@ class _DaySummaryCard extends ConsumerWidget {
   }
 }
 
-/// Full-body muscle map coloured by today's training.
+/// Full-body muscle map: today's training or the recovery estimate.
 class _HeatmapCard extends ConsumerWidget {
   const _HeatmapCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final trained =
         ref.watch(todayTrainedMusclesProvider).value ??
         const <int, Map<MuscleId, MuscleRole>>{};
+    final recovery = ref.watch(recoveryProvider);
+    final mode =
+        ref.watch(todayMapSelectionProvider) ??
+        (trained.isEmpty && recovery.isNotEmpty
+            ? TodayMapMode.recovery
+            : TodayMapMode.today);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            SegmentedButton<TodayMapMode>(
+              key: const Key('todayMapMode'),
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: TodayMapMode.today,
+                  label: Text('Heute trainiert'),
+                  icon: Icon(Icons.local_fire_department_outlined),
+                ),
+                ButtonSegment(
+                  value: TodayMapMode.recovery,
+                  label: Text('Erholung'),
+                  icon: Icon(Icons.battery_charging_full),
+                ),
+              ],
+              selected: {mode},
+              onSelectionChanged: (s) =>
+                  ref.read(todayMapSelectionProvider.notifier).select(s.single),
+            ),
+            const SizedBox(height: 12),
+            if (mode == TodayMapMode.today)
+              _TrainedToday(trained: trained)
+            else
+              _RecoveryView(recovery: recovery),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TrainedToday extends ConsumerWidget {
+  const _TrainedToday({required this.trained});
+
+  final Map<int, Map<MuscleId, MuscleRole>> trained;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final saturation =
         ref.watch(preferencesProvider).value?.heatmapSaturationPoints ??
         kDefaultHeatmapSaturationPoints;
@@ -382,58 +436,348 @@ class _HeatmapCard extends ConsumerWidget {
       saturationPoints: saturation,
     );
     final ranking = rankMuscleLoad(muscleLoadPoints(trained));
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Heute trainierte Muskeln',
-                style: theme.textTheme.titleMedium,
-              ),
-            ),
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: MuscleMap(
-                key: const Key('todayMuscleMap'),
-                intensities: intensities,
-              ),
-            ),
-            const SizedBox(height: 8),
-            MuscleIntensityLegend(saturationPoints: saturation),
-            const SizedBox(height: 12),
-            if (ranking.isEmpty)
-              Text(
-                'Noch nichts trainiert. Hake Sätze ab, dann färben sich die '
-                'beanspruchten Muskeln rot – je mehr Übungen, desto kräftiger.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium,
-              )
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final r in ranking)
-                    Chip(
-                      key: Key('trainedMuscle_${r.muscle.name}'),
-                      avatar: CircleAvatar(
-                        backgroundColor: muscleIntensityColor(
-                          intensities[r.muscle] ?? 0,
-                        ),
-                      ),
-                      label: Text(r.muscle.label),
+    return Column(
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: MuscleMap(
+            key: const Key('todayMuscleMap'),
+            intensities: intensities,
+          ),
+        ),
+        const SizedBox(height: 8),
+        MuscleIntensityLegend(saturationPoints: saturation),
+        const SizedBox(height: 12),
+        if (ranking.isEmpty)
+          Text(
+            'Noch nichts trainiert. Hake Sätze ab, dann färben sich die '
+            'beanspruchten Muskeln rot – je mehr Übungen, desto kräftiger.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final r in ranking)
+                Chip(
+                  key: Key('trainedMuscle_${r.muscle.name}'),
+                  avatar: CircleAvatar(
+                    backgroundColor: muscleIntensityColor(
+                      intensities[r.muscle] ?? 0,
                     ),
+                  ),
+                  label: Text(r.muscle.label),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Recovery estimate: map coloured by remaining fatigue + status per
+/// muscle group.
+class _RecoveryView extends ConsumerWidget {
+  const _RecoveryView({required this.recovery});
+
+  final List<MuscleRecovery> recovery;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final now = ref.watch(quarterHourProvider);
+    final groups = groupRecovery(recovery);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: MuscleMap(
+            key: const Key('recoveryMuscleMap'),
+            intensities: {for (final r in recovery) r.muscle: r.fatigue},
+          ),
+        ),
+        const SizedBox(height: 8),
+        const _RecoveryLegend(),
+        const SizedBox(height: 12),
+        if (recovery.isEmpty)
+          Text(
+            'Keine Belastung in den letzten Tagen – alle Muskeln sind erholt.',
+            key: const Key('recoveryAllFresh'),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          )
+        else
+          for (final g in groups)
+            Padding(
+              key: Key('recovery_${g.group}'),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: muscleIntensityColor(g.fatigue),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFF8C8C8C)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(g.group, style: theme.textTheme.bodyLarge),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      switch ((g.state, g.readyAt)) {
+                        (RecoveryState.recovered, _) => 'erholt',
+                        (final state, final at?) =>
+                          '${state.label} · bereit ${formatReadyAt(at, now)}',
+                        (final state, null) => state.label,
+                      },
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: g.state == RecoveryState.recovered
+                            ? theme.colorScheme.primary
+                            : null,
+                      ),
+                    ),
+                  ),
                 ],
               ),
+            ),
+        const SizedBox(height: 8),
+        Text(
+          'Grobe Schätzung aus deinen Sätzen: große Muskeln (Brust, Rücken, '
+          'Beine) brauchen etwa $kRecoveryLargeMuscleHours h, kleine etwa '
+          '$kRecoverySmallMuscleHours h.',
+          textAlign: TextAlign.center,
+          style: muted,
+        ),
+      ],
+    );
+  }
+}
+
+class _RecoveryLegend extends StatelessWidget {
+  const _RecoveryLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 360),
+      child: Column(
+        children: [
+          Container(
+            height: 10,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: const Color(0xFF8C8C8C)),
+              gradient: LinearGradient(
+                colors: [
+                  for (var i = 0; i <= 6; i++) muscleIntensityColor(i / 6),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Text('erholt', style: style),
+              const Spacer(),
+              Text('ermüdet', style: style),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Progress towards the weekly goals (settings), with the days of the week.
+class _WeeklyGoalCard extends ConsumerWidget {
+  const _WeeklyGoalCard({required this.goals, required this.today});
+
+  final WeeklyGoalProgress goals;
+  final DateTime today;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final done = goals.allReached;
+    final onCard = done ? scheme.onTertiaryContainer : null;
+
+    Widget bar(double value) => ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: LinearProgressIndicator(
+        value: value.clamp(0, 1).toDouble(),
+        minHeight: 8,
+      ),
+    );
+
+    return Card(
+      key: const Key('weeklyGoalCard'),
+      color: done ? scheme.tertiaryContainer : null,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  done ? Icons.emoji_events : Icons.flag_outlined,
+                  color: onCard,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    done ? 'Wochenziel geschafft!' : 'Wochenziel',
+                    key: const Key('weeklyGoalTitle'),
+                    style: theme.textTheme.titleMedium?.copyWith(color: onCard),
+                  ),
+                ),
+                IconButton(
+                  key: const Key('editWeeklyGoal'),
+                  tooltip: 'Ziel ändern',
+                  icon: Icon(Icons.tune, color: onCard),
+                  onPressed: () => unawaited(context.push(AppRoutes.settings)),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _WeekDays(trained: goals.trainedWeekdays, today: today),
+                  if (goals.hasTrainingGoal) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Trainings',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: onCard,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '${goals.trainings} / ${goals.trainingGoal}',
+                          key: const Key('weeklyTrainings'),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: onCard,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    bar(goals.trainings / goals.trainingGoal),
+                  ],
+                  if (goals.hasSetGoal) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Sätze pro Muskelgruppe '
+                      '(${goals.groupsReached} von ${goals.groupSets.length})',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: onCard,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    for (final MapEntry(key: group, value: sets)
+                        in goals.groupSets.entries)
+                      Padding(
+                        key: Key('weeklySets_$group'),
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 88,
+                              child: Text(
+                                group,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: onCard,
+                                ),
+                              ),
+                            ),
+                            Expanded(child: bar(sets / goals.setGoal)),
+                            SizedBox(
+                              width: 64,
+                              child: Text(
+                                '${formatNumber(sets)} / ${goals.setGoal}',
+                                textAlign: TextAlign.end,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: onCard,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Mo … So, filled = trained that day, outlined = today.
+class _WeekDays extends StatelessWidget {
+  const _WeekDays({required this.trained, required this.today});
+
+  final Set<int> trained;
+  final DateTime today;
+
+  static const _labels = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = Theme.of(context).textTheme.labelSmall;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (var i = 0; i < 7; i++)
+          Column(
+            key: Key('weekDay_${i + 1}'),
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: trained.contains(i + 1) ? scheme.primary : null,
+                  border: Border.all(
+                    color: today.weekday == i + 1
+                        ? scheme.primary
+                        : scheme.outlineVariant,
+                    width: today.weekday == i + 1 ? 2 : 1,
+                  ),
+                ),
+                child: trained.contains(i + 1)
+                    ? Icon(Icons.check, size: 16, color: scheme.onPrimary)
+                    : null,
+              ),
+              const SizedBox(height: 2),
+              Text(_labels[i], style: style),
+            ],
+          ),
+      ],
     );
   }
 }

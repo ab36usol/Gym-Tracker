@@ -96,6 +96,8 @@ Future<void> fillBackupSample(AppDatabase db) async {
     const UserPreferences(
       themeMode: AppThemeMode.dark,
       defaultRestSeconds: 120,
+      weeklySetGoal: 10,
+      reminderLeadMinutes: 30,
     ),
   );
 }

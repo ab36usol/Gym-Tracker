@@ -27,6 +27,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
         registerShareChannel(flutterEngine)
+        registerReminderChannel(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gym_tracker/rest_timer")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -41,6 +42,36 @@ class MainActivity : FlutterActivity() {
                     }
                     "cancel" -> {
                         RestTimerNotifications.cancel(applicationContext)
+                        result.success(null)
+                    }
+                    "requestPermission" -> {
+                        requestNotificationPermission()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun registerReminderChannel(flutterEngine: FlutterEngine) {
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gym_tracker/reminders")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "sync" -> {
+                        val raw = call.argument<List<Map<String, Any>>>("reminders")
+                        if (raw == null) {
+                            result.error("bad_args", "reminders missing", null)
+                            return@setMethodCallHandler
+                        }
+                        val reminders = raw.map {
+                            TrainingReminders.Reminder(
+                                (it["id"] as Number).toInt(),
+                                (it["at"] as Number).toLong(),
+                                it["title"] as String,
+                                it["body"] as String,
+                            )
+                        }
+                        TrainingReminders.sync(applicationContext, reminders)
                         result.success(null)
                     }
                     "requestPermission" -> {

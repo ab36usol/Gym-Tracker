@@ -9,12 +9,14 @@ import 'package:gym_tracker/core/platform/app_icon_switcher.dart';
 import 'package:gym_tracker/core/platform/app_paths.dart';
 import 'package:gym_tracker/core/platform/backup_files.dart';
 import 'package:gym_tracker/core/platform/image_sharer.dart';
+import 'package:gym_tracker/core/platform/reminder_scheduler.dart';
 import 'package:gym_tracker/core/platform/rest_notifications.dart';
 import 'package:gym_tracker/core/platform/url_opener.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/exercises/exercise_guide.dart';
+import 'package:gym_tracker/domain/reminders/training_reminders.dart';
 import 'package:gym_tracker/domain/settings/app_icon_style.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
@@ -49,6 +51,7 @@ class TestEnv {
 
   /// Records rest notification calls (behaves like Android).
   final FakeRestNotifications restNotifications = FakeRestNotifications();
+  final FakeReminderScheduler reminders = FakeReminderScheduler();
 
   /// Temporary app data directory (safety backups land here).
   final Directory dataDir;
@@ -64,6 +67,7 @@ class TestEnv {
     backupFilesProvider.overrideWithValue(backupFiles),
     appIconSwitcherProvider.overrideWithValue(appIcons),
     restNotificationsProvider.overrideWithValue(restNotifications),
+    reminderSchedulerProvider.overrideWithValue(reminders),
     imageSharerProvider.overrideWithValue(imageSharer),
     appPathsProvider.overrideWithValue(FixedAppPaths(dataDir)),
     clockProvider.overrideWithValue(clock),
@@ -132,6 +136,24 @@ class FakeRestNotifications implements RestNotifications {
 
   @override
   Future<void> cancel() async => calls.add('cancel');
+}
+
+class FakeReminderScheduler implements ReminderScheduler {
+  /// Every list handed to [sync], in order.
+  final List<List<TrainingReminder>> synced = [];
+  int permissionRequests = 0;
+
+  List<TrainingReminder>? get last => synced.lastOrNull;
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<void> requestPermission() async => permissionRequests++;
+
+  @override
+  Future<void> sync(List<TrainingReminder> reminders) async =>
+      synced.add(reminders);
 }
 
 class FakeBackupFiles implements BackupFiles {

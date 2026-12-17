@@ -83,6 +83,32 @@ void main() {
         throwsFormatException,
       );
     });
+
+    test('head details tell front and back apart (hair, face, ears)', () {
+      for (final view in [geometry.front, geometry.back]) {
+        expect(view.shade, isNotNull);
+        expect(view.detail, isNotNull);
+      }
+      // Face lines only on the front, the back of the head is hair.
+      final front = geometry.front.detail!.getBounds();
+      final back = geometry.back.detail!.getBounds();
+      expect(front.top, lessThan(30)); // brows
+      expect(back.top, greaterThan(40)); // only the neck groove
+      expect(
+        geometry.back.shade!.getBounds().bottom,
+        greaterThan(geometry.front.shade!.getBounds().bottom + 10),
+      );
+      // Muscle separations on top (six-pack, calves, …).
+      expect(geometry.front.overlay, isNotNull);
+      expect(geometry.back.overlay, isNotNull);
+      // Optional layers: SVGs without them still parse.
+      final plain = parseBodySvg(
+        '<svg viewBox="0 0 10 10"><path id="body" d="M0 0L1 1L0 1Z"/></svg>',
+      );
+      expect(plain.shade, isNull);
+      expect(plain.detail, isNull);
+      expect(plain.overlay, isNull);
+    });
   });
 
   group('MuscleMap widget', () {

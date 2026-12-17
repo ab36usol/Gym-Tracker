@@ -101,4 +101,33 @@ void main() {
       AppIconStyle.defaultStyle,
     );
   });
+
+  test('weekly goals and reminders: round trip, defaults, invalid values', () {
+    const defaults = UserPreferences();
+    expect(defaults.weeklyTrainingGoal, 3);
+    expect(defaults.weeklySetGoal, 0);
+    expect(defaults.trainingReminders, isTrue);
+    expect(defaults.reminderLeadMinutes, 60);
+    expect(defaults.reminderHour, 9);
+
+    const p = UserPreferences(
+      weeklyTrainingGoal: 0,
+      weeklySetGoal: 12,
+      trainingReminders: false,
+      reminderLeadMinutes: 15,
+      reminderHour: 18,
+    );
+    expect(UserPreferences.fromStorage(p.toStorage()), p);
+
+    final invalid = UserPreferences.fromStorage(const {
+      'weekly_training_goal': '9',
+      'weekly_set_goal': '7',
+      'reminder_lead_minutes': '-5',
+      'reminder_hour': 'abends',
+    });
+    expect(invalid.weeklyTrainingGoal, defaults.weeklyTrainingGoal);
+    expect(invalid.weeklySetGoal, defaults.weeklySetGoal);
+    expect(invalid.reminderLeadMinutes, defaults.reminderLeadMinutes);
+    expect(invalid.reminderHour, defaults.reminderHour);
+  });
 }

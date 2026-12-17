@@ -118,6 +118,19 @@ integration_test/
   then `dart run tool/generate_muscle_svgs.dart`. Never hand-edit the SVGs.
   Path ids = `MuscleId.name`; `body` = neutral silhouette. A test checks that
   each view contains exactly the muscles of its `BodySide`.
+- Head & neck differ per view (`kHeadStyles`, active `kHeadStyle` = `a3`,
+  user decision 2026-12-17): front = face (brows, eye dots, nose, mouth),
+  hairline, neck muscles; back = hair, neck groove. Optional SVG layers
+  `shade` (darker fill, painter: body/outline mix) and `detail` (strokes).
+  Design comparison: `flutter test tool/head_preview_test.dart` (env
+  `HEAD_PREVIEW`).
+- Hands, feet and contours: `kDetailStyles`, active `kDetailStyle` = `d2`
+  (user decision 2026-12-17): hands with thumb + finger lines, feet with
+  toes (front) / heel + Achilles (back), knee caps, collar bones, ankles,
+  elbows (`detail`, under the muscles) and muscle separations in the
+  `overlay` layer ON TOP of the muscles (six-pack, quads, hamstrings,
+  calves, triceps). Comparison: `flutter test
+  tool/body_detail_preview_test.dart` (env `DETAIL_PREVIEW`).
 - `muscleMapGeometryProvider` parses both SVGs once (keepAlive);
   `MuscleMap(intensities: …, onMuscleTap: …)` only recolours.
 - Colours: `muscleIntensityColor` – white (0) → light red (1/3) → strong red (1).
@@ -481,6 +494,38 @@ touching their phones. The repo will be made PUBLIC.
   (`unlocksAt(statuses, session.startedAt)`) in the "Training gespeichert"
   dialog (`NewBadgesList`).
 
+## Recovery, weekly goals, reminders (phase 15, rest)
+
+- Recovery (`domain/recovery/recovery.dart`): per (session, exercise)
+  `ExerciseLoad` (`ProgressRepository.watchExerciseLoadsSince`, SQL);
+  initial fatigue = min(sets × (primary 1 / secondary 0.5) / 6, 1), fades
+  linearly over 72 h (large muscles `kLargeMuscles`) or 48 h; sum capped
+  at 1. Ready below 0.25 (`readyAt` in 15-min steps), tired from 0.6.
+  `groupRecovery` per `kMuscleGroups` (`domain/muscles/muscle_groups.dart`,
+  shared with the Allrounder badge). `recoveryProvider` uses
+  `quarterHourProvider` (no per-second rebuilds).
+- "Heute": the heatmap card has a segment "Heute trainiert" / "Erholung"
+  (`todayMapSelectionProvider`, null = auto: recovery while nothing was
+  trained today). Times via `formatReadyAt` ("morgen 18 Uhr").
+- Weekly goals (`domain/goals/weekly_goals.dart`): settings
+  `weeklyTrainingGoal` (default 3, 0 = off) and `weeklySetGoal` (default
+  off) per muscle group (`setsPerMuscleGroup`: an exercise counts once per
+  group, 1 if a group muscle is primary, 0.5 if only secondary).
+  `_WeeklyGoalCard` on "Heute" (week days, bars, "Wochenziel geschafft!").
+- Reminders (`domain/reminders/training_reminders.dart`): pending list =
+  planned trainings of the next 14 days that are not done and lie in the
+  future (time − `reminderLeadMinutes`, days without time at
+  `reminderHour`), max 20. `ReminderSync` (wraps the router in `app.dart`)
+  hands every change of `pendingRemindersProvider` to `ReminderScheduler`
+  (`core/platform`, channel `gym_tracker/reminders`, no-op on Windows).
+  Android `TrainingReminders.kt`: stores the list in SharedPreferences,
+  exact alarms, `TrainingReminderReceiver` posts the notification
+  (channel "Trainingserinnerungen"), `TrainingReminderBootReceiver`
+  restores alarms after reboot / app update. Tests: `TestEnv.reminders`.
+- Gotcha: a top-level function with the same name as a freezed field
+  (`trainingReminders`) shadows the field inside the class – import with
+  `show` in `preferences.dart`.
+
 ## README & screenshots
 
 - `README.md` (German) shows `docs/screenshots/*.png`. They are GENERATED
@@ -515,7 +560,8 @@ Done ✅: 0. Setup · 1. Data model + drift + seed + domain logic ·
 4. Plans · 5. Calendar · 6. Progress charts · 7. Today overview + heatmap ·
 8. Settings, backup, exercise guides · 10. "Enjoyer" analysis ·
 11. Share training as image · 12. Onboarding & templates ·
-13. Training aids · 14. Body data · 15 (part). Achievements.
+13. Training aids · 14. Body data · 15. Recovery & motivation
+(achievements, recovery map, weekly goals, reminders).
 Also done (between phases): PR celebration, statistics dashboard,
 selectable app icons, rest notifications, rest timer switch, README with
 generated screenshots, MIT license.
@@ -532,10 +578,6 @@ generated screenshots, MIT license.
 Proposed next phases (suggestions 2026-12-17, NOT confirmed – agree on
 scope/order with the user before starting):
 
-15. Recovery & motivation – achievements DONE; still open (later, user
-    2026-12-17): recovery heatmap (decay 48–72 h: which muscles are fresh),
-    weekly goals (trainings/sets per muscle), reminders for planned
-    trainings (notifications).
 16. More training types – supersets/circuits, time-based exercises (plank,
     cardio: duration/distance), lbs as unit.
 17. Data & integration – CSV export, home-screen widget (today/streak),

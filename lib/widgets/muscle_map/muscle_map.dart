@@ -281,6 +281,25 @@ class MuscleMapPainter extends CustomPainter {
       ..scale(fit.scale)
       ..translate(-fit.origin.dx, -fit.origin.dy)
       ..drawPath(geometry.body, Paint()..color = bodyColor);
+    final shade = geometry.shade;
+    if (shade != null) {
+      canvas.drawPath(
+        shade,
+        Paint()..color = Color.lerp(bodyColor, outlineColor, 0.45)!,
+      );
+    }
+    final detail = geometry.detail;
+    if (detail != null) {
+      canvas.drawPath(
+        detail,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.9
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = outlineColor,
+      );
+    }
 
     final fill = Paint()..style = PaintingStyle.fill;
     final stroke = Paint()
@@ -292,6 +311,17 @@ class MuscleMapPainter extends CustomPainter {
       canvas
         ..drawPath(path, fill)
         ..drawPath(path, stroke);
+    }
+    final overlay = geometry.overlay;
+    if (overlay != null) {
+      canvas.drawPath(
+        overlay,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.7
+          ..strokeCap = StrokeCap.round
+          ..color = outlineColor,
+      );
     }
     final h = highlighted;
     if (h != null && geometry.muscles[h] != null) {
