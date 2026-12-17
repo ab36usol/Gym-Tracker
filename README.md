@@ -124,17 +124,71 @@ Alle Daten bleiben auf deinem Gerät.
 
 ## Installation
 
-Die App erscheint nicht im Google Play Store. Fertige Android-Versionen
+Die App gibt es nicht im Google Play Store. Fertige Android-Versionen
 werden hier unter **[Releases](../../releases)** veröffentlicht
-(erste Version folgt).
+(die erste Version folgt).
 
-1. Die APK-Datei auf dem Handy herunterladen und öffnen.
-2. Einmalig erlauben, dass der Browser Apps installieren darf.
-3. Installieren – ggf. bei Play Protect „Trotzdem installieren“ wählen.
+**Voraussetzungen:** Android 7.0 oder neuer, ein aktuelles Handy
+(64-Bit, ARM – das sind praktisch alle Handys der letzten Jahre).
+Die App ist etwa 25 MB groß und braucht kein Internet.
 
-**Automatische Updates:** Mit [Obtainium](https://github.com/ImranR98/Obtainium)
-den Link zu diesem Repository hinzufügen – neue Versionen werden dann
-direkt angeboten.
+### Variante A: Mit automatischen Updates über Obtainium (empfohlen)
+
+[Obtainium](https://github.com/ImranR98/Obtainium) ist eine kostenlose
+Open-Source-App, die neue Versionen direkt von GitHub holt.
+
+1. **Obtainium installieren:** Auf dem Handy
+   [github.com/ImranR98/Obtainium/releases](https://github.com/ImranR98/Obtainium/releases)
+   öffnen, beim neuesten Release die Datei
+   `app-arm64-v8a-release.apk` herunterladen und öffnen.
+   Bei der Frage „Unbekannte Apps installieren“ dem Browser einmalig die
+   Erlaubnis geben (siehe [Hinweise](#hinweise-zur-installation)).
+2. **Gym Tracker hinzufügen:** In Obtainium auf **„App hinzufügen“**
+   tippen und als Quelle diese Adresse einfügen:
+   `https://github.com/ab36usol/Gym-Tracker`
+   – dann **„Hinzufügen“**.
+3. **Installieren:** Obtainium zeigt Gym Tracker an – auf
+   **„Installieren“** tippen und Obtainium die Installation erlauben.
+4. **Updates:** Obtainium prüft regelmäßig auf neue Versionen und meldet
+   sich. Ein Tipp auf „Aktualisieren“ genügt – **deine Daten bleiben
+   erhalten.**
+
+### Variante B: APK von Hand installieren
+
+1. Auf dem Handy unter **[Releases](../../releases)** beim neuesten
+   Release die APK-Datei (`gym-tracker-….apk`) herunterladen.
+2. Die heruntergeladene Datei öffnen (Benachrichtigung oder App
+   „Dateien“ → „Downloads“).
+3. Dem Browser bzw. der Dateien-App einmalig erlauben, Apps zu
+   installieren, und auf **„Installieren“** tippen.
+4. **Updates:** Neue Version genauso herunterladen und installieren –
+   sie wird über die alte installiert, deine Daten bleiben erhalten.
+
+### Hinweise zur Installation
+
+- **„Unbekannte Apps installieren“:** Android fragt beim ersten Mal, ob
+  der Browser (oder Obtainium) Apps installieren darf. Auf
+  **„Einstellungen“** tippen, den Schalter **„Dieser Quelle vertrauen“**
+  einschalten und zurückgehen. Das gilt nur für diese eine App und lässt
+  sich danach wieder ausschalten.
+- **Google Play Protect** kann warnen, dass die App unbekannt ist (sie
+  kommt ja nicht aus dem Play Store). Auf **„Details“** →
+  **„Trotzdem installieren“** tippen. Fragt Play Protect, ob die App
+  zur Prüfung gesendet werden soll, kannst du ablehnen.
+- **Benachrichtigungen:** Beim ersten Pausen-Timer bzw. der ersten
+  geplanten Einheit fragt die App, ob sie Benachrichtigungen senden darf
+  („Pause vorbei“, Trainingserinnerungen) – **„Zulassen“** wählen.
+- **Nie deinstallieren, um zu aktualisieren!** Beim Deinstallieren
+  werden alle Trainingsdaten gelöscht. Updates immer einfach drüber
+  installieren.
+- **Sicherung:** Unter *Heute → Zahnrad → Daten → „Sicherung exportieren“* kannst du alle
+  Daten als Datei exportieren – z. B. vor einem Handywechsel. Auf dem
+  neuen Handy die App installieren und die Datei mit „Sicherung
+  wiederherstellen“ einlesen.
+- **Fehlermeldung „App nicht installiert“ / „Paket steht in Konflikt“:**
+  Es ist bereits eine Version mit anderer Signatur installiert (z. B.
+  eine Testversion). Dann zuerst die Daten sichern, die alte App
+  deinstallieren, neu installieren und die Sicherung wiederherstellen.
 
 ## Technik
 
