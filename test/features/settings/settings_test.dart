@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_tracker/core/constants/app_info.dart';
 import 'package:gym_tracker/data/repositories/backup_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/domain/backup/backup_models.dart';
@@ -51,6 +52,15 @@ void main() {
     await tester.tap(tile);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('shows the app version and opens the GitHub releases', (
+    tester,
+  ) async {
+    await openSettings(tester);
+    await tapTile(tester, 'appVersion');
+    expect(find.text('Version $kAppVersion'), findsOneWidget);
+    expect(env.urlOpener.opened, [kReleasesUri]);
+  });
 
   group('BackupService', () {
     late BackupService service;

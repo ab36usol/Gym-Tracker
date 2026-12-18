@@ -4,6 +4,7 @@ import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/calculations/strength_estimate.dart';
 import 'package:gym_tracker/domain/calendar/calendar_models.dart';
 import 'package:gym_tracker/domain/stats/dashboard.dart';
+import 'package:gym_tracker/domain/stats/dashboard_stats.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -117,3 +118,22 @@ Stream<List<SessionOverview>> allSessionOverviews(Ref ref) => ref
 Stream<List<ExerciseUsage>> exerciseUsage(Ref ref, ProgressRange range) => ref
     .watch(progressRepositoryProvider)
     .watchExerciseUsage(since: range.since(ref.watch(clockProvider).now()));
+
+/// Everything the "Übersicht" view (and its share image) shows for the
+/// selected [DashboardRange]. Not a family: while a new range loads, the
+/// previous stats stay visible.
+@riverpod
+Future<DashboardStats> dashboardStats(Ref ref) async {
+  final range = ref.watch(dashboardRangeProvider);
+  final overviews = await ref.watch(allSessionOverviewsProvider.future);
+  final usage = await ref.watch(exerciseUsageProvider(range).future);
+  final exercises = await ref.watch(allExercisesProvider.future);
+  return computeDashboardStats(
+    overviews: overviews,
+    range: range,
+    now: ref.watch(clockProvider).now(),
+    usage: usage,
+    exerciseNames: {for (final e in exercises) e.id: e.name},
+    exerciseMuscles: {for (final e in exercises) e.id: e.muscles},
+  );
+}

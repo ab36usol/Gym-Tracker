@@ -1,22 +1,16 @@
-import 'package:gym_tracker/core/theme/app_theme.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/muscle_heatmap.dart';
 import 'package:gym_tracker/domain/calculations/records.dart';
 import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/share/training_share.dart';
-import 'package:gym_tracker/widgets/app_icon/app_icon_painter.dart';
+import 'package:gym_tracker/features/share/presentation/share_card_parts.dart';
+import 'package:gym_tracker/features/share/presentation/share_preview.dart';
 import 'package:gym_tracker/widgets/muscle_map/muscle_map.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Logical width of the share image; rendered with [kSharePixelRatio]
-/// → 1080 px (sharp in messengers, still small as PNG).
-const double kShareCardWidth = 360;
-const double kSharePixelRatio = 3;
-
 /// The image that is shared: one compact card with date, totals, records,
-/// muscle map and exercises. Always light, independent of the app theme,
-/// so it looks the same in every chat.
+/// muscle map and exercises.
 class TrainingShareCard extends StatelessWidget {
   const TrainingShareCard({required this.summary, super.key});
 
@@ -26,123 +20,49 @@ class TrainingShareCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Theme(
-      data: AppTheme.light(),
-      child: Builder(
-        builder: (context) {
-          final theme = Theme.of(context);
-          final scheme = theme.colorScheme;
-          return SizedBox(
-            width: kShareCardWidth,
-            child: Material(
-              color: scheme.surface,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Header(summary: summary),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: _Stats(summary: summary),
+    return ShareCardFrame(
+      header: ShareCardHeader(
+        title: summary.title,
+        titleKey: const Key('shareTitle'),
+        subtitle: DateFormat(
+          'EEEE, d. MMMM yyyy',
+          'de_DE',
+        ).format(summary.date),
+      ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: _Stats(summary: summary),
+        ),
+        if (summary.records.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: _Records(lines: summary.recordLines),
+          ),
+        // Laid out wide (front + back side by side), then scaled down as a
+        // whole to keep the image compact.
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: SizedBox(
+            height: _muscleMapHeight,
+            child: FittedBox(
+              child: SizedBox(
+                width: 300,
+                child: MuscleMap(
+                  intensities: muscleHeatmapIntensity(
+                    summary.musclesByExercise,
                   ),
-                  if (summary.records.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                      child: _Records(lines: summary.recordLines),
-                    ),
-                  // Laid out wide (front + back side by side), then scaled
-                  // down as a whole to keep the image compact.
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: SizedBox(
-                      height: _muscleMapHeight,
-                      child: FittedBox(
-                        child: SizedBox(
-                          width: 300,
-                          child: MuscleMap(
-                            intensities: muscleHeatmapIntensity(
-                              summary.musclesByExercise,
-                            ),
-                            showNameLabel: false,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: _Exercises(summary: summary),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                    child: Text(
-                      'Erstellt mit Gym Tracker',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: scheme.outline,
-                      ),
-                    ),
-                  ),
-                ],
+                  showNameLabel: false,
+                ),
               ),
             ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.summary});
-
-  final TrainingShareSummary summary;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    const onHeader = Colors.white;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFFB71C1C), Color(0xFF7F1D1D)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Row(
-        children: [
-          const AppIconPreview(style: AppIconStyle.defaultStyle, size: 44),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  summary.title,
-                  key: const Key('shareTitle'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: onHeader,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  DateFormat(
-                    'EEEE, d. MMMM yyyy',
-                    'de_DE',
-                  ).format(summary.date),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: onHeader.withValues(alpha: 0.85),
-                  ),
-                ),
-              ],
-            ),
           ),
-        ],
-      ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: _Exercises(summary: summary),
+        ),
+      ],
     );
   }
 }
@@ -154,48 +74,31 @@ class _Stats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    Widget stat(String key, IconData icon, String value, String label) =>
-        Expanded(
-          child: Column(
-            key: Key(key),
-            children: [
-              Icon(icon, size: 20, color: theme.colorScheme.primary),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  value,
-                  maxLines: 1,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Text(label, style: theme.textTheme.labelSmall),
-            ],
-          ),
-        );
     return Row(
       children: [
-        stat(
-          'shareDuration',
-          Icons.timer_outlined,
-          formatHoursMinutes(summary.duration),
-          'Dauer',
+        ShareStat(
+          key: const Key('shareDuration'),
+          icon: Icons.timer_outlined,
+          value: formatHoursMinutes(summary.duration),
+          label: 'Dauer',
         ),
-        stat('shareSets', Icons.repeat, '${summary.workingSets}', 'Sätze'),
-        stat(
-          'shareVolume',
-          Icons.stacked_bar_chart,
-          formatVolume(summary.volume.roundToDouble()),
-          'Volumen',
+        ShareStat(
+          key: const Key('shareSets'),
+          icon: Icons.repeat,
+          value: '${summary.workingSets}',
+          label: 'Sätze',
         ),
-        stat(
-          'shareExercises',
-          Icons.fitness_center,
-          '${summary.exercises.length}',
-          'Übungen',
+        ShareStat(
+          key: const Key('shareVolume'),
+          icon: Icons.stacked_bar_chart,
+          value: formatVolume(summary.volume.roundToDouble()),
+          label: 'Volumen',
+        ),
+        ShareStat(
+          key: const Key('shareExercises'),
+          icon: Icons.fitness_center,
+          value: '${summary.exercises.length}',
+          label: 'Übungen',
         ),
       ],
     );

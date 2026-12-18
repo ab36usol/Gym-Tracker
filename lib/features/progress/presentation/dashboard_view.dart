@@ -1,10 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
-import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
-import 'package:gym_tracker/domain/calendar/calendar_models.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/stats/dashboard.dart';
@@ -13,9 +11,6 @@ import 'package:gym_tracker/features/achievements/presentation/achievements_card
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:gym_tracker/features/progress/application/progress_providers.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// Weeks shown in the "Trainings pro Woche" chart.
-const int kDashboardWeeks = 12;
 
 /// Overview of all trainings: streak, totals, weekly frequency, sets per
 /// muscle and most trained exercises.
@@ -27,7 +22,7 @@ class DashboardView extends ConsumerWidget {
     final all = ref.watch(allSessionOverviewsProvider);
     return switch (all) {
       AsyncData(:final value) when value.isEmpty => const _EmptyDashboard(),
-      AsyncData(:final value) => _DashboardContent(overviews: value),
+      AsyncData() => const _DashboardContent(),
       AsyncError(:final error) => Center(child: Text('Fehler: $error')),
       _ => const Center(child: CircularProgressIndicator()),
     };
@@ -35,40 +30,21 @@ class DashboardView extends ConsumerWidget {
 }
 
 class _DashboardContent extends ConsumerWidget {
-  const _DashboardContent({required this.overviews});
-
-  final List<SessionOverview> overviews;
+  const _DashboardContent();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final now = ref.watch(clockProvider).now();
     final range = ref.watch(dashboardRangeProvider);
-    final since = range.since(now);
-    final inRange = [
-      for (final o in overviews)
-        if (since == null || !o.session.date.isBefore(since)) o,
-    ];
-    final finishedDays = [
-      for (final o in overviews)
-        if (o.session.endedAt != null) o.session.date,
-    ];
-    final totals = summarizeTrainings(inRange);
-    final usage = ref.watch(exerciseUsageProvider(range)).value ?? const [];
+    final stats = ref.watch(dashboardStatsProvider).value;
+    if (stats == null) return const SizedBox.shrink();
+    final totals = stats.totals;
+    final usage = stats.usage;
+    final muscles = stats.muscleSets;
     final exercises = {
       for (final e
           in ref.watch(allExercisesProvider).value ?? const <Exercise>[])
         e.id: e,
     };
-    final muscles = setsPerMuscle(
-      {for (final u in usage) u.exerciseId: u.workingSets},
-      {for (final e in exercises.values) e.id: e.muscles},
-    );
-    final enjoyer = analyzeEnjoyer(
-      sessions: totals.sessions,
-      muscleSets: muscles,
-      usage: usage,
-      exerciseNames: {for (final e in exercises.values) e.id: e.name},
-    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -88,22 +64,16 @@ class _DashboardContent extends ConsumerWidget {
               ref.read(dashboardRangeProvider.notifier).select(s.single),
         ),
         const SizedBox(height: 12),
-        _StreakCard(weeks: weekStreak(finishedDays, now)),
+        _StreakCard(weeks: stats.streakWeeks),
         const SizedBox(height: 12),
-        _EnjoyerCard(analysis: enjoyer),
+        _EnjoyerCard(analysis: stats.enjoyer),
         const SizedBox(height: 12),
         const AchievementsCard(),
         const SizedBox(height: 12),
         _TotalsGrid(totals: totals),
         const SizedBox(height: 24),
         const _SectionTitle('Trainings pro Woche'),
-        _WeeklyChart(
-          weeks: sessionsPerWeek(
-            finishedDays,
-            now: now,
-            weeks: kDashboardWeeks,
-          ),
-        ),
+        _WeeklyChart(weeks: stats.weeks),
         const SizedBox(height: 24),
         const _SectionTitle('Sätze pro Muskel'),
         Text(

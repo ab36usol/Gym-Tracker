@@ -13,6 +13,7 @@ import 'package:gym_tracker/features/plans/presentation/plan_templates_page.dart
 import 'package:gym_tracker/features/plans/presentation/plans_page.dart';
 import 'package:gym_tracker/features/progress/presentation/progress_page.dart';
 import 'package:gym_tracker/features/settings/presentation/settings_page.dart';
+import 'package:gym_tracker/features/share/presentation/share_stats_page.dart';
 import 'package:gym_tracker/features/share/presentation/share_training_page.dart';
 import 'package:gym_tracker/features/today/presentation/today_page.dart';
 import 'package:gym_tracker/features/workout/presentation/workout_page.dart';
@@ -137,6 +138,10 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.shareStats,
+        builder: (context, state) => const ShareStatsPage(),
       ),
       GoRoute(
         path: '/share/sessions/:sessionId',

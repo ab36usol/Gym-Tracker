@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/calendar/calendar_models.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/stats/dashboard.dart';
+import 'package:gym_tracker/domain/stats/dashboard_stats.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 
 void main() {
@@ -109,5 +111,72 @@ void main() {
       const ExerciseUsage(exerciseId: 3, sessions: 2, workingSets: 9),
     ], limit: 2);
     expect(top.map((u) => u.exerciseId), [2, 3]);
+  });
+
+  group('computeDashboardStats', () {
+    final overviews = [
+      overview(DateTime(2026, 10, 1, 18)), // outside 4 weeks
+      overview(DateTime(2026, 12, 7, 18)),
+      overview(DateTime(2026, 12, 9, 18)),
+      overview(DateTime(2026, 12, 14, 18)),
+      overview(DateTime(2026, 12, 16, 17), duration: null), // running
+    ];
+    const usage = [
+      ExerciseUsage(exerciseId: 1, sessions: 3, workingSets: 9),
+      ExerciseUsage(exerciseId: 2, sessions: 1, workingSets: 3),
+    ];
+    const muscles = {
+      1: {
+        MuscleId.chest: MuscleRole.primary,
+        MuscleId.triceps: MuscleRole.secondary,
+      },
+      2: {MuscleId.biceps: MuscleRole.primary},
+    };
+
+    DashboardStats compute(ProgressRange range) => computeDashboardStats(
+      overviews: overviews,
+      range: range,
+      now: now,
+      usage: usage,
+      exerciseNames: const {1: 'Bankdrücken', 2: 'Bizepscurls'},
+      exerciseMuscles: muscles,
+    );
+
+    test('totals in range, streak and weeks independent of it', () {
+      final stats = compute(ProgressRange.fourWeeks);
+      expect(stats.from, DateTime(2026, 11, 18));
+      expect(stats.to, DateTime(2026, 12, 16));
+      expect(stats.totals.sessions, 3);
+      expect(stats.streakWeeks, 2);
+      expect(stats.weeks, hasLength(kDashboardWeeks));
+      expect(stats.weeks.last.sessions, 1); // running session not counted
+      expect(compute(ProgressRange.all).totals.sessions, 4);
+    });
+
+    test('"all" starts at the first finished training', () {
+      expect(compute(ProgressRange.all).from, DateTime(2026, 10, 1));
+      final empty = computeDashboardStats(
+        overviews: const [],
+        range: ProgressRange.all,
+        now: now,
+        usage: const [],
+        exerciseNames: const {},
+        exerciseMuscles: const {},
+      );
+      expect(empty.from, isNull);
+      expect(empty.muscleIntensities, isEmpty);
+    });
+
+    test('muscle intensities relative to the most trained muscle', () {
+      final stats = compute(ProgressRange.fourWeeks);
+      expect(stats.muscleSets.first, (MuscleId.chest, 9.0));
+      expect(stats.muscleIntensities, {
+        MuscleId.chest: 1.0,
+        MuscleId.triceps: 0.5,
+        MuscleId.biceps: 3 / 9,
+      });
+      expect(stats.enjoyer.muscle?.title, 'Brust Enjoyer');
+      expect(stats.enjoyer.exercise?.names, ['Bankdrücken']);
+    });
   });
 }

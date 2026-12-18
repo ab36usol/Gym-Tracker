@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
+import 'package:gym_tracker/features/share/presentation/share_stats_page.dart';
 import 'package:gym_tracker/features/share/presentation/share_training_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,6 +78,63 @@ void main() {
     await tester.tap(find.byKey(const Key('shareSession')));
     await tester.pumpAndSettle();
     expect(find.byType(ShareTrainingPage), findsOneWidget);
+  });
+
+  testWidgets('progress overview: share the statistics as an image', (
+    tester,
+  ) async {
+    await pumpTestApp(tester, env, size: const Size(400, 1400));
+    await tapTab(tester, 'Fortschritt');
+    await tester.tap(find.byKey(const Key('shareStats')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ShareStatsPage), findsOneWidget);
+    expect(find.text('Meine Trainingsstatistik'), findsOneWidget);
+    expect(find.text('Letzte 4 Wochen · seit 18.11.2026'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('statsShareSessions')),
+        matching: find.text('2'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('statsShareStreak')),
+        matching: find.text('2 Wochen'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('statsShareBadges')), findsOneWidget);
+    expect(find.text('Bankdrücken'), findsOneWidget); // top exercise
+
+    // Changing the range here also changes the overview.
+    await tester.tap(find.byKey(const Key('statsShareRange_all')));
+    await tester.pumpAndSettle();
+    expect(find.text('Seit 09.12.2026'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('shareImage')));
+    await waitForShare(tester);
+    final png = env.imageSharer.shared['statistik_2026-12-16.png'];
+    expect(png, isNotNull);
+    expect(png!.buffer.asByteData().getUint32(16), 1080);
+    expect(env.imageSharer.lastText, 'Meine Trainingsstatistik 💪');
+
+    await tester.tap(find.byTooltip('Zurück'));
+    await tester.pumpAndSettle();
+    final dashboardRange = tester.widget<SegmentedButton<Object>>(
+      find.byKey(const Key('dashboardRange')),
+    );
+    expect(dashboardRange.selected.single.toString(), contains('all'));
+  });
+
+  testWidgets('the share button is only shown on the overview', (tester) async {
+    await pumpTestApp(tester, env);
+    await tapTab(tester, 'Fortschritt');
+    expect(find.byKey(const Key('shareStats')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('progressView_exercise')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('shareStats')), findsNothing);
   });
 
   group('finishing a workout', () {

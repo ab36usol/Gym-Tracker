@@ -385,7 +385,10 @@ touching their phones. The repo will be made PUBLIC.
   version) -> analyze, test, signed arm64 APK `gym-tracker-vX.Y.Z.apk`
   attached to the GitHub release; refuses debug-signed APKs. Secrets:
   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS.
-  Release = bump `version:` in pubspec, commit, tag, push tag.
+  Release = bump `version:` in pubspec AND `kAppVersion`
+  (`core/constants/app_info.dart`, shown in settings "Version …" with a
+  link to the GitHub releases; `test/core/app_info_test.dart` fails if
+  they differ, which blocks the release workflow), commit, tag, push tag.
 - When the time comes, give the user a DETAILED step-by-step guide (German):
   creating/backing up the keystore, GitHub secrets, making the repo public,
   publishing a release, and a short guide for friends (download APK, allow
@@ -420,7 +423,18 @@ touching their phones. The repo will be made PUBLIC.
   share sheet opens (adb `dumpsys activity`, no screenshots while the sheet
   or a messenger is visible), close it with Back; never send anything,
   never read contacts/chats. The user does the real WhatsApp test.
-- Open (optional): share the statistics overview as an image.
+- Statistics image: share icon `shareStats` in the progress app bar (only
+  in "Übersicht") → `ShareStatsPage` (`AppRoutes.shareStats`, own range
+  selector = `dashboardRangeProvider`) with `StatsShareCard` (totals,
+  streak, badges, Enjoyer, muscle map from `muscleIntensities`, top
+  exercises, trainings per week). Data: `computeDashboardStats`
+  (`domain/stats/dashboard_stats.dart`, also used by `DashboardView`) via
+  `dashboardStatsProvider` (no family: keeps the old values while a new
+  range loads).
+- Shared pieces: `SharePreview` (preview, PNG rendering, "Teilen" button,
+  `kShareCardWidth`/`kSharePixelRatio`) and `share_card_parts.dart`
+  (`ShareCardFrame`, `ShareCardHeader`, `ShareStat`). New share images
+  reuse them. README shows `teilen_bild.png` and `statistik_bild.png`.
 
 ## Onboarding & plan templates (phase 12)
 
@@ -605,7 +619,8 @@ Done ✅: 0. Setup · 1. Data model + drift + seed + domain logic ·
 (achievements, recovery map, weekly goals, reminders) · 16. Timed and
 cardio exercises (stopwatch, duration, distance).
 Also done (between phases): PR celebration, statistics dashboard,
-selectable app icons, rest notifications, rest timer switch, README with
+selectable app icons, rest notifications, rest timer switch, statistics
+share image, app version in settings, README with
 generated screenshots, MIT license.
 
 9. Android build, icon, notifications – IN PROGRESS. Still open:
@@ -615,7 +630,6 @@ generated screenshots, MIT license.
    - Distribution (see "Planned for phase 9: distribution"): signing key,
      arm64 APK, GitHub Actions release, Obtainium – LAST, only when the app
      is complete or the user says so.
-   - Optional from phase 11: share the statistics overview as an image.
 
 Proposed next phases (suggestions 2026-12-17, NOT confirmed – agree on
 scope/order with the user before starting):

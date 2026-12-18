@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gym_tracker/core/constants/app_info.dart';
 import 'package:gym_tracker/core/platform/app_icon_switcher.dart';
 import 'package:gym_tracker/core/platform/reminder_scheduler.dart';
 import 'package:gym_tracker/core/platform/rest_notifications.dart';
+import 'package:gym_tracker/core/platform/url_opener.dart';
 import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
@@ -235,7 +237,28 @@ class SettingsPage extends ConsumerWidget {
                 onTap: () => showLicensePage(
                   context: context,
                   applicationName: 'Gym Tracker',
+                  applicationVersion: kAppVersion,
                 ),
+              ),
+              ListTile(
+                key: const Key('appVersion'),
+                leading: const Icon(Icons.info_outline),
+                title: const Text('Version $kAppVersion'),
+                subtitle: const Text('Neue Versionen auf GitHub ansehen'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () async {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final opened = await ref
+                      .read(urlOpenerProvider)
+                      .open(kReleasesUri);
+                  if (!opened) {
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Link konnte nicht geöffnet werden'),
+                      ),
+                    );
+                  }
+                },
               ),
             ],
           ),

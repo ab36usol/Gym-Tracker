@@ -277,6 +277,24 @@ void main() {
       await tapTab(tester, 'Fortschritt');
       await _shot(tester, '2_statistik');
 
+      // The statistics share image.
+      await tester.tap(find.byKey(const Key('shareStats')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('shareImage')));
+      for (var i = 0; i < 50 && env.imageSharer.shared.length < 2; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      File('$_outDir/statistik_bild.png').writeAsBytesSync(
+        env.imageSharer.shared.entries
+            .firstWhere((e) => e.key.startsWith('statistik_'))
+            .value,
+      );
+      await tester.tap(find.byTooltip('Zurück'));
+      await tester.pumpAndSettle();
+
       await tester.tap(find.byKey(const Key('progressView_exercise')));
       await tester.pumpAndSettle();
       final bench = await tester.runAsync(

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gym_tracker/core/constants/layout.dart';
+import 'package:gym_tracker/core/router/app_routes.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/domain/calculations/progress.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
@@ -44,6 +46,15 @@ class ProgressPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Fortschritt'),
+        actions: [
+          if (selection.view == ProgressView.overview)
+            IconButton(
+              key: const Key('shareStats'),
+              tooltip: 'Statistik teilen',
+              icon: const Icon(Icons.share),
+              onPressed: () => unawaited(context.push(AppRoutes.shareStats)),
+            ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(56),
           child: Padding(

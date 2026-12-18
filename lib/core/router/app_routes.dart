@@ -32,6 +32,9 @@ abstract final class AppRoutes {
   /// Share image of a finished workout; full-screen, outside the shell.
   static String shareSession(int sessionId) => '/share/sessions/$sessionId';
 
+  /// Share image of the statistics overview; full-screen, outside the shell.
+  static const String shareStats = '/share/stats';
+
   static const String exerciseNew = '/exercises/new';
   static String exerciseDetail(int id) => '/exercises/$id';
   static String exerciseEdit(int id) => '/exercises/$id/edit';

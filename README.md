@@ -45,7 +45,9 @@ Alle Daten bleiben auf deinem Gerät.
   Banner, Konfetti und Vibration.
 - **Training teilen:** Nach dem Training ein kompaktes Bild mit Dauer,
   Sätzen, Volumen, Rekorden, Muskelkarte und Übungen erzeugen und direkt
-  per WhatsApp & Co. verschicken.
+  per WhatsApp & Co. verschicken. Auch die Statistik (Trainingsserie,
+  „Enjoyer“-Titel, Abzeichen, Muskelkarte, häufigste Übungen) lässt sich
+  als Bild teilen.
 - **Absturzsicher:** Jeder Satz wird sofort gespeichert, ein
   unterbrochenes Training lässt sich fortsetzen.
 
@@ -109,7 +111,8 @@ Alle Daten bleiben auf deinem Gerät.
 
 <p align="center">
   <img src="docs/screenshots/teilen_bild.png" width="260" alt="Geteiltes Trainingsbild" />
-  <br/><sub>So sieht ein geteiltes Training aus.</sub>
+  <img src="docs/screenshots/statistik_bild.png" width="260" alt="Geteilte Statistik" />
+  <br/><sub>So sehen ein geteiltes Training und eine geteilte Statistik aus.</sub>
 </p>
 
 <sub>Die Bilder zeigen Demo-Daten und werden direkt aus der App erzeugt
@@ -244,7 +247,7 @@ flutter build apk --release      # Android-APK
 - [x] Einstellungen, Sicherung, Übungsanleitungen
 - [x] Statistik, Rekord-Feier, „Enjoyer“-Titel
 - [x] Pausen-Timer mit Benachrichtigung (abschaltbar), wählbare App-Icons
-- [x] Training als Bild teilen (z. B. per WhatsApp)
+- [x] Training und Statistik als Bild teilen (z. B. per WhatsApp)
 - [x] Trainingshilfen: Steigerungsvorschlag, Aufwärm- und Scheibenrechner, RPE
 - [x] Einführung für neue Nutzer und fertige Planvorlagen
 - [x] Körpergewicht und Körpermaße
