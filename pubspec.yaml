@@ -4,7 +4,7 @@ publish_to: 'none'
 
 # build-name -> Android versionName / Windows file version,
 # build-number -> Android versionCode (must increase with every release).
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.14.3
