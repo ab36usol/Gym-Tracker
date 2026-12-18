@@ -133,6 +133,12 @@ Die App ist etwa 25 MB groß und braucht kein Internet.
 
 ### Variante A: Mit automatischen Updates über Obtainium (empfohlen)
 
+**Warum Obtainium?** Die App ist offline und merkt selbst nicht, wenn es
+eine neue Version gibt. Obtainium meldet Updates automatisch und lädt sie
+direkt von hier – ein Tipp auf „Aktualisieren“ genügt. Wer die App nur
+ausprobieren will, kommt mit Variante B schneller ans Ziel (und kann
+später jederzeit auf Obtainium umsteigen, ohne neu zu installieren).
+
 [Obtainium](https://github.com/ImranR98/Obtainium) ist eine kostenlose
 Open-Source-App, die neue Versionen direkt von GitHub holt.
 
@@ -188,6 +194,11 @@ Open-Source-App, die neue Versionen direkt von GitHub holt.
   Es ist bereits eine Version mit anderer Signatur installiert (z. B.
   eine Testversion). Dann zuerst die Daten sichern, die alte App
   deinstallieren, neu installieren und die Sicherung wiederherstellen.
+  **Achtung:** Die alte Version kann auch noch im **„Privaten Bereich“**,
+  in einem **Arbeitsprofil** oder im **„Sicheren Ordner“** (Samsung)
+  installiert sein – dann taucht sie in der normalen App-Liste nicht auf.
+  Dort ebenfalls deinstallieren (unter *Einstellungen → Apps* ggf. über
+  „Für alle Nutzer deinstallieren“).
 
 ## Technik
 
