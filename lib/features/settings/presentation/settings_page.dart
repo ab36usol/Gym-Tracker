@@ -150,6 +150,52 @@ class SettingsPage extends ConsumerWidget {
                 keyPrefix: 'saturation',
                 onSelected: (v) => save(prefs.copyWith(heatmapSaturation: v)),
               ),
+              const _SectionTitle('Extras im Training'),
+              SwitchListTile(
+                key: const Key('setEffort'),
+                secondary: const Icon(Icons.mood),
+                title: const Text('Satz mit Smiley bewerten'),
+                subtitle: const Text(
+                  'Nach dem Abhaken: leicht, ging so oder kaum geschafft. '
+                  'Fließt in den Vorschlag fürs nächste Mal ein.',
+                ),
+                value: prefs.setEffort,
+                onChanged: (v) => save(prefs.copyWith(setEffort: v)),
+              ),
+              if (prefs.setEffort)
+                SwitchListTile(
+                  key: const Key('trainingAdvice'),
+                  secondary: const Icon(Icons.tips_and_updates_outlined),
+                  title: const Text('Empfehlungen am Trainingsende'),
+                  subtitle: const Text(
+                    'Mehr, gleich viel oder weniger Gewicht – je nach '
+                    'Smileys und geschafften Wiederholungen.',
+                  ),
+                  value: prefs.trainingAdvice,
+                  onChanged: (v) => save(prefs.copyWith(trainingAdvice: v)),
+                ),
+              SwitchListTile(
+                key: const Key('oppositeExercise'),
+                secondary: const Icon(Icons.swap_horiz),
+                title: const Text('Gegenrichtung anbieten'),
+                subtitle: const Text(
+                  'Bei Geräten mit zwei Richtungen, z. B. Butterfly und '
+                  'Butterfly Reverse.',
+                ),
+                value: prefs.oppositeExercise,
+                onChanged: (v) => save(prefs.copyWith(oppositeExercise: v)),
+              ),
+              SwitchListTile(
+                key: const Key('oneSided'),
+                secondary: const Icon(Icons.back_hand_outlined),
+                title: const Text('Einseitig trainieren (L/R)'),
+                subtitle: const Text(
+                  'Nur links oder nur rechts, z. B. bei einer Verletzung. '
+                  'Im Training über das Menü der Übung (drei Punkte).',
+                ),
+                value: prefs.oneSided,
+                onChanged: (v) => save(prefs.copyWith(oneSided: v)),
+              ),
               const _SectionTitle('Wochenziele'),
               _ChoiceSetting<int>(
                 title: 'Trainings pro Woche',

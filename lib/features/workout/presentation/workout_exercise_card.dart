@@ -5,15 +5,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gym_tracker/core/utils/clock.dart';
 import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/core/utils/number_input.dart';
+import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/plans/plan_logic.dart';
 import 'package:gym_tracker/domain/plans/plan_models.dart';
+import 'package:gym_tracker/domain/settings/preferences.dart';
+import 'package:gym_tracker/domain/stats/enjoyer.dart' show enjoyerExerciseName;
+import 'package:gym_tracker/domain/training/effort.dart';
 import 'package:gym_tracker/domain/training/training_aids.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:gym_tracker/features/workout/application/workout_providers.dart';
+import 'package:gym_tracker/features/workout/presentation/set_effort_row.dart';
 import 'package:gym_tracker/features/workout/presentation/training_aid_sheets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +30,8 @@ class WorkoutExerciseCard extends ConsumerWidget {
     required this.group,
     required this.exercise,
     this.target,
+    this.opposite,
+    this.onAddOpposite,
     super.key,
   });
 
@@ -34,6 +42,10 @@ class WorkoutExerciseCard extends ConsumerWidget {
   /// Target from the plan day this workout was started from (if any).
   final PlanExercise? target;
 
+  /// The other direction of the same machine, if it can be added.
+  final Exercise? opposite;
+  final VoidCallback? onAddOpposite;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -41,6 +53,8 @@ class WorkoutExerciseCard extends ConsumerWidget {
     final last = ref
         .watch(lastPerformanceProvider(group.exerciseId, sessionId))
         .value;
+    final prefs =
+        ref.watch(preferencesProvider).value ?? const UserPreferences();
     final equipment = exercise?.equipment ?? Equipment.other;
     final tracking = exercise?.tracking ?? ExerciseTracking.weightReps;
     final timed = tracking.isTimed;
@@ -48,17 +62,52 @@ class WorkoutExerciseCard extends ConsumerWidget {
     final usesBar =
         !timed &&
         (equipment == Equipment.barbell || equipment == Equipment.ezBar);
-    final suggestion = last == null || timed
-        ? null
-        : suggestProgression(
-            lastSets: last,
-            equipment: equipment,
-            targetReps: target?.targetReps,
-          );
     final openWorking = [
       for (final s in group.sets)
         if (!s.isCompleted && !s.isWarmup) s,
     ];
+    // One-sided and normal sets use different weights: only compare like
+    // with like.
+    final oneSided = openWorking.any((s) => s.side != null);
+    final suggestion = last == null || last.isEmpty || timed
+        ? null
+        : suggestProgression(
+            lastSets: setsOfKind(last, oneSided: oneSided),
+            equipment: equipment,
+            targetReps: target?.targetReps,
+            useEffort: prefs.setEffort,
+            previousSets: !prefs.setEffort
+                ? const []
+                : setsOfKind(
+                    ref
+                            .watch(
+                              performanceBeforeProvider(
+                                group.exerciseId,
+                                last.first.sessionId,
+                              ),
+                            )
+                            .value ??
+                        const [],
+                    oneSided: oneSided,
+                  ),
+          );
+    final showSide = prefs.oneSided && group.sets.any((s) => s.side != null);
+    final latestDone = group.sets
+        .where((s) => s.isWorkingSet)
+        .fold<SetEntry?>(
+          null,
+          (a, b) =>
+              a == null || !b.completedAt!.isBefore(a.completedAt!) ? b : a,
+        );
+    SetRowOptions optionsOf(SetEntry s) => SetRowOptions(
+      effortIcons: prefs.setEffort,
+      // Rated sets collapse, except the latest one (easy to correct).
+      askEffort:
+          prefs.setEffort &&
+          s.isWorkingSet &&
+          (s.rpe == null || s.id == latestDone?.id),
+      showSide: showSide,
+    );
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -99,6 +148,14 @@ class WorkoutExerciseCard extends ConsumerWidget {
                         child: ListTile(
                           leading: Icon(Icons.calculate_outlined),
                           title: Text('Scheibenrechner'),
+                        ),
+                      ),
+                    if (prefs.oneSided)
+                      const PopupMenuItem(
+                        value: _ExerciseAction.side,
+                        child: ListTile(
+                          leading: Icon(Icons.back_hand_outlined),
+                          title: Text('Einseitig (L/R)'),
                         ),
                       ),
                     const PopupMenuItem(
@@ -144,29 +201,45 @@ class WorkoutExerciseCard extends ConsumerWidget {
                 onApply: () =>
                     unawaited(actions.applySuggestion(group, suggestion)),
               ),
-            _SetHeader(tracking: tracking),
+            _SetHeader(tracking: tracking, showSide: showSide),
             for (final (i, set) in group.sets.indexed)
               if (timed)
                 TimedSetRow(
                   key: ValueKey(set.id),
                   set: set,
                   tracking: tracking,
+                  options: optionsOf(set),
                   label: set.isWarmup ? 'A' : '${_workingIndex(i) + 1}',
                 )
               else
                 SetRow(
                   key: ValueKey(set.id),
                   set: set,
+                  options: optionsOf(set),
                   label: set.isWarmup ? 'A' : '${_workingIndex(i) + 1}',
                 ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: Key('addSet_${group.exerciseId}'),
-                onPressed: () => unawaited(actions.addSet(sessionId, group)),
-                icon: const Icon(Icons.add),
-                label: const Text('Satz'),
-              ),
+            Row(
+              children: [
+                TextButton.icon(
+                  key: Key('addSet_${group.exerciseId}'),
+                  onPressed: () => unawaited(actions.addSet(sessionId, group)),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Satz'),
+                ),
+                if (opposite case final other?)
+                  Flexible(
+                    child: TextButton.icon(
+                      key: Key('opposite_${group.exerciseId}'),
+                      onPressed: onAddOpposite,
+                      icon: const Icon(Icons.swap_horiz),
+                      label: Text(
+                        'Gegenrichtung: ${enjoyerExerciseName(other.name)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ],
         ),
@@ -195,6 +268,18 @@ class WorkoutExerciseCard extends ConsumerWidget {
     switch (action) {
       case _ExerciseAction.remove:
         await actions.removeExercise(sessionId, group.exerciseId);
+      case _ExerciseAction.side:
+        final choice = await showSideSheet(
+          context,
+          current: group.sets.lastOrNull?.side,
+        );
+        if (choice != null) {
+          await actions.setExerciseSide(
+            sessionId,
+            group.exerciseId,
+            choice.side,
+          );
+        }
       case _ExerciseAction.warmup:
         final weight = _workingWeight(suggestion);
         final sets = await showWarmupSheet(
@@ -219,7 +304,28 @@ class WorkoutExerciseCard extends ConsumerWidget {
       group.sets.take(index).where((s) => !s.isWarmup).length;
 }
 
-enum _ExerciseAction { warmup, plates, remove }
+enum _ExerciseAction { warmup, plates, side, remove }
+
+/// Optional parts of a set row (switched on/off in the settings).
+class SetRowOptions {
+  const SetRowOptions({
+    this.effortIcons = false,
+    this.askEffort = false,
+    this.showSide = false,
+  });
+
+  /// Show the rating as a smiley instead of "@8".
+  final bool effortIcons;
+
+  /// Show the three smileys below the set.
+  final bool askEffort;
+
+  /// Show the L / R button.
+  final bool showSide;
+}
+
+/// Width of the L / R button.
+const double _kSideWidth = 44;
 
 /// "Vorschlag: 8 × 82,5 kg" with the reason and "Übernehmen".
 class _SuggestionLine extends StatelessWidget {
@@ -244,6 +350,10 @@ class _SuggestionLine extends StatelessWidget {
     final reason = switch (s.kind) {
       ProgressionKind.increaseWeight =>
         'letztes Mal alle Wdh. geschafft: mehr Gewicht',
+      ProgressionKind.keepWeight =>
+        'letztes Mal geschafft, aber es war fordernd',
+      ProgressionKind.decreaseWeight =>
+        'letztes Mal deutlich zu schwer: etwas weniger Gewicht',
       ProgressionKind.moreReps when s.weight <= 0 =>
         'eine Wiederholung mehr als letztes Mal',
       ProgressionKind.moreReps =>
@@ -283,9 +393,10 @@ class _SuggestionLine extends StatelessWidget {
 }
 
 class _SetHeader extends StatelessWidget {
-  const _SetHeader({required this.tracking});
+  const _SetHeader({required this.tracking, required this.showSide});
 
   final ExerciseTracking tracking;
+  final bool showSide;
 
   @override
   Widget build(BuildContext context) {
@@ -300,6 +411,11 @@ class _SetHeader extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(width: 44, child: Text('Satz', style: style)),
+          if (showSide)
+            SizedBox(
+              width: _kSideWidth,
+              child: Text('Seite', style: style),
+            ),
           Expanded(
             flex: tracking.isTimed ? 3 : 1,
             child: Text(first, style: style),
@@ -321,9 +437,15 @@ class _SetHeader extends StatelessWidget {
 /// One editable weight × reps set. Values are written to the DB on every
 /// change.
 class SetRow extends ConsumerStatefulWidget {
-  const SetRow({required this.set, required this.label, super.key});
+  const SetRow({
+    required this.set,
+    required this.label,
+    this.options = const SetRowOptions(),
+    super.key,
+  });
 
   final SetEntry set;
+  final SetRowOptions options;
   final String label;
 
   @override
@@ -369,6 +491,7 @@ class _SetRowState extends ConsumerState<SetRow> {
     return _SetRowFrame(
       set: set,
       label: widget.label,
+      options: widget.options,
       fields: [
         Expanded(
           child: _NumberField(
@@ -411,10 +534,12 @@ class TimedSetRow extends ConsumerStatefulWidget {
     required this.set,
     required this.tracking,
     required this.label,
+    this.options = const SetRowOptions(),
     super.key,
   });
 
   final SetEntry set;
+  final SetRowOptions options;
   final ExerciseTracking tracking;
   final String label;
 
@@ -497,6 +622,7 @@ class _TimedSetRowState extends ConsumerState<TimedSetRow> {
     return _SetRowFrame(
       set: set,
       label: widget.label,
+      options: widget.options,
       // While the stopwatch runs, ticking the set stops it (and saves).
       onCheck: running ? () => unawaited(actions.stopStopwatch(set)) : null,
       fields: [
@@ -624,10 +750,12 @@ class _SetRowFrame extends ConsumerWidget {
     required this.set,
     required this.label,
     required this.fields,
+    required this.options,
     this.onCheck,
   });
 
   final SetEntry set;
+  final SetRowOptions options;
   final String label;
   final List<Widget> fields;
 
@@ -645,6 +773,7 @@ class _SetRowFrame extends ConsumerWidget {
     final actions = ref.read(workoutActionsProvider);
     final scheme = Theme.of(context).colorScheme;
     final done = set.isCompleted;
+    final effort = effortOfRpe(set.rpe);
 
     return Dismissible(
       key: ValueKey('dismiss_${set.id}'),
@@ -668,55 +797,92 @@ class _SetRowFrame extends ConsumerWidget {
           color: done ? scheme.primaryContainer.withValues(alpha: 0.6) : null,
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 44,
-              child: Tooltip(
-                message: set.isWarmup
-                    ? 'Aufwärmsatz – tippen für Arbeitssatz, '
-                          'lange drücken für RPE'
-                    : 'Tippen für Aufwärmsatz, lange drücken für RPE',
-                child: TextButton(
-                  key: Key('warmup_${set.id}'),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(40, 40),
-                    padding: EdgeInsets.zero,
-                  ),
-                  onPressed: () => unawaited(actions.toggleWarmup(set)),
-                  onLongPress: () => unawaited(_editRpe(context, ref)),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(label),
-                      if (set.rpe case final rpe?)
-                        Text(
-                          '@${formatRpe(rpe)}',
-                          key: Key('rpeLabel_${set.id}'),
-                          style: Theme.of(context).textTheme.labelSmall,
-                        ),
-                    ],
+            Row(
+              children: [
+                SizedBox(
+                  width: 44,
+                  child: Tooltip(
+                    message: set.isWarmup
+                        ? 'Aufwärmsatz – tippen für Arbeitssatz, '
+                              'lange drücken für RPE'
+                        : 'Tippen für Aufwärmsatz, lange drücken für RPE',
+                    child: TextButton(
+                      key: Key('warmup_${set.id}'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(40, 40),
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: () => unawaited(actions.toggleWarmup(set)),
+                      onLongPress: () => unawaited(_editRpe(context, ref)),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(label),
+                          if (effort != null && options.effortIcons)
+                            Icon(
+                              effortLook(effort).$1,
+                              key: Key('effortIcon_${set.id}'),
+                              size: 16,
+                              color: effortLook(effort).$2,
+                              semanticLabel: effort.label,
+                            )
+                          else if (set.rpe case final rpe?)
+                            Text(
+                              '@${formatRpe(rpe)}',
+                              key: Key('rpeLabel_${set.id}'),
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
+                if (options.showSide)
+                  SizedBox(
+                    width: _kSideWidth,
+                    child: Tooltip(
+                      message: set.side?.label ?? 'Beide Seiten',
+                      child: TextButton(
+                        key: Key('side_${set.id}'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(40, 40),
+                          padding: EdgeInsets.zero,
+                        ),
+                        onPressed: () => unawaited(
+                          actions.setSide(set.id, nextSide(set.side)),
+                        ),
+                        child: Text(set.side?.short ?? 'L+R'),
+                      ),
+                    ),
+                  ),
+                ...fields,
+                IconButton(
+                  key: Key('complete_${set.id}'),
+                  tooltip: done ? 'Satz wieder öffnen' : 'Satz abhaken',
+                  isSelected: done,
+                  icon: const Icon(Icons.check_circle_outline),
+                  selectedIcon: const Icon(Icons.check_circle),
+                  color: done ? scheme.primary : null,
+                  onPressed: () {
+                    FocusScope.of(context).unfocus();
+                    if (onCheck case final check?) {
+                      check();
+                    } else {
+                      unawaited(actions.setCompleted(set, completed: !done));
+                    }
+                  },
+                ),
+              ],
+            ),
+            if (options.askEffort)
+              SetEffortRow(
+                setId: set.id,
+                selected: effort,
+                onSelected: (e) => unawaited(actions.setRpe(set.id, e?.rpe)),
               ),
-            ),
-            ...fields,
-            IconButton(
-              key: Key('complete_${set.id}'),
-              tooltip: done ? 'Satz wieder öffnen' : 'Satz abhaken',
-              isSelected: done,
-              icon: const Icon(Icons.check_circle_outline),
-              selectedIcon: const Icon(Icons.check_circle),
-              color: done ? scheme.primary : null,
-              onPressed: () {
-                FocusScope.of(context).unfocus();
-                if (onCheck case final check?) {
-                  check();
-                } else {
-                  unawaited(actions.setCompleted(set, completed: !done));
-                }
-              },
-            ),
           ],
         ),
       ),

@@ -581,6 +581,34 @@ touching their phones. The repo will be made PUBLIC.
   (`ProgressMetric.forTracking`), chart axis/tooltip via
   `formatProgressValue`. Backup format v3.
 
+## Training extras (phase 17)
+
+- Settings section "Extras im Training" (`UserPreferences`): `setEffort`,
+  `trainingAdvice`, `oppositeExercise` (default on), `oneSided` (default
+  OFF). Off = controls hidden, stored data stays.
+- Search: `searchExercises` (`domain/exercises/exercise_search.dart`): every
+  word must match name, muscle, equipment or `kExerciseAliases` (by seed
+  key); typo tolerance only if nothing matches exactly. Used by the library
+  and the picker sheet (workout + plans): filter chips, recent exercises,
+  "als eigene Übung anlegen" (`ExerciseEditPage.popWithId`).
+- Two-direction machines are two exercises: `kOppositeExercises`; card
+  button "Gegenrichtung" inserts the partner directly below.
+- One-sided: `set_entries.side` (`TrainedSide`, stored by name, null = both;
+  schema v5, backup format v4). A one-sided set counts half in statistics,
+  recovery and goals; records compare only one-sided with one-sided sets.
+  `MuscleMap.oneSided` colours one half (front view is mirrored). Charts and
+  the recovery map do not split by side.
+- Smileys: `SetEffort` (`domain/training/effort.dart`) is stored as RPE
+  7 / 8.5 / 10. `suggestProgression(useEffort:)` is the single rule for the
+  next suggestion and the advice in "Training gespeichert"
+  (`adviceAfterTraining`): less weight only from `kMissedRepsForLessWeight`
+  (2) missing reps with a hard set.
+- **Debug builds on Android are a separate app** "Gym Tracker Test"
+  (`applicationIdSuffix ".dev"`): phone tests never touch the released app
+  or its data. Class names use the namespace, not `packageName`.
+- `.vscode/settings.json` turns off the Java extension's Gradle import (it
+  fails on Flutter's `integration_test` plugin project; builds are fine).
+
 ## README & screenshots
 
 - `README.md` (German) shows `docs/screenshots/*.png`. They are GENERATED
@@ -617,7 +645,8 @@ Done ✅: 0. Setup · 1. Data model + drift + seed + domain logic ·
 11. Share training as image · 12. Onboarding & templates ·
 13. Training aids · 14. Body data · 15. Recovery & motivation
 (achievements, recovery map, weekly goals, reminders) · 16. Timed and
-cardio exercises (stopwatch, duration, distance).
+cardio exercises (stopwatch, duration, distance) · 17. Training extras
+(search, two-direction machines, one-sided sets, smileys + advice).
 Also done (between phases): PR celebration, statistics dashboard,
 selectable app icons, rest notifications, rest timer switch, statistics
 share image, app version in settings, README with
@@ -636,5 +665,5 @@ scope/order with the user before starting):
 
 Later (agreed 2026-12-17): supersets/circuits; lbs as a GLOBAL switch
 (storage stays kg, display/input converted, 45-lb bar, 5-lb steps).
-17. Data & integration – CSV export, home-screen widget (today/streak),
+18. Data & integration – CSV export, home-screen widget (today/streak),
     Health Connect, optional English UI for international friends.

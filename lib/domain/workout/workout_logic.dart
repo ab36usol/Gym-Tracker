@@ -1,5 +1,6 @@
 import 'package:gym_tracker/domain/calculations/strength.dart';
 import 'package:gym_tracker/domain/exercises/tracking.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 
 /// Default rest between sets (until plans define their own).
@@ -66,6 +67,7 @@ class SetValues {
     this.weight = 0,
     this.durationSeconds,
     this.distanceMeters,
+    this.side,
   });
 
   /// Copies the values of a logged set.
@@ -73,7 +75,8 @@ class SetValues {
     : reps = s.reps,
       weight = s.weight,
       durationSeconds = s.durationSeconds,
-      distanceMeters = s.distanceMeters;
+      distanceMeters = s.distanceMeters,
+      side = s.side;
 
   /// Default for an exercise that was never trained.
   factory SetValues.initial(ExerciseTracking tracking) => tracking.isTimed
@@ -87,21 +90,33 @@ class SetValues {
   final int? durationSeconds;
   final int? distanceMeters;
 
+  /// One-sided set (null = both sides).
+  final TrainedSide? side;
+
+  SetValues withSide(TrainedSide? side) => SetValues(
+    reps: reps,
+    weight: weight,
+    durationSeconds: durationSeconds,
+    distanceMeters: distanceMeters,
+    side: side,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is SetValues &&
       other.reps == reps &&
       other.weight == weight &&
       other.durationSeconds == durationSeconds &&
-      other.distanceMeters == distanceMeters;
+      other.distanceMeters == distanceMeters &&
+      other.side == side;
 
   @override
   int get hashCode =>
-      Object.hash(reps, weight, durationSeconds, distanceMeters);
+      Object.hash(reps, weight, durationSeconds, distanceMeters, side);
 
   @override
   String toString() =>
-      'SetValues($reps x $weight, ${durationSeconds}s, ${distanceMeters}m)';
+      'SetValues($reps x $weight, ${durationSeconds}s, ${distanceMeters}m, ${side?.name})';
 }
 
 /// Sets to create when an exercise is added: a copy of last time's working
@@ -118,7 +133,8 @@ List<SetValues> initialSetsFor(
 
 /// Values for the next set of an exercise already in the session:
 /// the same as last time's set with that number if available, otherwise a
-/// copy of the current last set.
+/// copy of the current last set. The side always follows the current last
+/// set (switching an exercise to "left only" also applies to new sets).
 SetValues nextSetValues(
   List<SetEntry> currentSets,
   List<SetEntry> lastPerformance, {
@@ -126,7 +142,10 @@ SetValues nextSetValues(
 }) {
   final index = currentSets.length; // 0-based index of the new set
   if (index < lastPerformance.length) {
-    return _valuesFor(lastPerformance[index], tracking);
+    final values = _valuesFor(lastPerformance[index], tracking);
+    return currentSets.isEmpty
+        ? values
+        : values.withSide(currentSets.last.side);
   }
   if (currentSets.isNotEmpty) return _valuesFor(currentSets.last, tracking);
   return initialSetsFor(lastPerformance, tracking: tracking).first;
@@ -138,6 +157,7 @@ SetValues _valuesFor(SetEntry s, ExerciseTracking tracking) {
   return SetValues(
     durationSeconds: s.durationSeconds ?? defaultDurationSeconds(tracking),
     distanceMeters: tracking.hasDistance ? s.distanceMeters : null,
+    side: s.side,
   );
 }
 

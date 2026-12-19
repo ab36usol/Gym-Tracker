@@ -20,9 +20,23 @@ const String _kMuscleError = 'Bitte mindestens einen primären Muskel wählen';
 /// Create (no [exerciseId]) or edit an exercise. Muscles are picked by tapping
 /// the muscle map (1× primary, 2× secondary, 3× off) or via the list.
 class ExerciseEditPage extends ConsumerStatefulWidget {
-  const ExerciseEditPage({this.exerciseId, super.key});
+  const ExerciseEditPage({
+    this.exerciseId,
+    this.initialName = '',
+    this.initialEquipment,
+    this.popWithId = false,
+    super.key,
+  });
 
   final int? exerciseId;
+
+  /// Prefilled values of a new exercise (opened from the exercise picker).
+  final String initialName;
+  final Equipment? initialEquipment;
+
+  /// After creating: return the new id to the caller instead of opening the
+  /// detail page.
+  final bool popWithId;
 
   bool get isNew => exerciseId == null;
 
@@ -51,6 +65,9 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
     if (id != null) {
       _loading = true;
       unawaited(_load(id));
+    } else {
+      _name.text = widget.initialName;
+      _equipment = widget.initialEquipment ?? _equipment;
     }
   }
 
@@ -128,7 +145,12 @@ class _ExerciseEditPageState extends ConsumerState<ExerciseEditPage> {
           videoUrl: _videoUrl.text,
           tracking: _tracking,
         );
-        if (mounted) context.go(AppRoutes.exerciseDetail(id));
+        if (!mounted) return;
+        if (widget.popWithId) {
+          Navigator.pop(context, id);
+        } else {
+          context.go(AppRoutes.exerciseDetail(id));
+        }
       } else {
         await repo.update(
           original.copyWith(

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/exercises/exercise_filter.dart';
+import 'package:gym_tracker/domain/exercises/exercise_search.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 
 Exercise _ex(
@@ -53,6 +54,32 @@ void main() {
     expect(ids(filterExercises(all, query: 'drucken')), [1, 5]);
     expect(ids(filterExercises(all, query: 'ubung')), [2]);
     expect(ids(filterExercises(all, query: '  flys ')), [3]);
+  });
+
+  test('search by muscle, equipment and several words', () {
+    expect(ids(filterExercises(all, query: 'brust')), [1, 3]);
+    expect(ids(filterExercises(all, query: 'kurzhantel brust')), [3]);
+    expect(ids(filterExercises(all, query: 'kabel')), [5]);
+    expect(ids(filterExercises(all, query: 'arme')), [5, 1]); // primary first
+    // "Rücken" is a muscle group, not a part of "Bankdrücken".
+    expect(filterExercises(all, query: 'rücken'), isEmpty);
+  });
+
+  test('typos are tolerated if nothing matches exactly', () {
+    expect(ids(filterExercises(all, query: 'bankdrüken')), [1]);
+    expect(ids(filterExercises(all, query: 'trizpes')), contains(5));
+    expect(filterExercises(all, query: 'xyzxyz'), isEmpty);
+  });
+
+  test('muscle group lists exercises that mainly train it', () {
+    expect(ids(filterExercises(all, group: 'Arme')), [5]);
+    expect(ids(filterExercises(all, group: 'Brust')), [1, 3]);
+  });
+
+  test('editDistance counts swapped neighbours once', () {
+    expect(editDistance('trizpes', 'trizeps'), 1);
+    expect(editDistance('abc', 'abc'), 0);
+    expect(editDistance('', 'abc'), 3);
   });
 
   test('muscle filter matches primary and secondary', () {

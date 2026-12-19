@@ -23,7 +23,13 @@ void main() {
   testWidgets('file database opens in background isolate and is seeded '
       'from the asset bundle; data survives a restart', (tester) async {
     final dir = await Directory.systemTemp.createTemp('gym_tracker_it_');
-    addTearDown(() => dir.delete(recursive: true));
+    addTearDown(() async {
+      try {
+        await dir.delete(recursive: true);
+      } on FileSystemException {
+        // Best effort: Windows may still hold the closed database briefly.
+      }
+    });
 
     ProviderContainer open() => ProviderContainer(
       overrides: [appPathsProvider.overrideWithValue(_TempAppPaths(dir))],

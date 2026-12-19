@@ -15,6 +15,7 @@ import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/recovery/recovery.dart';
 import 'package:gym_tracker/domain/reminders/training_reminders.dart';
 import 'package:gym_tracker/domain/today/today_logic.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:gym_tracker/features/calendar/presentation/start_scheduled.dart';
 import 'package:gym_tracker/features/today/application/today_providers.dart';
@@ -443,6 +444,10 @@ class _TrainedToday extends ConsumerWidget {
           child: MuscleMap(
             key: const Key('todayMuscleMap'),
             intensities: intensities,
+            oneSided: oneSidedMuscles(
+              trained,
+              ref.watch(todayTrainedSidesProvider).value ?? const {},
+            ),
           ),
         ),
         const SizedBox(height: 8),

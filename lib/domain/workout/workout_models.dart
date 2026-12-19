@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 
 part 'workout_models.freezed.dart';
 
@@ -51,6 +52,9 @@ abstract class SetEntry with _$SetEntry {
 
     /// Cardio: distance in metres (null = not logged).
     int? distanceMeters,
+
+    /// One-sided set (null = both sides).
+    TrainedSide? side,
   }) = _SetEntry;
 
   const SetEntry._();

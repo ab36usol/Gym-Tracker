@@ -21,15 +21,20 @@ Future<TrainingShareSummary?> trainingShareSummary(
   final dayName = dayId == null
       ? null
       : (await ref.watch(planDayProvider(dayId).future))?.name;
-  final previous = await ref
-      .read(progressRepositoryProvider)
-      .bestBeforeSession(sessionId);
+  final progress = ref.read(progressRepositoryProvider);
+  final now = ref.read(clockProvider).now();
+  final previous = await progress.bestBeforeSession(sessionId);
+  final previousOneSided = await progress.bestBeforeSession(
+    sessionId,
+    oneSided: true,
+  );
   return summarizeTrainingForShare(
     details: details,
-    now: ref.read(clockProvider).now(),
+    now: now,
     exerciseNames: {for (final e in exercises) e.id: e.name},
     exerciseMuscles: {for (final e in exercises) e.id: e.muscles},
     previousBest: previous,
+    previousBestOneSided: previousOneSided,
     planDayName: dayName,
   );
 }

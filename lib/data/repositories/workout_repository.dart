@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/domain/calendar/calendar_models.dart';
 import 'package:gym_tracker/domain/core/date_utils.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 
@@ -127,6 +128,7 @@ class WorkoutRepository {
     bool completed = true,
     int? durationSeconds,
     int? distanceMeters,
+    TrainedSide? side,
   }) {
     return _db.transaction(() async {
       final maxExpr = _db.setEntries.setNumber.max();
@@ -154,6 +156,7 @@ class WorkoutRepository {
               completedAt: Value(completed ? _now() : null),
               durationSeconds: Value(durationSeconds),
               distanceMeters: Value(distanceMeters),
+              side: Value(side),
             ),
           );
     });
@@ -167,6 +170,7 @@ class WorkoutRepository {
     bool? isWarmup,
     int? durationSeconds,
     Value<int?> distanceMeters = const Value.absent(),
+    Value<TrainedSide?> side = const Value.absent(),
   }) => (_db.update(_db.setEntries)..where((s) => s.id.equals(setId))).write(
     SetEntriesCompanion(
       reps: Value.absentIfNull(reps),
@@ -175,7 +179,35 @@ class WorkoutRepository {
       isWarmup: Value.absentIfNull(isWarmup),
       durationSeconds: Value.absentIfNull(durationSeconds),
       distanceMeters: distanceMeters,
+      side: side,
     ),
+  );
+
+  /// Side of one set (null = both sides).
+  Future<void> updateSide(int setId, TrainedSide? side) =>
+      updateSet(setId, side: Value(side));
+
+  /// Side of all OPEN sets of an exercise in the session.
+  Future<void> updateOpenSides(
+    int sessionId,
+    int exerciseId,
+    TrainedSide? side,
+  ) =>
+      (_db.update(_db.setEntries)..where(
+            (s) =>
+                s.sessionId.equals(sessionId) &
+                s.exerciseId.equals(exerciseId) &
+                s.completedAt.isNull(),
+          ))
+          .write(SetEntriesCompanion(side: Value(side)));
+
+  /// Moves all exercises behind [position] one step back, so another
+  /// exercise fits in at `position + 1`.
+  Future<void> makeRoomAfter(int sessionId, int position) => _db.customUpdate(
+    'UPDATE set_entries SET exercise_position = exercise_position + 1 '
+    'WHERE session_id = ?1 AND exercise_position > ?2',
+    variables: [Variable.withInt(sessionId), Variable.withInt(position)],
+    updates: {_db.setEntries},
   );
 
   /// Sets or clears (null) the distance of a cardio set.
@@ -193,6 +225,7 @@ class WorkoutRepository {
     required int exerciseId,
     required int exercisePosition,
     required List<({int reps, double weight})> sets,
+    TrainedSide? side,
   }) => _db.transaction(() async {
     if (sets.isEmpty) return;
     await _db.customUpdate(
@@ -217,6 +250,7 @@ class WorkoutRepository {
               reps: s.reps,
               weight: s.weight,
               isWarmup: const Value(true),
+              side: Value(side),
             ),
           );
     }
@@ -245,6 +279,7 @@ class WorkoutRepository {
         weight: s.weight,
         durationSeconds: s.durationSeconds,
         distanceMeters: s.distanceMeters,
+        side: s.side,
         completed: false,
       );
     }
@@ -262,10 +297,12 @@ class WorkoutRepository {
       (_db.delete(_db.setEntries)..where((s) => s.id.equals(setId))).go();
 
   /// Completed sets of [exerciseId] from the most recent session (other than
-  /// [excludeSessionId]) in which it was trained – used to prefill values.
+  /// [excludeSessionId], or started before [beforeSessionId]) in which it
+  /// was trained – used to prefill values.
   Future<List<SetEntry>> lastPerformance(
     int exerciseId, {
     int? excludeSessionId,
+    int? beforeSessionId,
   }) async {
     final se = _db.setEntries;
     final ws = _db.workoutSessions;
@@ -277,6 +314,13 @@ class WorkoutRepository {
           ..limit(1);
     if (excludeSessionId != null) {
       lastSessionQuery.where(se.sessionId.equals(excludeSessionId).not());
+    }
+    if (beforeSessionId != null) {
+      final reference = await getSession(beforeSessionId);
+      if (reference == null) return const [];
+      lastSessionQuery.where(
+        ws.startedAt.isSmallerThanValue(reference.startedAt),
+      );
     }
     final lastSessionId = await lastSessionQuery
         .map((r) => r.read(se.sessionId))
@@ -427,5 +471,6 @@ class WorkoutRepository {
     exercisePosition: r.exercisePosition,
     durationSeconds: r.durationSeconds,
     distanceMeters: r.distanceMeters,
+    side: r.side,
   );
 }

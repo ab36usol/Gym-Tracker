@@ -6,6 +6,7 @@ import 'package:gym_tracker/domain/core/date_utils.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/recovery/recovery.dart';
 import 'package:gym_tracker/domain/stats/dashboard.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 
 /// Read-only statistics. Aggregation per session happens in SQL; grouping into
 /// weeks happens in the domain (`aggregateWeekly`) on those few rows.
@@ -98,6 +99,40 @@ ORDER BY last_trained DESC, se.exercise_id ASC
     });
   }
 
+  /// Sides of the working sets per exercise on [day] (null = both sides),
+  /// see `oneSidedMuscles`.
+  Stream<Map<int, Set<TrainedSide?>>> watchTrainedSidesOn(DateTime day) => _db
+      .customSelect(
+        '''
+SELECT DISTINCT se.exercise_id AS exercise_id, se.side AS side
+FROM set_entries se
+JOIN workout_sessions ws ON ws.id = se.session_id
+WHERE se.completed_at IS NOT NULL
+  AND se.is_warmup = 0
+  AND ws.date >= ?1 AND ws.date < ?2
+''',
+        variables: [
+          Variable<DateTime>(dateOnly(day)),
+          Variable<DateTime>(nextDay(day)),
+        ],
+        readsFrom: {_db.setEntries, _db.workoutSessions},
+      )
+      .watch()
+      .map((rows) {
+        final result = <int, Set<TrainedSide?>>{};
+        for (final r in rows) {
+          (result[r.read<int>('exercise_id')] ??= {}).add(
+            TrainedSide.tryParse(r.readNullable<String>('side')),
+          );
+        }
+        return result;
+      });
+
+  /// Sets for muscle statistics: a one-sided set is half a set (left +
+  /// right = one set).
+  static const _weightedSets =
+      'SUM(CASE WHEN se.side IS NULL THEN 1.0 ELSE 0.5 END)';
+
   /// Working sets per session and exercise completed since [since]
   /// (input for the recovery estimate). Counts a running workout live.
   Stream<List<ExerciseLoad>> watchExerciseLoadsSince(DateTime since) => _db
@@ -105,7 +140,7 @@ ORDER BY last_trained DESC, se.exercise_id ASC
         '''
 SELECT se.exercise_id AS exercise_id,
        MAX(se.completed_at) AS at,
-       COUNT(*) AS sets
+       $_weightedSets AS sets
 FROM set_entries se
 WHERE se.completed_at IS NOT NULL
   AND se.is_warmup = 0
@@ -122,7 +157,7 @@ GROUP BY se.session_id, se.exercise_id
             ExerciseLoad(
               exerciseId: r.read<int>('exercise_id'),
               at: r.read<DateTime>('at'),
-              sets: r.read<int>('sets'),
+              sets: r.read<double>('sets'),
             ),
         ],
       );
@@ -138,7 +173,8 @@ GROUP BY se.session_id, se.exercise_id
         '''
 SELECT se.exercise_id AS exercise_id,
        COUNT(DISTINCT ws.id) AS sessions,
-       COUNT(*) AS working_sets
+       COUNT(*) AS working_sets,
+       $_weightedSets AS weighted_sets
 FROM set_entries se
 JOIN workout_sessions ws ON ws.id = se.session_id
 WHERE se.completed_at IS NOT NULL
@@ -157,15 +193,18 @@ GROUP BY se.exercise_id
               exerciseId: r.read<int>('exercise_id'),
               sessions: r.read<int>('sessions'),
               workingSets: r.read<int>('working_sets'),
+              weightedSets: r.read<double>('weighted_sets'),
             ),
         ],
       );
 
   /// Best working-set values of [exerciseId] without set [excludeSetId];
-  /// null if there are no other working sets (first time).
+  /// null if there are no other working sets (first time). One-sided sets
+  /// have their own records ([oneSided]).
   Future<PreviousBest?> bestBefore(
     int exerciseId, {
     required int excludeSetId,
+    bool oneSided = false,
   }) async {
     final row = await _db
         .customSelect(
@@ -181,12 +220,14 @@ SELECT COUNT(*) AS n,
 FROM set_entries se
 WHERE se.exercise_id = ?1
   AND se.id != ?2
+  AND (se.side IS NOT NULL) = ?3
   AND se.completed_at IS NOT NULL
   AND se.is_warmup = 0
 ''',
           variables: [
             Variable.withInt(exerciseId),
             Variable.withInt(excludeSetId),
+            Variable.withBool(oneSided),
           ],
           readsFrom: {_db.setEntries},
         )
@@ -203,7 +244,10 @@ WHERE se.exercise_id = ?1
   /// Best working-set values per exercise from all sessions that started
   /// BEFORE session [sessionId] (records of a past training stay records,
   /// even if they were beaten later). Exercises without history are absent.
-  Future<Map<int, PreviousBest>> bestBeforeSession(int sessionId) async {
+  Future<Map<int, PreviousBest>> bestBeforeSession(
+    int sessionId, {
+    bool oneSided = false,
+  }) async {
     final rows = await _db
         .customSelect(
           '''
@@ -219,11 +263,12 @@ FROM set_entries se
 JOIN workout_sessions ws ON ws.id = se.session_id
 WHERE se.completed_at IS NOT NULL
   AND se.is_warmup = 0
+  AND (se.side IS NOT NULL) = ?2
   AND ws.id != ?1
   AND ws.started_at < (SELECT started_at FROM workout_sessions WHERE id = ?1)
 GROUP BY se.exercise_id
 ''',
-          variables: [Variable.withInt(sessionId)],
+          variables: [Variable.withInt(sessionId), Variable.withBool(oneSided)],
           readsFrom: {_db.setEntries, _db.workoutSessions},
         )
         .get();

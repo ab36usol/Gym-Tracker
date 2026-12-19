@@ -9,6 +9,7 @@
     { "key": "dumbbell_fly", "name": "Kurzhantel-Flys", "equipment": "dumbbell", "primary": ["chest"], "secondary": ["frontDelts"], "description": "Arme leicht gebeugt in einem weiten Bogen öffnen und schließen." },
     { "key": "cable_crossover", "name": "Kabelzug-Crossover", "equipment": "cable", "primary": ["chest"], "secondary": ["frontDelts"], "description": "Kabelgriffe von oben vor dem Körper zusammenführen." },
     { "key": "pec_deck", "name": "Butterfly (Maschine)", "equipment": "machine", "primary": ["chest"], "secondary": ["frontDelts"], "description": "Arme an der Butterfly-Maschine vor der Brust zusammenführen." },
+    { "key": "reverse_pec_deck", "name": "Butterfly Reverse (Maschine)", "equipment": "machine", "primary": ["rearDelts"], "secondary": ["traps"], "description": "Mit der Brust zum Polster sitzen und die Arme nach hinten öffnen." },
     { "key": "chest_press_machine", "name": "Brustpresse", "equipment": "machine", "primary": ["chest"], "secondary": ["frontDelts", "triceps"], "description": "Drückbewegung an der Maschine, gut für Einsteiger." },
     { "key": "dips", "name": "Dips", "equipment": "bodyweight", "primary": ["chest", "triceps"], "secondary": ["frontDelts"], "description": "Am Barren absenken und hochdrücken; Oberkörper leicht vorgeneigt für mehr Brust." },
     { "key": "push_up", "name": "Liegestütz", "equipment": "bodyweight", "primary": ["chest"], "secondary": ["triceps", "frontDelts", "abs"], "description": "Körper gestreckt, Brust bis knapp über den Boden senken." },
@@ -30,6 +31,7 @@
     { "key": "standing_calf_raise", "name": "Wadenheben stehend", "equipment": "machine", "primary": ["calves"], "description": "Auf den Fußballen nach oben drücken, unten voll dehnen." },
     { "key": "seated_calf_raise", "name": "Wadenheben sitzend", "equipment": "machine", "primary": ["calves"], "description": "Sitzend mit gebeugten Knien, betont den Schollenmuskel." },
     { "key": "adductor_machine", "name": "Adduktorenmaschine", "equipment": "machine", "primary": ["adductors"], "description": "Beine im Sitzen gegen den Widerstand schließen." },
+    { "key": "abductor_machine", "name": "Abduktorenmaschine", "equipment": "machine", "primary": ["glutes"], "description": "Beine im Sitzen gegen den Widerstand nach außen öffnen." },
     { "key": "kettlebell_swing", "name": "Kettlebell Swing", "equipment": "kettlebell", "primary": ["glutes", "hamstrings"], "secondary": ["lowerBack", "abs", "forearms"], "description": "Explosive Hüftstreckung, Kettlebell schwingt bis Brusthöhe." },
 
     { "key": "pull_up", "name": "Klimmzüge", "equipment": "bodyweight", "primary": ["lats"], "secondary": ["biceps", "rearDelts", "forearms", "traps"], "description": "Obergriff, Kinn über die Stange ziehen." },

@@ -5,6 +5,7 @@ import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 
 part 'backup_models.freezed.dart';
 part 'backup_models.g.dart';
@@ -17,7 +18,7 @@ const String kBackupFormat = 'gym_tracker_backup';
 /// v2: body measurements.
 /// v3: timed exercises (exercise tracking, set duration/distance, plan
 /// target duration).
-const int kBackupFormatVersion = 3;
+const int kBackupFormatVersion = 4;
 
 // All ids in a backup are the ids of the exporting database. They are only
 // used to link records inside the file and are remapped on import.
@@ -154,6 +155,9 @@ abstract class BackupSet with _$BackupSet {
     /// Since format v3.
     int? durationSeconds,
     int? distanceMeters,
+
+    /// Since format v4.
+    TrainedSide? side,
   }) = _BackupSet;
 
   factory BackupSet.fromJson(Map<String, dynamic> json) =>

@@ -25,6 +25,7 @@ android {
     }
 
     defaultConfig {
+        manifestPlaceholders["appLabel"] = "Gym Tracker"
         applicationId = "de.alexander.gym_tracker"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -50,6 +51,12 @@ android {
     }
 
     buildTypes {
+        // Own app id and name: a debug build is installed NEXT TO the
+        // released app and never touches its data.
+        debug {
+            applicationIdSuffix = ".dev"
+            manifestPlaceholders["appLabel"] = "Gym Tracker Test"
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
                 ?: signingConfigs.getByName("debug")

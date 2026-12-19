@@ -52,6 +52,7 @@ class TrainingShareCard extends StatelessWidget {
                   intensities: muscleHeatmapIntensity(
                     summary.musclesByExercise,
                   ),
+                  oneSided: summary.oneSided,
                   showNameLabel: false,
                 ),
               ),

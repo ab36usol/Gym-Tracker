@@ -10,6 +10,7 @@ import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 
 import 'test_database.dart';
 
@@ -91,6 +92,7 @@ Future<void> fillBackupSample(AppDatabase db) async {
     exercisePosition: 1,
     reps: 12,
     weight: 30,
+    side: TrainedSide.left, // format v4
   );
   // Timed sets (format v3): hold and cardio with distance.
   await workouts.addSet(

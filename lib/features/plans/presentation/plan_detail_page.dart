@@ -60,9 +60,11 @@ class _PlanScaffold extends ConsumerWidget {
           'Bereits absolvierte Trainings bleiben erhalten.',
       confirmLabel: 'Löschen',
     );
-    if (!ok) return;
+    if (!ok || !context.mounted) return;
+    // Deleting removes this widget: take the router before.
+    final router = GoRouter.of(context);
     await ref.read(planRepositoryProvider).deletePlan(plan.id);
-    if (context.mounted) context.go(AppRoutes.plans);
+    router.go(AppRoutes.plans);
   }
 
   Future<void> _addDay(BuildContext context, WidgetRef ref) async {

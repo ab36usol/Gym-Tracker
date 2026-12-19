@@ -3,6 +3,7 @@ import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/core/utils/number_input.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/training/training_aids.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "8,5" for RPE values.
@@ -323,6 +324,37 @@ Future<double?> showRpeSheet(
       ),
     );
   },
+);
+
+/// Which side the open sets of an exercise train. Null = cancelled.
+Future<({TrainedSide? side})?> showSideSheet(
+  BuildContext context, {
+  required TrainedSide? current,
+}) => showModalBottomSheet<({TrainedSide? side})>(
+  context: context,
+  showDragHandle: true,
+  builder: (context) => SafeArea(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const ListTile(
+          title: Text('Einseitig trainieren'),
+          subtitle: Text(
+            'Gilt für alle offenen Sätze. Danach kannst du jeden Satz '
+            'einzeln über L / R umschalten.',
+          ),
+        ),
+        for (final side in <TrainedSide?>[null, ...TrainedSide.values])
+          ListTile(
+            key: Key('sideOption_${side?.name ?? 'both'}'),
+            leading: CircleAvatar(child: Text(side?.short ?? 'L+R')),
+            title: Text(side?.label ?? 'Beide Seiten'),
+            trailing: side == current ? const Icon(Icons.check) : null,
+            onTap: () => Navigator.pop(context, (side: side)),
+          ),
+      ],
+    ),
+  ),
 );
 
 /// Edits the note of the whole training. Returns the new text or null.

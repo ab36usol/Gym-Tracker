@@ -80,9 +80,11 @@ class _DayScaffold extends ConsumerWidget {
       title: '„${day.name}“ löschen?',
       confirmLabel: 'Löschen',
     );
-    if (!ok) return;
+    if (!ok || !context.mounted) return;
+    // Deleting removes this widget: take the router before.
+    final router = GoRouter.of(context);
     await ref.read(planRepositoryProvider).deleteDay(day.id);
-    if (context.mounted) context.go(AppRoutes.plan(day.planId));
+    router.go(AppRoutes.plan(day.planId));
   }
 
   Future<void> _editTargets(

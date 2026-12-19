@@ -13,6 +13,7 @@ import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
 import 'generated/schema_v3.dart' as v3;
 import 'generated/schema_v4.dart' as v4;
+import 'generated/schema_v5.dart' as v5;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -339,6 +340,80 @@ void main() {
             targetDurationSeconds: 45,
           ),
         ]);
+      },
+    );
+  });
+
+  test('v4 to v5: sets keep their values, both sides by default', () async {
+    const day = 1765839600;
+    await verifier.testWithDataIntegrity(
+      oldVersion: 4,
+      newVersion: 5,
+      createOld: v4.DatabaseAtV4.new,
+      createNew: v5.DatabaseAtV5.new,
+      openTestedDatabase: (e) => AppDatabase(
+        e,
+        seedLoader: () => File(kExerciseSeedAsset).readAsString(),
+      ),
+      createItems: (batch, oldDb) {
+        batch
+          ..insert(
+            oldDb.exercises,
+            const v4.ExercisesData(
+              id: 1,
+              seedKey: 'pec_deck',
+              name: 'Butterfly (Maschine)',
+              equipment: 'machine',
+              isCustom: 0,
+              isArchived: 0,
+              tracking: 'weightReps',
+            ),
+          )
+          ..insert(
+            oldDb.workoutSessions,
+            const v4.WorkoutSessionsData(
+              id: 1,
+              date: day,
+              startedAt: day + 3600,
+              endedAt: day + 7200,
+            ),
+          )
+          ..insert(
+            oldDb.setEntries,
+            const v4.SetEntriesData(
+              id: 1,
+              sessionId: 1,
+              exerciseId: 1,
+              exercisePosition: 0,
+              setNumber: 1,
+              reps: 10,
+              weight: 45,
+              rpe: 8,
+              isWarmup: 0,
+              completedAt: day + 4000,
+            ),
+          );
+      },
+      validateItems: (newDb) async {
+        expect(await newDb.select(newDb.setEntries).get(), const [
+          v5.SetEntriesData(
+            id: 1,
+            sessionId: 1,
+            exerciseId: 1,
+            exercisePosition: 0,
+            setNumber: 1,
+            reps: 10,
+            weight: 45,
+            rpe: 8,
+            isWarmup: 0,
+            completedAt: day + 4000,
+          ),
+        ]);
+        // The new second directions were added to the existing database.
+        final keys = {
+          for (final e in await newDb.select(newDb.exercises).get()) e.seedKey,
+        };
+        expect(keys, containsAll(['reverse_pec_deck', 'abductor_machine']));
       },
     );
   });

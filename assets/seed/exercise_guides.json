@@ -1230,6 +1230,38 @@
     "Zu hoch springen.",
     "Seil aus den Schultern drehen."
    ]
+  },
+  "reverse_pec_deck": {
+   "steps": [
+    "Umgekehrt hinsetzen: Brust am Polster, Griffe auf Schulterhöhe einstellen.",
+    "Griffe fassen, Ellbogen leicht gebeugt, Schultern unten.",
+    "Arme in einem weiten Bogen nach hinten öffnen, bis sie seitlich neben dem Körper sind.",
+    "Langsam nach vorne zurückführen."
+   ],
+   "tips": [
+    "Weniger Gewicht als beim normalen Butterfly wählen.",
+    "Die Bewegung kommt aus der hinteren Schulter, nicht aus den Händen."
+   ],
+   "mistakes": [
+    "Schultern zu den Ohren ziehen.",
+    "Mit Schwung arbeiten oder die Brust vom Polster lösen."
+   ]
+  },
+  "abductor_machine": {
+   "steps": [
+    "Hinsetzen, Rücken an die Lehne, Beinpolster an der Außenseite der Knie.",
+    "Am Griff festhalten, Füße ruhig auf den Stützen.",
+    "Beine kontrolliert nach außen drücken und kurz halten.",
+    "Langsam wieder schließen, ohne das Gewicht abzulegen."
+   ],
+   "tips": [
+    "Becken bleibt ruhig auf dem Sitz.",
+    "Lieber sauber mit 12 bis 15 Wiederholungen als sehr schwer."
+   ],
+   "mistakes": [
+    "Mit Schwung nach außen schlagen.",
+    "Das Gewicht beim Schließen fallen lassen."
+   ]
   }
  }
 }

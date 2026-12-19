@@ -6,6 +6,7 @@ import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 
 part 'app_database.g.dart';
 
@@ -34,7 +35,7 @@ class AppDatabase extends _$AppDatabase {
   /// Bump on every schema change and add a step in [migration].
   /// Then run: dart run drift_dev make-migrations
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -65,6 +66,8 @@ class AppDatabase extends _$AppDatabase {
           updates: {exercises},
         );
       }
+      // v5 ships new built-in exercises (second direction of machines).
+      if (from < 5 && to >= 5) await seedExercises();
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -93,6 +96,10 @@ class AppDatabase extends _$AppDatabase {
       );
       await m.addColumn(schema.setEntries, schema.setEntries.durationSeconds);
       await m.addColumn(schema.setEntries, schema.setEntries.distanceMeters);
+    },
+    // v5: one-sided sets.
+    from4To5: (m, schema) async {
+      await m.addColumn(schema.setEntries, schema.setEntries.side);
     },
   );
 

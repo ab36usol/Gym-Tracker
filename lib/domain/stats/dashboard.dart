@@ -103,7 +103,7 @@ int weekStreak(Iterable<DateTime> sessionDays, DateTime now) {
 /// Working sets per muscle: primary muscle 1 set, secondary 0.5.
 /// Sorted descending (ties by muscle order).
 List<(MuscleId, double)> setsPerMuscle(
-  Map<int, int> setsByExercise,
+  Map<int, num> setsByExercise,
   Map<int, Map<MuscleId, MuscleRole>> musclesByExercise,
 ) {
   final totals = <MuscleId, double>{};
@@ -128,11 +128,15 @@ class ExerciseUsage {
     required this.exerciseId,
     required this.sessions,
     required this.workingSets,
-  });
+    num? weightedSets,
+  }) : weightedSets = weightedSets ?? workingSets;
 
   final int exerciseId;
   final int sessions;
   final int workingSets;
+
+  /// Like [workingSets], but one-sided sets count half (muscle statistics).
+  final num weightedSets;
 }
 
 /// The [limit] most trained exercises (by sessions, then sets).

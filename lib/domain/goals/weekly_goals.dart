@@ -12,7 +12,7 @@ const List<int> kWeeklySetGoalOptions = [0, 6, 8, 10, 12, 15, 20];
 /// one of the group's muscles is primary, half if only secondary. (So a
 /// squat counts once for "Beine", not once per leg muscle.)
 Map<String, double> setsPerMuscleGroup(
-  Map<int, int> setsByExercise,
+  Map<int, num> setsByExercise,
   Map<int, Map<MuscleId, MuscleRole>> musclesByExercise,
 ) {
   final totals = {for (final g in kMuscleGroups.keys) g: 0.0};
@@ -87,7 +87,7 @@ class WeeklyGoalProgress {
 WeeklyGoalProgress weeklyGoalProgress({
   required DateTime now,
   required Iterable<({DateTime date, bool finished})> sessions,
-  required Map<int, int> setsByExercise,
+  required Map<int, num> setsByExercise,
   required Map<int, Map<MuscleId, MuscleRole>> musclesByExercise,
   required int trainingGoal,
   required int setGoal,

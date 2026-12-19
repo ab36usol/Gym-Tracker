@@ -98,7 +98,7 @@ class _SearchAndFiltersState extends ConsumerState<_SearchAndFilters> {
             onChanged: notifier.setQuery,
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
-              hintText: 'Übung suchen',
+              hintText: 'Name, Muskel oder Gerät',
               prefixIcon: const Icon(Icons.search),
               isDense: true,
               border: const OutlineInputBorder(),

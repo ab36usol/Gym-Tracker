@@ -124,7 +124,7 @@ class MainActivity : FlutterActivity() {
         val pm = packageManager
         fun component(name: String) = ComponentName(
             packageName,
-            "$packageName.Icon" + name.replaceFirstChar { it.uppercase() },
+            "$CLASS_PACKAGE.Icon" + name.replaceFirstChar { it.uppercase() },
         )
         fun isEnabled(name: String): Boolean =
             when (pm.getComponentEnabledSetting(component(name))) {
@@ -150,6 +150,9 @@ class MainActivity : FlutterActivity() {
     companion object {
         /** Must match AppIconStyle.defaultStyle and the manifest. */
         const val DEFAULT_ICON = "progress"
+
+        /** Gradle namespace; differs from packageName in debug builds (".dev"). */
+        private const val CLASS_PACKAGE = "de.alexander.gym_tracker"
         private const val REQUEST_NOTIFICATIONS = 3001
     }
 }

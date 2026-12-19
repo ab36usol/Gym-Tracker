@@ -3,9 +3,11 @@ import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/domain/calculations/records.dart';
+import 'package:gym_tracker/domain/exercises/exercise.dart';
 import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/plans/plan_logic.dart';
 import 'package:gym_tracker/domain/training/training_aids.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -30,6 +32,17 @@ Future<List<SetEntry>> lastPerformance(
 ) => ref
     .watch(workoutRepositoryProvider)
     .lastPerformance(exerciseId, excludeSessionId: sessionId);
+
+/// Completed sets of [exerciseId] from the last session that started before
+/// [sessionId] (the goal reps the effort rules compare with).
+@riverpod
+Future<List<SetEntry>> performanceBefore(
+  Ref ref,
+  int exerciseId,
+  int sessionId,
+) => ref
+    .watch(workoutRepositoryProvider)
+    .lastPerformance(exerciseId, beforeSessionId: sessionId);
 
 /// The running rest timer (null = no rest).
 @Riverpod(keepAlive: true)
@@ -133,6 +146,7 @@ class WorkoutActions {
     final day = await _plans.getDay(dayId);
     if (day == null) throw StateError('Plan day $dayId not found');
     final sessionId = await _repo.startSession(planDayId: dayId);
+    final keepSide = await _oneSidedEnabled();
     for (final (i, target) in day.exercises.indexed) {
       final last = await _repo.lastPerformance(
         target.exerciseId,
@@ -142,35 +156,64 @@ class WorkoutActions {
         sessionId: sessionId,
         exerciseId: target.exerciseId,
         exercisePosition: i,
-        sets: planPrefill(
-          target,
-          last,
-          tracking: await _trackingOf(target.exerciseId),
-        ),
+        sets: [
+          for (final s in planPrefill(
+            target,
+            last,
+            tracking: await _trackingOf(target.exerciseId),
+          ))
+            keepSide ? s : s.withSide(null),
+        ],
       );
     }
     return sessionId;
   }
 
   /// Adds [exerciseId] prefilled with last time's sets (not yet completed).
-  /// Does nothing if the exercise is already part of the session.
+  /// Does nothing if the exercise is already part of the session. It is
+  /// placed directly behind [after] (default: at the end).
   Future<void> addExercise(
     int sessionId,
     int exerciseId,
-    List<SessionExerciseGroup> groups,
-  ) async {
+    List<SessionExerciseGroup> groups, {
+    SessionExerciseGroup? after,
+  }) async {
     if (groups.any((g) => g.exerciseId == exerciseId)) return;
     final last = await _repo.lastPerformance(
       exerciseId,
       excludeSessionId: sessionId,
     );
+    final tracking = await _trackingOf(exerciseId);
+    final keepSide = await _oneSidedEnabled();
+    if (after != null) await _repo.makeRoomAfter(sessionId, after.position);
     await _repo.addPrefilledSets(
       sessionId: sessionId,
       exerciseId: exerciseId,
-      exercisePosition: nextExercisePosition(groups),
-      sets: initialSetsFor(last, tracking: await _trackingOf(exerciseId)),
+      exercisePosition: after == null
+          ? nextExercisePosition(groups)
+          : after.position + 1,
+      sets: [
+        for (final s in initialSetsFor(last, tracking: tracking))
+          keepSide ? s : s.withSide(null),
+      ],
     );
   }
+
+  /// Last time's side is only taken over while one-sided training is
+  /// switched on in the settings.
+  Future<bool> _oneSidedEnabled() async =>
+      (await _ref.read(settingsRepositoryProvider).get()).oneSided;
+
+  /// Side of one set (null = both sides).
+  Future<void> setSide(int setId, TrainedSide? side) =>
+      _repo.updateSide(setId, side);
+
+  /// Side of all open sets of an exercise (completed ones stay as they are).
+  Future<void> setExerciseSide(
+    int sessionId,
+    int exerciseId,
+    TrainedSide? side,
+  ) => _repo.updateOpenSides(sessionId, exerciseId, side);
 
   Future<ExerciseTracking> _trackingOf(int exerciseId) async =>
       (await _ref.read(exerciseRepositoryProvider).getById(exerciseId))
@@ -195,6 +238,7 @@ class WorkoutActions {
       weight: values.weight,
       durationSeconds: values.durationSeconds,
       distanceMeters: values.distanceMeters,
+      side: values.side,
       completed: false,
     );
   }
@@ -209,7 +253,11 @@ class WorkoutActions {
     if (!set.isWarmup) {
       final previous = await _ref
           .read(progressRepositoryProvider)
-          .bestBefore(set.exerciseId, excludeSetId: set.id);
+          .bestBefore(
+            set.exerciseId,
+            excludeSetId: set.id,
+            oneSided: set.side != null,
+          );
       final records = set.durationSeconds != null
           ? newTimedRecords(
               durationSeconds: set.durationSeconds,
@@ -290,6 +338,7 @@ class WorkoutActions {
     exerciseId: group.exerciseId,
     exercisePosition: group.position,
     sets: sets,
+    side: group.sets.firstOrNull?.side,
   );
 
   /// Note of the whole training (empty = none).
@@ -308,6 +357,43 @@ class WorkoutActions {
 
   Future<void> removeExercise(int sessionId, int exerciseId) =>
       _repo.removeExerciseFromSession(sessionId, exerciseId);
+
+  /// Advice for the next training (only exercises with rated sets), in
+  /// session order. [targetReps] = plan goal per exercise id.
+  Future<List<({int exerciseId, ProgressionSuggestion suggestion})>> adviceFor(
+    List<SetEntry> sets, {
+    required Map<int, Exercise> exercises,
+    required Map<int, int?> targetReps,
+  }) async {
+    final result = <({int exerciseId, ProgressionSuggestion suggestion})>[];
+    for (final group in groupSetsByExercise(sets)) {
+      final exercise = exercises[group.exerciseId];
+      if (exercise == null || exercise.tracking.isTimed) continue;
+      final working = [
+        for (final s in group.sets)
+          if (s.isWorkingSet) s,
+      ];
+      if (working.isEmpty) continue;
+      // Mixed exercises: the kind of the last set decides.
+      final oneSided = working.last.side != null;
+      final suggestion = adviceAfterTraining(
+        sets: setsOfKind(working, oneSided: oneSided),
+        equipment: exercise.equipment,
+        targetReps: targetReps[group.exerciseId],
+        previousSets: setsOfKind(
+          await _repo.lastPerformance(
+            group.exerciseId,
+            beforeSessionId: working.first.sessionId,
+          ),
+          oneSided: oneSided,
+        ),
+      );
+      if (suggestion != null) {
+        result.add((exerciseId: group.exerciseId, suggestion: suggestion));
+      }
+    }
+    return result;
+  }
 
   /// Finishes the workout; open sets are discarded. A workout without any
   /// completed set is deleted instead of saved.

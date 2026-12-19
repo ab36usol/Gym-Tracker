@@ -1,0 +1,6 @@
+{
+  // The Android part is built by Flutter. The Java extension must not import
+  // the Gradle projects on its own (fails with "Plugin com.android.library
+  // was not found" for Flutter's integration_test package).
+  "java.import.gradle.enabled": false
+}

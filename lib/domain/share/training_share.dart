@@ -1,6 +1,7 @@
 import 'package:gym_tracker/domain/calculations/records.dart';
 import 'package:gym_tracker/domain/calculations/strength.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
 
@@ -47,6 +48,7 @@ class TrainingShareSummary {
     required this.exercises,
     required this.records,
     required this.musclesByExercise,
+    this.oneSided = const {},
   });
 
   /// Plan day name or "Training".
@@ -62,6 +64,9 @@ class TrainingShareSummary {
 
   /// Input for `muscleHeatmapIntensity` (trained exercises only).
   final Map<int, Map<MuscleId, MuscleRole>> musclesByExercise;
+
+  /// Muscles trained on one side only.
+  final Map<MuscleId, TrainedSide> oneSided;
 
   /// Records grouped by exercise (in session order), one line each.
   List<(String, List<SetRecord>)> get recordLines {
@@ -84,13 +89,15 @@ class TrainingShareSummary {
 ///
 /// [previousBest] = best values per exercise from trainings BEFORE this one
 /// (exercises without history: no entry → no records, like the in-workout
-/// celebration). [exerciseNames] / [exerciseMuscles] by exercise id.
+/// celebration); one-sided sets are compared with [previousBestOneSided].
+/// [exerciseNames] / [exerciseMuscles] by exercise id.
 TrainingShareSummary summarizeTrainingForShare({
   required WorkoutSessionDetails details,
   required DateTime now,
   required Map<int, String> exerciseNames,
   required Map<int, Map<MuscleId, MuscleRole>> exerciseMuscles,
   required Map<int, PreviousBest> previousBest,
+  Map<int, PreviousBest> previousBestOneSided = const {},
   String? planDayName,
 }) {
   final session = details.session;
@@ -108,11 +115,26 @@ TrainingShareSummary summarizeTrainingForShare({
         bestSet: bestSetOf(working),
       ),
     );
-    for (final r in sessionRecords(working, previousBest[group.exerciseId])) {
+    List<SetEntry> ofKind({required bool oneSided}) => [
+      for (final s in working)
+        if ((s.side != null) == oneSided) s,
+    ];
+    final id = group.exerciseId;
+    for (final r in [
+      ...sessionRecords(ofKind(oneSided: false), previousBest[id]),
+      ...sessionRecords(ofKind(oneSided: true), previousBestOneSided[id]),
+    ]) {
       records.add(ShareRecord(exerciseName: name, record: r));
     }
   }
   final totals = sessionTotals(details.sets);
+  final trainedMuscles = {
+    for (final e in exercises) e.exerciseId: ?exerciseMuscles[e.exerciseId],
+  };
+  final sides = <int, Set<TrainedSide?>>{};
+  for (final s in details.sets) {
+    if (s.isWorkingSet) (sides[s.exerciseId] ??= {}).add(s.side);
+  }
   return TrainingShareSummary(
     title: planDayName ?? 'Training',
     date: session.date,
@@ -121,9 +143,8 @@ TrainingShareSummary summarizeTrainingForShare({
     volume: totals.volume,
     exercises: exercises,
     records: records,
-    musclesByExercise: {
-      for (final e in exercises) e.exerciseId: ?exerciseMuscles[e.exerciseId],
-    },
+    musclesByExercise: trainedMuscles,
+    oneSided: oneSidedMuscles(trainedMuscles, sides),
   );
 }
 

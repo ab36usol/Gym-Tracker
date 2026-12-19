@@ -3,6 +3,7 @@ import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/tracking.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 
 // Row classes are suffixed with "Row" so they never clash with domain models.
 // Enum columns store `Enum.name` (see MuscleId / Equipment: never rename).
@@ -152,6 +153,9 @@ class SetEntries extends Table {
 
   /// Cardio: distance in metres. Added in schema v4.
   IntColumn get distanceMeters => integer().nullable()();
+
+  /// One-sided set (left/right only); null = both sides. Added in schema v5.
+  TextColumn get side => textEnum<TrainedSide>().nullable()();
 }
 
 /// Simple key/value settings (theme, heatmap threshold, ...). Values are

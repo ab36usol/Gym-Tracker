@@ -8,6 +8,7 @@ import 'package:gym_tracker/core/utils/formatters.dart';
 import 'package:gym_tracker/data/providers.dart';
 import 'package:gym_tracker/domain/achievements/achievements.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/exercises/exercise_aliases.dart';
 import 'package:gym_tracker/domain/plans/plan_models.dart';
 import 'package:gym_tracker/domain/workout/workout_logic.dart';
 import 'package:gym_tracker/domain/workout/workout_models.dart';
@@ -18,6 +19,7 @@ import 'package:gym_tracker/features/workout/application/workout_providers.dart'
 import 'package:gym_tracker/features/workout/presentation/exercise_picker_sheet.dart';
 import 'package:gym_tracker/features/workout/presentation/record_celebration.dart';
 import 'package:gym_tracker/features/workout/presentation/rest_timer_bar.dart';
+import 'package:gym_tracker/features/workout/presentation/training_advice_list.dart';
 import 'package:gym_tracker/features/workout/presentation/training_aid_sheets.dart';
 import 'package:gym_tracker/features/workout/presentation/workout_exercise_card.dart';
 import 'package:gym_tracker/widgets/confirm_dialog.dart';
@@ -133,7 +135,8 @@ class _ActiveWorkout extends ConsumerWidget {
             padding: const EdgeInsets.only(right: 4),
             child: FilledButton(
               key: const Key('finishWorkout'),
-              onPressed: () => unawaited(_finish(context, ref, sets)),
+              onPressed: () =>
+                  unawaited(_finish(context, ref, sets, byId, targets)),
               child: const Text('Beenden'),
             ),
           ),
@@ -232,20 +235,52 @@ class _ActiveWorkout extends ConsumerWidget {
         );
       }
       final group = groups[i];
+      final opposite = _oppositeOf(ref, group, groups, byId);
       return WorkoutExerciseCard(
         key: ValueKey(group.exerciseId),
         sessionId: session.id,
         group: group,
         exercise: byId[group.exerciseId],
         target: targets[group.exerciseId],
+        opposite: opposite,
+        onAddOpposite: opposite == null
+            ? null
+            : () => unawaited(
+                ref
+                    .read(workoutActionsProvider)
+                    .addExercise(session.id, opposite.id, groups, after: group),
+              ),
       );
     },
   );
+
+  /// Second direction of the machine, unless switched off, archived or
+  /// already part of the training.
+  Exercise? _oppositeOf(
+    WidgetRef ref,
+    SessionExerciseGroup group,
+    List<SessionExerciseGroup> groups,
+    Map<int, Exercise> byId,
+  ) {
+    final prefs = ref.watch(preferencesProvider).value;
+    if (!(prefs?.oppositeExercise ?? true)) return null;
+    final key = oppositeSeedKey(byId[group.exerciseId]?.seedKey);
+    if (key == null) return null;
+    final other = byId.values.where((e) => e.seedKey == key).firstOrNull;
+    if (other == null ||
+        other.isArchived ||
+        groups.any((g) => g.exerciseId == other.id)) {
+      return null;
+    }
+    return other;
+  }
 
   Future<void> _finish(
     BuildContext context,
     WidgetRef ref,
     List<SetEntry> sets,
+    Map<int, Exercise> exercises,
+    Map<int, PlanExercise> targets,
   ) async {
     final totals = sessionTotals(sets);
     final duration = session.durationAt(ref.read(clockProvider).now());
@@ -265,9 +300,10 @@ class _ActiveWorkout extends ConsumerWidget {
             if (totals.openSets > 0) ...[
               const SizedBox(height: 12),
               Text(
-                '${totals.openSets} nicht abgehakte '
-                '${totals.openSets == 1 ? 'Satz wird' : 'Sätze werden'} '
-                'verworfen.',
+                totals.openSets == 1
+                    ? '1 nicht abgehakter Satz wird verworfen.'
+                    : '${totals.openSets} nicht abgehakte Sätze werden '
+                          'verworfen.',
               ),
             ],
             if (!hasCompleted) ...[
@@ -291,28 +327,40 @@ class _ActiveWorkout extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed != true) return;
-    await ref
-        .read(workoutActionsProvider)
-        .finish(session.id, hasCompletedSets: hasCompleted);
-    if (!context.mounted) return;
+    if (confirmed != true || !context.mounted) return;
+    // Finishing rebuilds this page ("Kein laufendes Training") and unmounts
+    // this widget at any moment: take everything needed afterwards now and
+    // never use context or ref below.
     final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final clock = ref.read(clockProvider);
+    final achievements = ref.read(achievementRepositoryProvider);
+    final actions = ref.read(workoutActionsProvider);
+    final prefs = await ref.read(settingsRepositoryProvider).get();
+    final advice = <ExerciseAdvice>[
+      if (prefs.setEffort && prefs.trainingAdvice)
+        for (final a in await actions.adviceFor(
+          sets,
+          exercises: exercises,
+          targetReps: {
+            for (final t in targets.values) t.exerciseId: t.targetReps,
+          },
+        ))
+          (name: exercises[a.exerciseId]!.name, suggestion: a.suggestion),
+    ];
+    await actions.finish(session.id, hasCompletedSets: hasCompleted);
     if (!hasCompleted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Training verworfen')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Training verworfen')),
+      );
       router.go(AppRoutes.today);
       return;
     }
     // Badges reached with this training (unlock time = its start).
     final newBadges = unlocksAt(
-      evaluateAchievements(
-        await ref
-            .read(achievementRepositoryProvider)
-            .load(ref.read(clockProvider).now()),
-      ),
+      evaluateAchievements(await achievements.load(clock.now())),
       session.startedAt,
     );
-    if (!context.mounted) return;
     // This page switches to "Kein laufendes Training" once the session is
     // finished: show the dialog on "Heute" (root navigator) instead.
     router.go(AppRoutes.today);
@@ -338,6 +386,10 @@ class _ActiveWorkout extends ConsumerWidget {
               if (newBadges.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 NewBadgesList(unlocks: newBadges),
+              ],
+              if (advice.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                TrainingAdviceList(advice: advice),
               ],
               const SizedBox(height: 16),
               const Text('Möchtest du dein Training als Bild teilen?'),
@@ -377,9 +429,11 @@ class _ActiveWorkout extends ConsumerWidget {
       message: 'Alle Sätze dieses Trainings werden gelöscht.',
       confirmLabel: 'Verwerfen',
     );
-    if (!confirmed) return;
+    if (!confirmed || !context.mounted) return;
+    // Deleting removes this widget: take the router before.
+    final router = GoRouter.of(context);
     await ref.read(workoutActionsProvider).discard(session.id);
-    if (context.mounted) context.go(AppRoutes.today);
+    router.go(AppRoutes.today);
   }
 }
 

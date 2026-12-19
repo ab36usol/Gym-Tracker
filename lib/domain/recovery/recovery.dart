@@ -19,7 +19,9 @@ class ExerciseLoad {
 
   /// When the last of these sets was completed.
   final DateTime at;
-  final int sets;
+
+  /// One-sided sets count half.
+  final num sets;
 }
 
 /// Recovery time of large muscles (chest, back, legs).

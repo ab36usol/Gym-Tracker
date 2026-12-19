@@ -8,6 +8,7 @@ import 'package:gym_tracker/domain/muscles/muscle.dart';
 import 'package:gym_tracker/domain/recovery/recovery.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
 import 'package:gym_tracker/domain/stats/dashboard.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 import 'package:gym_tracker/features/exercises/application/exercise_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -28,6 +29,12 @@ DateTime today(Ref ref) {
 Stream<Map<int, Map<MuscleId, MuscleRole>>> todayTrainedMuscles(Ref ref) => ref
     .watch(progressRepositoryProvider)
     .watchTrainedMusclesOn(ref.watch(todayProvider));
+
+/// Sides trained today per exercise (one-sided sets).
+@riverpod
+Stream<Map<int, Set<TrainedSide?>>> todayTrainedSides(Ref ref) => ref
+    .watch(progressRepositoryProvider)
+    .watchTrainedSidesOn(ref.watch(todayProvider));
 
 /// Today's sessions (finished and running).
 @riverpod
@@ -117,7 +124,7 @@ WeeklyGoalProgress weeklyGoals(Ref ref) {
       for (final u
           in ref.watch(weekExerciseUsageProvider).value ??
               const <ExerciseUsage>[])
-        u.exerciseId: u.workingSets,
+        u.exerciseId: u.weightedSets,
     },
     musclesByExercise: _musclesByExercise(ref),
     trainingGoal: prefs.weeklyTrainingGoal,

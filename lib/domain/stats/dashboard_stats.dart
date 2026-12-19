@@ -81,7 +81,7 @@ DashboardStats computeDashboardStats({
   ];
   final totals = summarizeTrainings(inRange);
   final muscles = setsPerMuscle({
-    for (final u in usage) u.exerciseId: u.workingSets,
+    for (final u in usage) u.exerciseId: u.weightedSets,
   }, exerciseMuscles);
   DateTime? first;
   for (final d in finishedDays) {

@@ -1,32 +1,38 @@
 import 'package:gym_tracker/domain/exercises/equipment.dart';
 import 'package:gym_tracker/domain/exercises/exercise.dart';
+import 'package:gym_tracker/domain/exercises/exercise_search.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/muscles/muscle_groups.dart';
 
-/// Filters [exercises] by a free-text [query] (case-insensitive, also matches
-/// umlauts), a [muscle] (primary or secondary) and [equipment].
+/// Filters [exercises] by a free-text [query] (name, other names, muscle,
+/// equipment; see `searchExercises`), a [muscle] (primary or
+/// secondary) or muscle [group] (primary) and [equipment].
 ///
-/// Results are sorted alphabetically (German-friendly, umlauts folded).
+/// Without a query the results are sorted alphabetically (German-friendly,
+/// umlauts folded), with a query the best matches come first.
 List<Exercise> filterExercises(
   Iterable<Exercise> exercises, {
   String query = '',
   MuscleId? muscle,
+  String? group,
   Equipment? equipment,
   bool includeArchived = false,
 }) {
-  final needle = foldForSearch(query.trim());
-  final result =
-      exercises.where((e) {
-        if (!includeArchived && e.isArchived) return false;
-        if (equipment != null && e.equipment != equipment) return false;
-        if (muscle != null && !e.muscles.containsKey(muscle)) return false;
-        if (needle.isNotEmpty && !foldForSearch(e.name).contains(needle)) {
-          return false;
-        }
-        return true;
-      }).toList()..sort(
-        (a, b) => foldForSearch(a.name).compareTo(foldForSearch(b.name)),
-      );
-  return result;
+  final groupMuscles = kMuscleGroups[group];
+  return searchExercises(
+    exercises.where((e) {
+      if (!includeArchived && e.isArchived) return false;
+      if (equipment != null && e.equipment != equipment) return false;
+      if (muscle != null && !e.muscles.containsKey(muscle)) return false;
+      // A whole group lists only exercises that mainly train it.
+      if (groupMuscles != null &&
+          !e.primaryMuscles.any(groupMuscles.contains)) {
+        return false;
+      }
+      return true;
+    }),
+    query,
+  );
 }
 
 /// Lower-cases and folds German umlauts/ß so that "uebung", "Übung" and

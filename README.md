@@ -35,6 +35,18 @@ Alle Daten bleiben auf deinem Gerät.
 - **Trainingshilfen:** Steigerungsvorschlag („letztes Mal 8 × 80 kg –
   heute 82,5 kg?“), Aufwärmsätze per Tipp, Scheibenrechner (welche
   Scheiben pro Seite), RPE pro Satz und Notizen zum Training.
+- **Übungen schnell finden:** Suche nach Name, Muskel oder Gerät
+  („kurzhantel brust“), verzeiht Tippfehler, mit Filtern und zuletzt
+  benutzten Übungen. Fehlt eine Übung, lässt sie sich direkt im Training
+  anlegen.
+- **Wie war der Satz?** Smiley antippen (leicht, ging so, kaum geschafft)
+  und am Ende Empfehlungen fürs nächste Mal bekommen.
+- **Einseitig trainieren:** Sätze nur links oder nur rechts, z. B. bei
+  einer Verletzung – die Muskelkarte färbt nur diese Seite.
+- **Geräte mit zwei Richtungen:** Mit einem Tipp von Butterfly zu
+  Butterfly Reverse wechseln.
+- Smileys, Empfehlungen, Gegenrichtung und Einseitig sind einzeln
+  abschaltbar.
 - **Zeit- und Cardio-Übungen:** Plank & Co. mit Stoppuhr direkt im Satz,
   Laufen, Rad, Rudern oder Crosstrainer mit Dauer und Strecke in km –
   inklusive Rekorden für längste Dauer und weiteste Distanz.
@@ -84,7 +96,7 @@ Alle Daten bleiben auf deinem Gerät.
   trainiert wurde und welche Muskeln eine Übung trifft.
 - **Erholung:** Welche Muskeln sind noch müde, welche wieder bereit?
   Geschätzt aus den Sätzen der letzten Tage (groß ca. 72 h, klein ca. 48 h).
-- **75 Übungen** mit Anleitung, Tipps und typischen Fehlern,
+- **77 Übungen** mit Anleitung, Tipps und typischen Fehlern,
   YouTube-Suche nach Videos, eigene Übungen mit eigenem Video-Link.
 
 ### ⚙️ Einstellungen & Daten
@@ -107,6 +119,8 @@ Alle Daten bleiben auf deinem Gerät.
   <img src="docs/screenshots/13_abzeichen.png" width="200" alt="Abzeichen" />
   <img src="docs/screenshots/14_erholung.png" width="200" alt="Wochenziel und Erholung der Muskeln" />
   <img src="docs/screenshots/15_cardio.png" width="200" alt="Laufen und Plank mit Stoppuhr" />
+  <img src="docs/screenshots/16_smileys.png" width="200" alt="Smileys pro Satz und einseitige Sätze" />
+  <img src="docs/screenshots/17_suche.png" width="200" alt="Übungssuche im Training" />
 </p>
 
 <p align="center">
@@ -254,6 +268,7 @@ flutter build apk --release      # Android-APK
 - [x] Abzeichen (Bronze bis Platin, teils geheim)
 - [x] Erholungs-Karte, Wochenziele, Trainingserinnerungen
 - [x] Zeit- und Cardio-Übungen mit Stoppuhr, Dauer und Distanz
+- [x] Smileys mit Empfehlungen, einseitiges Training, bessere Übungssuche
 - [x] Erste veröffentlichte Version (GitHub Releases, Updates über Obtainium)
 
 **Ideen für später**

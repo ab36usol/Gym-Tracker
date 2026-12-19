@@ -29,6 +29,17 @@ Finder _byKeyPrefix(String prefix) => find.byWidgetPredicate(
       (w.key! as ValueKey<String>).value.startsWith(prefix),
 );
 
+/// Taps a widget that appears only after real (background) database work,
+/// which `pumpAndSettle` does not wait for.
+Future<void> _tapWhenShown(WidgetTester tester, Key key) async {
+  final finder = find.byKey(key);
+  for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -56,6 +67,10 @@ void main() {
         child: const GymTrackerApp(),
       ),
     );
+    await tester.pumpAndSettle();
+
+    // First start: skip the introduction (shown once the database is open).
+    await _tapWhenShown(tester, const Key('welcomeSkip'));
     await tester.pumpAndSettle();
 
     // 1. Create a custom exercise: lats primary, biceps secondary.
@@ -116,6 +131,10 @@ void main() {
     await tester.tap(find.byKey(const Key('confirmFinish')));
     await tester.pumpAndSettle();
 
+    // Close the "Training gespeichert" dialog.
+    await _tapWhenShown(tester, const Key('workoutDoneClose'));
+    await tester.pumpAndSettle();
+
     // 4. "Heute": lats light red (1 exercise = 1/3), biceps secondary.
     expect(find.widgetWithText(AppBar, 'Heute'), findsOneWidget);
     final map = tester.widget<MuscleMap>(
@@ -127,6 +146,8 @@ void main() {
 
     // 5. Progress shows the data point: e1RM 40 × (1 + 10/30) = 53,3 kg.
     await tapTab(tester, 'Fortschritt');
+    await tester.tap(find.text('Pro Übung'));
+    await tester.pumpAndSettle();
     expect(find.text('IT-Zug'), findsWidgets);
     expect(
       tester.widget<Text>(find.byKey(const Key('chartLatest'))).data,

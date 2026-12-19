@@ -17,7 +17,13 @@ String formatSet(int reps, double weightKg) =>
 
 /// Any logged set: "10 × 62,5 kg", "10 Wdh.", timed "0:45 min",
 /// cardio "25:00 min · 5,2 km".
+/// One-sided sets end with "(L)" / "(R)".
 String formatSetEntry(SetEntry s) {
+  final side = s.side;
+  return side == null ? _setValues(s) : '${_setValues(s)} (${side.short})';
+}
+
+String _setValues(SetEntry s) {
   final duration = s.durationSeconds;
   if (duration == null) return formatSet(s.reps, s.weight);
   final distance = s.distanceMeters;

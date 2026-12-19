@@ -59,6 +59,18 @@ abstract class UserPreferences with _$UserPreferences {
 
     /// Reminder hour for planned days without a time.
     @Default(9) int reminderHour,
+
+    /// Extras in the workout: three smileys after each set.
+    @Default(true) bool setEffort,
+
+    /// Advice (more/less weight) after finishing, based on the smileys.
+    @Default(true) bool trainingAdvice,
+
+    /// Button for the second direction of a machine (butterfly, …).
+    @Default(true) bool oppositeExercise,
+
+    /// One-sided sets (L / R), e.g. with an injured hand.
+    @Default(false) bool oneSided,
   }) = _UserPreferences;
 
   const UserPreferences._();
@@ -75,6 +87,10 @@ abstract class UserPreferences with _$UserPreferences {
   static const String trainingRemindersKey = 'training_reminders';
   static const String reminderLeadMinutesKey = 'reminder_lead_minutes';
   static const String reminderHourKey = 'reminder_hour';
+  static const String setEffortKey = 'set_effort';
+  static const String trainingAdviceKey = 'training_advice';
+  static const String oppositeExerciseKey = 'opposite_exercise';
+  static const String oneSidedKey = 'one_sided';
 
   /// Parses stored values; anything missing or invalid uses the default.
   factory UserPreferences.fromStorage(Map<String, String> values) {
@@ -131,6 +147,10 @@ abstract class UserPreferences with _$UserPreferences {
         kReminderHourOptions,
         defaults.reminderHour,
       ),
+      setEffort: flag(setEffortKey, defaults.setEffort),
+      trainingAdvice: flag(trainingAdviceKey, defaults.trainingAdvice),
+      oppositeExercise: flag(oppositeExerciseKey, defaults.oppositeExercise),
+      oneSided: flag(oneSidedKey, defaults.oneSided),
     );
   }
 
@@ -147,6 +167,10 @@ abstract class UserPreferences with _$UserPreferences {
     trainingRemindersKey: '$trainingReminders',
     reminderLeadMinutesKey: '$reminderLeadMinutes',
     reminderHourKey: '$reminderHour',
+    setEffortKey: '$setEffort',
+    trainingAdviceKey: '$trainingAdvice',
+    oppositeExerciseKey: '$oppositeExercise',
+    oneSidedKey: '$oneSided',
   };
 
   /// Threshold as used by `muscleHeatmapIntensity`.

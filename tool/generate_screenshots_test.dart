@@ -18,9 +18,11 @@ import 'package:gym_tracker/data/database/app_database.dart';
 import 'package:gym_tracker/data/repositories/body_repository.dart';
 import 'package:gym_tracker/data/repositories/plan_repository.dart';
 import 'package:gym_tracker/data/repositories/schedule_repository.dart';
+import 'package:gym_tracker/data/repositories/settings_repository.dart';
 import 'package:gym_tracker/data/repositories/workout_repository.dart';
 import 'package:gym_tracker/domain/body/body_metrics.dart';
 import 'package:gym_tracker/domain/settings/preferences.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../test/data/test_database.dart';
@@ -394,6 +396,62 @@ void main() {
       await _shot(tester, '4_training');
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('workout extras', () {
+    setUp(() async {
+      env = await createTestEnv();
+      await _seedDemo(env.db, today: false);
+      await SettingsRepository(env.db)
+          .update((p) => p.copyWith(oneSided: true));
+      final butterfly = await seededExerciseId(env.db, 'pec_deck');
+      final curl = await seededExerciseId(env.db, 'cable_curl');
+      final repo = WorkoutRepository(
+        env.db,
+        clock: () => DateTime(2026, 12, 16, 17, 30),
+      );
+      final s = await repo.startSession();
+      for (final (reps, rpe) in [(12, 7.0), (12, 8.5), (10, null)]) {
+        await repo.addSet(
+          sessionId: s,
+          exerciseId: butterfly,
+          reps: reps,
+          weight: 45,
+          rpe: rpe,
+        );
+      }
+      for (var i = 0; i < 2; i++) {
+        await repo.addSet(
+          sessionId: s,
+          exerciseId: curl,
+          exercisePosition: 1,
+          reps: 12,
+          weight: 12.5,
+          side: TrainedSide.left,
+          completed: false,
+        );
+      }
+    });
+
+    testWidgets('smileys, sides and search', (tester) async {
+      await _pumpApp(tester, env);
+      await tester.tap(find.text('Training fortsetzen'));
+      await tester.pumpAndSettle();
+      await _shot(tester, '16_smileys');
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('addExercise')),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.byKey(const Key('addExercise')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('exercisePickerSearch')),
+        'kurzhantel brust',
+      );
+      await tester.pumpAndSettle();
+      await _shot(tester, '17_suche');
     });
   });
 

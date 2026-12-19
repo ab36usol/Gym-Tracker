@@ -41,6 +41,7 @@ List<SetValues> planPrefill(
           distanceMeters: tracking.hasDistance
               ? lastFor(i)?.distanceMeters
               : null,
+          side: lastFor(i)?.side,
         ),
     ];
   }
@@ -49,6 +50,7 @@ List<SetValues> planPrefill(
       SetValues(
         reps: target.targetReps ?? lastFor(i)?.reps ?? kDefaultReps,
         weight: target.targetWeight ?? lastFor(i)?.weight ?? 0,
+        side: lastFor(i)?.side,
       ),
   ];
 }

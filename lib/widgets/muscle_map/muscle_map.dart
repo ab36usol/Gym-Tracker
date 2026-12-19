@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gym_tracker/domain/muscles/muscle.dart';
+import 'package:gym_tracker/domain/workout/trained_side.dart';
 import 'package:gym_tracker/widgets/muscle_map/body_geometry.dart';
 import 'package:gym_tracker/widgets/muscle_map/muscle_colors.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,7 @@ const double kMuscleMapSideBySideMinWidth = 280;
 class MuscleMap extends ConsumerStatefulWidget {
   const MuscleMap({
     required this.intensities,
+    this.oneSided = const {},
     this.onMuscleTap,
     this.highlightedMuscle,
     this.showNameLabel = true,
@@ -26,6 +28,9 @@ class MuscleMap extends ConsumerStatefulWidget {
 
   /// Intensity 0.0–1.0 per muscle; missing muscles are 0 (white).
   final Map<MuscleId, double> intensities;
+
+  /// Muscles whose colour only applies to one half of the body.
+  final Map<MuscleId, TrainedSide> oneSided;
 
   /// Called with the tapped muscle. Muscles are tappable even when null
   /// (then a tap only shows the muscle's name).
@@ -72,6 +77,7 @@ class _MuscleMapState extends ConsumerState<MuscleMap> {
             view: view,
             geometry: value.of(view),
             intensities: widget.intensities,
+            oneSided: widget.oneSided,
             highlighted: widget.highlightedMuscle,
             palette: palette,
             onTap: _handleTap,
@@ -174,6 +180,7 @@ class _BodyViewCanvas extends StatelessWidget {
     required this.view,
     required this.geometry,
     required this.intensities,
+    required this.oneSided,
     required this.highlighted,
     required this.palette,
     required this.onTap,
@@ -184,6 +191,7 @@ class _BodyViewCanvas extends StatelessWidget {
   final BodyView view;
   final BodyViewGeometry geometry;
   final Map<MuscleId, double> intensities;
+  final Map<MuscleId, TrainedSide> oneSided;
   final MuscleId? highlighted;
   final _MuscleMapPalette palette;
   final ValueChanged<MuscleId> onTap;
@@ -218,6 +226,17 @@ class _BodyViewCanvas extends StatelessWidget {
                   painter: MuscleMapPainter(
                     geometry: geometry,
                     fills: fills,
+                    // The front view is mirrored: the person's left half is
+                    // on the right of the picture.
+                    halves: {
+                      for (final MapEntry(key: muscle, value: side)
+                          in oneSided.entries)
+                        muscle:
+                            (side == TrainedSide.left) ==
+                                (view == BodyView.back)
+                            ? PictureHalf.left
+                            : PictureHalf.right,
+                    },
                     bodyColor: palette.body,
                     outlineColor: palette.outline,
                     highlightColor: palette.highlight,
@@ -254,6 +273,9 @@ class _ViewBoxFit {
   Offset toSvg(Offset local) => (local - offset) / scale + origin;
 }
 
+/// Half of the picture (not of the person).
+enum PictureHalf { left, right }
+
 /// Paints one body view. Exposed for tests (`fills`).
 class MuscleMapPainter extends CustomPainter {
   MuscleMapPainter({
@@ -263,10 +285,14 @@ class MuscleMapPainter extends CustomPainter {
     required this.outlineColor,
     required this.highlightColor,
     this.highlighted,
+    this.halves = const {},
   });
 
   final BodyViewGeometry geometry;
   final Map<MuscleId, Color> fills;
+
+  /// Muscles whose fill only covers one half (the other stays white).
+  final Map<MuscleId, PictureHalf> halves;
   final Color bodyColor;
   final Color outlineColor;
   final Color highlightColor;
@@ -307,10 +333,25 @@ class MuscleMapPainter extends CustomPainter {
       ..strokeWidth = 0.8
       ..color = outlineColor;
     for (final MapEntry(key: muscle, value: path) in geometry.muscles.entries) {
-      fill.color = fills[muscle] ?? kMuscleColorNone;
-      canvas
-        ..drawPath(path, fill)
-        ..drawPath(path, stroke);
+      final color = fills[muscle] ?? kMuscleColorNone;
+      final half = halves[muscle];
+      canvas.drawPath(
+        path,
+        fill..color = half == null ? color : kMuscleColorNone,
+      );
+      if (half != null) {
+        final box = geometry.viewBox;
+        canvas
+          ..save()
+          ..clipRect(
+            half == PictureHalf.left
+                ? Rect.fromLTRB(box.left, box.top, box.center.dx, box.bottom)
+                : Rect.fromLTRB(box.center.dx, box.top, box.right, box.bottom),
+          )
+          ..drawPath(path, fill..color = color)
+          ..restore();
+      }
+      canvas.drawPath(path, stroke);
     }
     final overlay = geometry.overlay;
     if (overlay != null) {
@@ -343,5 +384,6 @@ class MuscleMapPainter extends CustomPainter {
       old.bodyColor != bodyColor ||
       old.outlineColor != outlineColor ||
       old.highlightColor != highlightColor ||
+      !mapEquals(old.halves, halves) ||
       !mapEquals(old.fills, fills);
 }

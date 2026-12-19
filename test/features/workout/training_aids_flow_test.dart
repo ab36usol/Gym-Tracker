@@ -109,18 +109,19 @@ void main() {
   });
 
   testWidgets('RPE per set via long press', (tester) async {
+    // Smileys on: the rating is shown as a face; off: as "@8,5".
     await openWorkout(tester);
     await tester.longPress(byKeyPrefix('warmup_').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('rpe_8,5')));
     await tester.pumpAndSettle();
-    expect(find.text('@8,5'), findsOneWidget);
+    expect(byKeyPrefix('effortIcon_'), findsOneWidget);
 
     await tester.longPress(byKeyPrefix('warmup_').first);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('rpe_none')));
     await tester.pumpAndSettle();
-    expect(find.text('@8,5'), findsNothing);
+    expect(byKeyPrefix('effortIcon_'), findsNothing);
   });
 
   testWidgets('note for the training', (tester) async {

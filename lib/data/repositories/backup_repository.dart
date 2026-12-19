@@ -126,6 +126,7 @@ class BackupRepository {
                 completedAt: set.completedAt,
                 durationSeconds: set.durationSeconds,
                 distanceMeters: set.distanceMeters,
+                side: set.side,
               ),
           ],
         ),
@@ -300,6 +301,7 @@ class BackupRepository {
               completedAt: Value(set.completedAt),
               durationSeconds: Value(set.durationSeconds),
               distanceMeters: Value(set.distanceMeters),
+              side: Value(set.side),
             ),
         ]);
       });
